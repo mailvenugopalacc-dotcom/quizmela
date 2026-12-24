@@ -14,6 +14,7 @@ import type { Answer, PlayerState } from "../../lib/types";
 import { useGame, useSecondsLeft } from "../../lib/useGame";
 
 const KEY = "qm_player"; // per tab, so it survives a refresh
+const PIN_KEY = "qm_pin"; // which game that seat is in
 const saved = () => { try { return sessionStorage.getItem(KEY); } catch { return null; } };
 const save = (v: string | null) => { try { v ? sessionStorage.setItem(KEY, v) : sessionStorage.removeItem(KEY); } catch {} };
 /** Also remembered across tabs, so a closed browser can get its seat back (offered, never automatic). */
@@ -39,6 +40,11 @@ export default function Join() {
   const { state: s, setState, online, send, socket, offset } = useGame<PlayerState>(async (sock) => {
     const token = saved();
     if (!token) return;
+    // a link to a different game beats the seat this tab still holds
+    const wanted = new URLSearchParams(location.search).get("pin");
+    let held: string | null = null;
+    try { held = sessionStorage.getItem(PIN_KEY); } catch {}
+    if (wanted && held && wanted !== held) return save(null);
     const r = await sock.emitWithAck("player:resume", { token });
     if (r.error) { save(null); keepSeat(null); setSeat(null); setState(null); setError(r.error); }
   });
@@ -90,7 +96,10 @@ export default function Join() {
     play("join");
     const r = await send("player:join", { pin, nickname: name, avatar, entry: entryKey(cup) ?? undefined });
     if (r.error) setError(r.error);
-    else { save(r.token); keepSeat({ token: r.token, name: name.trim() }); }
+    else {
+      save(r.token); keepSeat({ token: r.token, name: name.trim() });
+      try { sessionStorage.setItem(PIN_KEY, pin); } catch {}
+    }
     setBusy(false);
   }
   async function answer(a: Answer, wager?: number) {

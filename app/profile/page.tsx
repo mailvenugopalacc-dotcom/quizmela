@@ -133,7 +133,7 @@ function Profile() {
 
       <section className="card grid gap-3">
         <h2 className="text-2xl font-extrabold">Privacy, friends and school</h2>
-        <label className="flex min-h-11 items-center gap-2"><input type="checkbox" className="size-5 accent-rani" checked={p.public} onChange={(e) => save({ public: e.target.checked })} /> List me on the public leaderboards</label>
+        <label className="flex min-h-11 items-center gap-2"><input type="checkbox" className="size-5 accent-rani" checked={p.public} onChange={(e) => { const listed = e.target.checked; setP({ ...p, public: listed }); void save({ public: listed }); }} /> List me on the public leaderboards</label>
         <p>Your friend code: <b className="pin">{p.friendCode}</b>. Anyone you give it to can add you, and you will see each other on the friends board.</p>
         <form className="flex max-w-md gap-2" onSubmit={submit("friends", "code")}><input className="input" name="code" aria-label="Friend's code" placeholder="Friend's code" required maxLength={12} /><button className="btn">Add friend</button></form>
         <ul className="flex flex-wrap gap-2">{p.friends.map((f) => <li key={f.code} className="chip gap-2 py-1"><Avatar id={f.avatar} size={24} />{f.nickname}<button className="cursor-pointer underline" onClick={() => run("friends", "DELETE", { code: f.code })}>remove</button></li>)}</ul>
