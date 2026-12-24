@@ -241,3 +241,23 @@ export function roundName(bracket: Match["bracket"], round: number, last: number
   if (bracket === "RR" || bracket === "R") return `Round ${round}`;
   return ["Final", "Semifinals", "Quarterfinals"][last - round] ?? `Round of ${2 ** (last - round + 1)}`;
 }
+
+/**
+ * Rebuilds a knockout from the results on record, so a corrected one flows through every later slot.
+ * Only call this once the caller knows nothing that depends on the correction has been played.
+ */
+export function replay(format: Format, ids: string[], stored: Match[], gone: Set<string> = new Set()): Match[] {
+  const all = generate(format, ids);
+  for (let changed = true; changed;) {
+    changed = false;
+    for (const was of stored) {
+      const m = all.find((x) => x.key === was.key)!;
+      if (m.status !== "ready") continue;
+      if (was.status === "done") record(all, m.key, was.winner, { a: was.aScore ?? undefined, b: was.bScore ?? undefined, results: was.results ?? undefined });
+      else if (was.status === "bye" || was.status === "void") settle(all, new Set([m.a!, m.b!].filter((id) => id !== was.winner)));
+      else continue;
+      changed = true;
+    }
+  }
+  return settle(all, gone);
+}

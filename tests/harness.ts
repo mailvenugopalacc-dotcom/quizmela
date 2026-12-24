@@ -6,7 +6,7 @@ import { expect } from "vitest";
 
 process.env.DATABASE_URL = "postgres://quiz:quiz@localhost:5432/quizmela_test";
 process.env.INTRO_MS = "40";
-process.env.LOG_LEVEL = "silent";
+process.env.LOG_LEVEL ??= "silent";
 
 export async function harness() {
   const { pool, q } = await import("../lib/db");

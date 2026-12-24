@@ -13,6 +13,7 @@ import { buildReport, toCsv } from "../../../lib/reports";
 import { SAMPLES } from "../../../lib/samples";
 import { blocked, checkPassword, hashPassword, limited, sha } from "../../../lib/security";
 import { rulesSchema, type Rules } from "../../../lib/rules";
+import * as cup from "../../../lib/tournaments";
 import type { Quiz } from "../../../lib/types";
 import { questionSchema, quizProblems, quizSchema } from "../../../lib/validate";
 
@@ -69,6 +70,58 @@ async function blockers(quiz: Quiz) {
   return quizProblems(quiz)[0] ?? (await missingMedia(quiz));
 }
 
+async function competitor(req: Request, p: string[], ip: string, who: cup.Who) {
+  const [, code, action] = p;
+  if (req.method === "GET" && !action) return json(await cup.view(code ?? "", who));
+  if (req.method !== "POST") return fail(404, "Not found");
+  if (limited(`cup:${ip}`, 60)) return fail(429, "Too many requests. Wait a minute.");
+  const body = await req.json();
+  if (action === "register") return json(await cup.register(code, who, body));
+  if (action === "dispute") {
+    await cup.dispute(code, who, z.string().uuid().parse(body.matchId), String(body.text ?? ""));
+    return json({ ok: true });
+  }
+  if (action === "withdraw") {
+    const view = await cup.view(code, who);
+    if (!view.me) return fail(403, "You aren't registered");
+    await cup.withdraw(view.id, view.me.entryId, who);
+    return json({ ok: true });
+  }
+  return fail(404, "Not found");
+}
+
+const matchAction = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("start"), order: z.array(z.string().uuid()).max(64).optional() }),
+  z.object({ action: z.literal("decide"), entryId: z.string().uuid(), approve: z.boolean() }),
+  z.object({ action: z.literal("remove"), entryId: z.string().uuid() }),
+  z.object({ action: z.literal("play"), matchId: z.string().uuid() }),
+  z.object({ action: z.literal("schedule"), matchId: z.string().uuid(), at: z.coerce.date().nullable(), note: z.string().default("") }),
+  z.object({ action: z.literal("result"), matchId: z.string().uuid() }).passthrough(),
+  z.object({ action: z.literal("dismiss"), matchId: z.string().uuid() }),
+  z.object({ action: z.literal("publish") }),
+  z.object({ action: z.literal("cancel") }),
+]);
+
+async function organizer(req: Request, user: User, id?: string, sub?: string) {
+  if (!id && req.method === "GET") return json(await cup.list(user.id));
+  if (!id && req.method === "POST") return json(await cup.create(user.id, await req.json()));
+  if (!uuid(id) || sub) return fail(404, "Not found");
+  const tid = id!;
+  if (req.method === "GET") return json(await cup.manage(tid, user.id));
+  if (req.method !== "POST") return fail(404, "Not found");
+  const body = matchAction.parse(await req.json());
+  if (body.action === "start") await cup.start(tid, user.id, body.order);
+  else if (body.action === "decide") await cup.decide(tid, user.id, body.entryId, body.approve);
+  else if (body.action === "remove") await cup.withdraw(tid, body.entryId, { userId: user.id, organizer: true });
+  else if (body.action === "play") return json({ gameId: await cup.play(tid, user.id, body.matchId) });
+  else if (body.action === "schedule") await cup.schedule(tid, user.id, body.matchId, body.at, body.note);
+  else if (body.action === "result") await cup.correct(tid, user.id, body.matchId, body as never);
+  else if (body.action === "dismiss") await cup.dismiss(tid, user.id, body.matchId);
+  else if (body.action === "publish") await cup.publish(tid, user.id);
+  else await cup.cancel(tid, user.id);
+  return json({ ok: true });
+}
+
 async function route(req: Request, p: string[]): Promise<Response> {
   const method = req.method;
   const ip = req.headers.get("x-client-ip") ?? "local";
@@ -97,9 +150,15 @@ async function route(req: Request, p: string[]): Promise<Response> {
   }
 
   const user = await userFromCookie(req.headers.get("cookie"));
+
+  // tournament pages are public: competitors are known by their entry key or their account
+  if (p[0] === "t") return competitor(req, p, ip, { token: req.headers.get("x-entry"), userId: user?.id });
+
   if (p[0] === "me") return user ? json(user) : fail(401, "Sign in");
   if (!user) return fail(401, "Sign in");
   const [area, id, sub] = p;
+
+  if (area === "tournaments") return organizer(req, user, id, sub);
 
   if (area === "upload" && method === "POST") return upload(req, user.id);
 
@@ -292,7 +351,7 @@ async function handle(req: Request, ctx: { params: Promise<{ path: string[] }> }
     return await route(req, (await ctx.params).path);
   } catch (e) {
     if (e instanceof z.ZodError) return fail(400, e.issues[0]?.message ?? "Invalid input");
-    if (e instanceof MediaError) return fail(e.status, e.message);
+    if (e instanceof MediaError || e instanceof cup.Refused) return fail(e.status, e.message);
     if (e instanceof SyntaxError) return fail(400, "Invalid request");
     const ref = newId().slice(0, 8);
     log("error", { ref, path: new URL(req.url).pathname, message: (e as Error).message, stack: (e as Error).stack }, "error");

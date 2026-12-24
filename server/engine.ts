@@ -7,6 +7,7 @@ import { correlationId, log, newId, traced } from "../lib/log";
 import { DEFAULT_RULES, earn, risky, scoreQuestion, teamTable, wagerLimit } from "../lib/rules";
 import { cleanAnswer, normalize, rank } from "../lib/scoring";
 import { ensureProfile, settleGame } from "../lib/progress";
+import { seat, syncMatch } from "../lib/tournaments";
 import { limited, newToken, sha } from "../lib/security";
 import type { Answer, HostState, Phase, PlayerState, PublicQuestion, Reward, Snapshot } from "../lib/types";
 
@@ -24,6 +25,7 @@ type Player = {
   lives: number | null; outAt: number | null; // elimination games
   userId: string | null; frame: string; reward?: Reward; // signed-in players earn XP
   team: string | null;
+  memberId: string | null; // tournament competitor
 };
 type Game = {
   id: string; pin: string; hostId: string; quizId: string | null; snap: Snapshot; phase: Phase; index: number;
@@ -73,7 +75,7 @@ export function attachEngine(io: Server) {
       teams: await q<Team>(`select id,name,color,avatar,captain_id captain,bonus,entry_id "entryId" from game_teams where session_id=$1 order by position`, [id]),
     };
     for (const p of await q(`select * from participants where session_id=$1 and not kicked order by joined_at`, [id]))
-      g.players.set(p.id, { id: p.id, nickname: p.nickname, avatar: p.avatar, score: p.score, streak: p.streak, best: p.best_streak, sockets: new Set(), badges: new Set(), hits: 0, time: 0, lives: p.lives, outAt: p.out_at, userId: p.user_id, frame: p.frame, team: p.team_id });
+      g.players.set(p.id, { id: p.id, nickname: p.nickname, avatar: p.avatar, score: p.score, streak: p.streak, best: p.best_streak, sockets: new Set(), badges: new Set(), hits: 0, time: 0, lives: p.lives, outAt: p.out_at, userId: p.user_id, frame: p.frame, team: p.team_id, memberId: p.member_id });
     for (const t of await q(`select participant_id id, count(*)::int hits, sum(response_ms)::int time from participant_answers where session_id=$1 and is_correct group by 1`, [id])) {
       const p = g.players.get(t.id);
       if (p) [p.hits, p.time] = [t.hits, t.time];
@@ -108,6 +110,7 @@ export function attachEngine(io: Server) {
   async function moveTeam(g: Game, p: Player, teamId: string) {
     const team = g.teams.find((t) => t.id === teamId);
     if (!team) throw new UserError("No such team");
+    if (g.snap.match) throw new UserError("Tournament teams are fixed");
     if (p.team === team.id) return;
     if (g.phase !== "lobby" && !rulesOf(g).teams?.allowSwitch) throw new UserError("Teams are locked once the game starts");
     if (members(g, team.id).length >= (rulesOf(g).teams?.maxSize ?? 1000)) throw new UserError("That team is full");
@@ -118,7 +121,8 @@ export function attachEngine(io: Server) {
   }
   /** Why a team game can't start yet. */
   function teamProblem(g: Game) {
-    if (!g.teams.length || g.snap.match) return null;
+    if (g.snap.match) return new Set([...g.players.values()].map((p) => p.team ?? p.id)).size < 2 ? "Wait for both sides to join" : null;
+    if (!g.teams.length) return null;
     if ([...g.players.values()].some((p) => !p.team)) return "Put every player in a team first";
     return g.teams.some((t) => members(g, t.id).length < 2) ? "Every team needs at least 2 players" : null;
   }
@@ -455,6 +459,7 @@ export function attachEngine(io: Server) {
     try {
       const rewards = await settleGame(id);
       for (const p of g?.players.values() ?? []) if (p.userId) p.reward = rewards.get(p.userId);
+      await syncMatch(id);
     } catch (e) {
       log("error", { sessionId: id, message: `settling: ${(e as Error).message}`, stack: (e as Error).stack }, "error");
     }
@@ -463,6 +468,7 @@ export function attachEngine(io: Server) {
   async function cancel(g: Game, reason: "host" | "expired") {
     await enter(g, "cancelled", null);
     await announce(g, "GAME_CANCELLED", { reason });
+    await settle(g.id);
     log("game_cancelled", { sessionId: g.id, reason });
     pushAll(g);
     games.delete(g.id);
@@ -605,7 +611,8 @@ export function attachEngine(io: Server) {
 
   /** Cancel or close games nobody has touched for a long time. */
   async function expire() {
-    for (const { id } of await q<{ id: string }>(`select id from game_sessions where phase='finished' and settled_at is null order by ended_at limit 50`)) await settle(id);
+    for (const { id } of await q<{ id: string }>(`select id from game_sessions where (phase='finished' and settled_at is null)
+      or (phase in ('finished','cancelled') and id in (select session_id from tournament_matches where status='live')) order by ended_at limit 50`)) await settle(id);
     const idle = await q<{ id: string }>(`select id from game_sessions where phase not in ('finished','cancelled') and last_activity < now() - make_interval(secs => $1)`, [TTL_MS / 1000]);
     for (const { id } of idle) {
       const g = await load(id);
@@ -665,7 +672,7 @@ export function attachEngine(io: Server) {
       return serial(g, () => hostCommand(g, String(command), typeof arg === "string" ? arg : undefined, at));
     });
 
-    on("player:join", async ({ pin, nickname, avatar }) => {
+    on("player:join", async ({ pin, nickname, avatar, entry }) => {
       if (socket.data.playerId || socket.data.joining) throw new UserError("Already joined");
       if (limited(`join:${ip}`, JOIN_LIMIT)) throw new UserError("Too many joins. Wait a minute.");
       // drop control and invisible characters, but keep the joiners Indian scripts need
@@ -681,9 +688,13 @@ export function attachEngine(io: Server) {
         return await serial(g, async () => {
           if (TERMINAL.includes(g.phase)) throw new UserError("That game has ended");
           // the host of a game doesn't earn from it
-          const userId = user && user.id !== g.hostId ? user.id : null;
-          // an account has one seat per game: joining again takes that seat back
-          const mine = userId ? [...g.players.values()].find((p) => p.userId === userId) : undefined;
+          let userId = user && user.id !== g.hostId ? user.id : null;
+          // a tournament match seats only its competitors, under the name they registered
+          const ticket = g.snap.match ? await seat(g.snap.match.id, { token: typeof entry === "string" ? entry : null, userId }) : null;
+          if (g.snap.match && !ticket) throw new UserError("This is a tournament match. Only its competitors can join.");
+          if (ticket) userId = ticket.userId;
+          // an account (or a competitor) has one seat per game: joining again takes that seat back
+          const mine = [...g.players.values()].find((p) => (ticket && p.memberId === ticket.memberId) || (userId && p.userId === userId));
           if (mine) {
             const token = newToken();
             await q(`update participants set token_hash=$2 where id=$1`, [mine.id, sha(token)]);
@@ -700,8 +711,11 @@ export function attachEngine(io: Server) {
             const [look] = await q(`select avatar, frame from player_profiles where user_id=$1`, [userId]);
             [face, frame] = [look.avatar, look.frame];
           }
+          const shown = ticket?.name ?? name;
+          if (ticket && !userId) face = ticket.avatar;
           let team: string | null = null;
-          if (g.teams.length && !g.snap.match) {
+          if (ticket) team = g.teams.find((t) => t.entryId === ticket.entryId)?.id ?? null;
+          else if (g.teams.length) {
             const free = openTeam(g);
             if (!free) throw new UserError("Every team is full");
             // with manual assignment the host places them; someone joining late can't wait for that
@@ -710,16 +724,16 @@ export function attachEngine(io: Server) {
           let row;
           try {
             [row] = await q(`with touched as (update game_sessions set last_activity=now() where id=$1)
-              insert into participants(session_id,nickname,token_hash,avatar,user_id,frame,team_id) values($1,$2,$3,$4,$5,$6,$7) returning id`, [g.id, name, sha(token), face, userId, frame, team]);
+              insert into participants(session_id,nickname,token_hash,avatar,user_id,frame,team_id,member_id) values($1,$2,$3,$4,$5,$6,$7,$8) returning id`, [g.id, shown, sha(token), face, userId, frame, team, ticket?.memberId ?? null]);
           } catch (e: any) {
             if (e.code === "23505") throw new UserError("That nickname is taken");
             throw e;
           }
-          const p: Player = { id: row.id, nickname: name, avatar: face, score: 0, streak: 0, best: 0, hits: 0, time: 0, sockets: new Set(), badges: new Set(), lives: null, outAt: null, userId, frame, team };
+          const p: Player = { id: row.id, nickname: shown, avatar: face, score: 0, streak: 0, best: 0, hits: 0, time: 0, sockets: new Set(), badges: new Set(), lives: null, outAt: null, userId, frame, team, memberId: ticket?.memberId ?? null };
           g.players.set(p.id, p);
           await captains(g);
           g.ranked = undefined;
-          await announce(g, "PLAYER_JOINED", { participantId: p.id, nickname: name }, hostRoom(g));
+          await announce(g, "PLAYER_JOINED", { participantId: p.id, nickname: shown }, hostRoom(g));
           if (g.players.size === 1 && g.phase === "lobby") await announce(g, "GAME_READY");
           log("player_joined", { sessionId: g.id, participantId: p.id, players: g.players.size });
           await attachPlayer(socket, g, p);
