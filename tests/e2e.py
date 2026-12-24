@@ -358,7 +358,8 @@ with sync_playwright() as p:
     assert kb.evaluate("getComputedStyle(document.activeElement).outlineStyle") != "none", "no focus ring"
     kb.get_by_placeholder("Nickname").focus(); kb.keyboard.type("Keys"); kb.keyboard.press("Enter")
     expect(host.get_by_text("Keys")).to_be_visible()
-    host.get_by_role("button", name="End game").click(); host.get_by_role("button", name="End the game").click()
+    host.get_by_role("button", name="Cancel game").click(); host.get_by_role("button", name="Cancel the game").click()
+    expect(kb.get_by_text("This game was cancelled.")).to_be_visible()
 
     # Hindi player screen
     hp = b.new_page(viewport={"width": 390, "height": 700}); watch(hp, "hindi")

@@ -1,6 +1,8 @@
 "use client";
 import { motion } from "framer-motion";
 import { UserX } from "lucide-react";
+import QRCode from "qrcode";
+import { useEffect, useState } from "react";
 import type { Words } from "../lib/i18n";
 import type { HostState } from "../lib/types";
 import Confetti from "./Confetti";
@@ -11,6 +13,14 @@ import { Avatar, CountUp, Timer } from "./ui";
 
 type Props = { s: HostState; t: Words; left: number; origin: string; onKick?: (id: string) => void; onAccept?: (text: string) => void };
 
+/** Scanning it opens the join page with the PIN filled in. */
+function JoinCode({ origin, pin }: { origin: string; pin: string }) {
+  const [src, setSrc] = useState("");
+  useEffect(() => { if (origin) QRCode.toDataURL(`${location.protocol}//${origin}/join?pin=${pin}`, { width: 512, margin: 2 }).then(setSrc, () => {}); }, [origin, pin]);
+  // eslint-disable-next-line @next/next/no-img-element
+  return src ? <img src={src} alt="QR code to join this game" className="size-[clamp(9rem,24vh,18rem)] rounded-2xl bg-white" /> : null;
+}
+
 /** The audience part of the projector screen. Used by the live game and by the editor's preview. */
 export default function HostView({ s, t, left, origin, onKick, onAccept }: Props) {
   const podium = [s.leaderboard[1], s.leaderboard[0], s.leaderboard[2]]; // 2nd, 1st, 3rd
@@ -18,9 +28,12 @@ export default function HostView({ s, t, left, origin, onKick, onAccept }: Props
       <section className="mx-auto flex w-full max-w-[110rem] grow flex-col justify-center gap-[2.5vh]">
         {s.phase === "lobby" && (
           <>
-            <motion.div initial={{ scale: 0.9 }} animate={{ scale: 1 }} className="card mx-auto border-4 border-marigold px-[6vw] text-center">
-              <p className="text-[clamp(1.25rem,2vw,2.25rem)] text-muted">{t.joinAt} <b className="text-ink">{origin}/join</b></p>
-              <p className="pin text-[clamp(4rem,11vw,13rem)] leading-none text-accent">{s.pin}</p>
+            <motion.div initial={{ scale: 0.9 }} animate={{ scale: 1 }} className="card mx-auto flex flex-wrap items-center justify-center gap-x-[4vw] gap-y-3 border-4 border-marigold px-[4vw] text-center">
+              <div>
+                <p className="text-[clamp(1.25rem,2vw,2.25rem)] text-muted">{t.joinAt} <b className="text-ink">{origin}/join</b></p>
+                <p className="pin text-[clamp(4rem,10vw,12rem)] leading-none text-accent">{s.pin}</p>
+              </div>
+              <JoinCode origin={origin} pin={s.pin} />
             </motion.div>
             <p className="text-center font-display text-2xl font-bold" aria-live="polite">{s.players.length ? `${s.players.length} ${t.joined}` : t.wait}</p>
             <ul className="flex max-h-[34vh] flex-wrap justify-center gap-3 overflow-y-auto p-1">
@@ -33,6 +46,7 @@ export default function HostView({ s, t, left, origin, onKick, onAccept }: Props
             </ul>
           </>
         )}
+        {s.phase === "cancelled" && <p className="text-center text-3xl font-bold">{t.cancelled}</p>}
         {s.phase === "intro" && s.question && (
           <div className="grid justify-items-center gap-[2vh] text-center">
             <h2 className="text-[clamp(2rem,3.5vw,4rem)] font-extrabold"><Rich text={s.question.text} /></h2>

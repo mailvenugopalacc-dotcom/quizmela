@@ -17,6 +17,8 @@ npm start                       # http://localhost:3000
 ```
 
 For development use `npm run dev`. Host at `/host`, players at `/join`. On the same Wi-Fi, phones can use `http://<your computer's IP>:3000/join`.
+The QR code on the lobby screen points at whatever address the host page was opened with, so open it by that IP or your domain, not `localhost`.
+If you are upgrading an existing copy, run `npm run db:push` again.
 On the dashboard, add a quiz from the **Sample library** to try a game at once.
 
 ## Environment variables
@@ -31,6 +33,9 @@ On the dashboard, add a quiz from the **Sample library** to try a game at once.
 | `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT` | empty | Store media in an S3-compatible bucket (AWS S3, Cloudflare R2, Supabase Storage, MinIO). Set `S3_ENDPOINT` for non-AWS services |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | empty | Keys for the bucket |
 | `INTRO_MS` | `3000` | Countdown before each question |
+| `JOIN_LIMIT` | `1200` | Joins allowed per minute from one network address (a whole hall can share one) |
+| `GAME_TTL_MINUTES` | `120` | Idle time after which an abandoned game is closed and its PIN freed |
+| `LOG_LEVEL` | empty | `silent` turns off the JSON logs |
 | `ANTHROPIC_API_KEY` | empty | Turns on the AI quiz generator (usage is billed to that key) |
 | `AI_MODEL` | `claude-sonnet-5-6` | Model used for AI drafts |
 
@@ -46,12 +51,30 @@ One Node process: Next.js (pages and REST API) plus Socket.IO (live play), with 
 | `db/schema.sql` | Tables, indexes, constraints |
 
 - The server owns the clock, the answer key and all scores. Correct answers are sent only at reveal.
-- Events for one game run one at a time, which prevents simultaneous-answer races.
+- Commands and answers for one game run one at a time, which prevents simultaneous-answer races.
 - A live game uses a frozen copy of the quiz. State is in the database, so a restart resumes the game.
-- Named events (`PLAYER_JOINED`, `QUESTION_STARTED`, …) are broadcast and logged in `game_events`; screens render from a `state` snapshot.
+- Screens render from a `state` snapshot sent per role; named events are sent alongside it and logged in `game_events`.
 - Roles: signed-in hosts see only their own data; players hold a per-game token and need no account.
 
 Design tokens, components and the design review are in [DESIGN.md](DESIGN.md).
+
+## Live game
+
+**States** (`lib/lifecycle.ts`): CREATED → WAITING_FOR_PLAYERS → READY → IN_PROGRESS (countdown, leaderboard) ↔ QUESTION_ACTIVE → QUESTION_COMPLETED → FINISHED. PAUSED holds a running game; CANCELLED ends a lobby. The server rejects a command that doesn't fit the state, and ignores one sent from a screen that is already out of date (a double click).
+
+**Events** carry `{ eventId, type, sessionId, at, correlationId }` plus their data:
+
+| Sent to | Events |
+|---|---|
+| Everyone in the game | `PLAYER_LIST_UPDATED`, `GAME_READY`, `GAME_STARTED`, `GAME_PAUSED`, `GAME_RESUMED`, `GAME_FINISHED`, `GAME_CANCELLED`, `QUESTION_STARTED`, `QUESTION_TIMER_UPDATED`, `ANSWER_EVALUATED`, `QUESTION_ENDED`, `ANSWER_DISTRIBUTION_UPDATED`, `LEADERBOARD_UPDATED`, `FINAL_RESULTS`, `TYPED_ANSWER_APPROVED` |
+| Host only | `PLAYER_JOINED`, `PLAYER_LEFT`, `PLAYER_RECONNECTED`, `ANSWER_SUBMITTED` |
+| The player concerned | `ANSWER_ACCEPTED`, `ANSWER_REJECTED`, `PLAYER_SCORE_UPDATED` |
+
+**Timers:** the server sets the deadline and times each answer on arrival. Devices estimate the server clock and count down to that deadline, so a wrong phone clock doesn't matter.
+
+**Host controls:** start, pause, resume, end question (reveals the answer and the spread of answers together), leaderboard/next, skip question (no points, left out of accuracy), end game, cancel (lobby). *Play again* creates a new game with a new PIN.
+
+**Reconnecting:** a player's device keeps a secret token; a refresh, dropped network or server restart returns them to the same seat, and a closed tab offers **Rejoin**. The newest device wins. If the host drops, the current question still ends on time.
 
 ## Quiz studio
 
@@ -86,6 +109,31 @@ Streak bonus (optional): +100 per consecutive correct answer after the first, up
 Multiple-select can give partial credit (per question: none, share of correct picks, or minus wrong picks); partial answers get no streak bonus. Ordering is all-or-nothing. Polls score nothing.
 For typed answers with manual review on, the host can accept an answer during the reveal and the points are added then.
 
+Ties on score go to whoever has more correct answers, then less total time on them; if still level, they share the rank.
+
+## Load test
+
+```bash
+JOIN_LIMIT=100000 npm start                        # in one terminal
+npm run load -- http://localhost:3000 500 3        # address, players, questions, simultaneous games
+```
+
+It creates a throwaway host account and quiz in that database, has every player answer at the same instant, and prints latencies.
+Measured with server, database and simulated players all on one 2-core machine, with no real network in between (milliseconds, 95th percentile):
+
+| Players | Join | Answer acknowledged | Question delivered | Leaderboard | Failed |
+|---|---|---|---|---|---|
+| 100 | 269 | 100 | 8 | 13 | 0 |
+| 500 | 1143 | 351 | 18 | 29 | 0 |
+| 1000 | 3008 | 570 | 58 | 67 | 0 |
+| 3 games × 100 | 321 | 82 | 5 | 14 | 0 |
+
+Scoring one question in the database took 8–17 ms for 100 players and 53–96 ms for 1,000. The join figure is for everyone joining in the same instant.
+
+## Scaling beyond one server
+
+One instance handled 1,000 players in the test above, so there is no Redis. A second instance would need: the Socket.IO Redis adapter, every connection for one game routed to the same instance (the engine holds live game state in memory), and shared rate limits.
+
 ## Deploying
 
 Use a host that runs a long-lived Node server with WebSockets (for example Render, Railway, Fly.io or a VPS) and a managed PostgreSQL.
@@ -100,16 +148,17 @@ Serverless hosting such as Vercel cannot run the live server.
 
 ```bash
 createdb quizmela_test    # the tests WIPE this database (role quiz / password quiz)
-npm test                  # rules, API, studio features and full games with 100 socket players
+npm test                  # rules, API, studio features, lifecycle and full games with up to 100 socket players
                           # the S3 test needs: pip install 'moto[server]' boto3
 python tests/e2e.py http://localhost:3000   # browser flow; needs Playwright and a running server
+npm run build && python tests/multiplayer_e2e.py   # one host, five browsers, server restart; also needs opencv-python
 ```
 
 ## Known limits
 
 - AI generation is tested against a stubbed reply, not the real API.
 - Landing-page testimonials and paid plans are labelled placeholders. There is no billing.
-- Single server. Scaling out needs the Socket.IO Redis adapter, one owner per game, and shared rate limits.
+- Single server (see above). A game in progress survives a restart, but players are cut off until the server is back.
 - Media goes to local disk unless a bucket is configured. The S3 path is tested against a local stand-in (moto), not a real cloud account.
 - No password reset or email verification.
 - No nickname profanity filter (the host can remove players).

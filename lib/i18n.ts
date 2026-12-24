@@ -15,6 +15,7 @@ const en = {
   warmup2: "Look at the big screen!", warmup3: "Faster correct answers score more", badPin: "Enter the 6 digits on the host's screen",
   tagline: "Type the PIN on the big screen", playAgain: "Play again",
   watch: "Watch the video", answerAfter: "Answering opens in",
+  rejoin: "Rejoin as", hostAway: "The host lost connection. Hang on…", replaced: "You opened this game somewhere else.", useHere: "Play here instead", cancelled: "This game was cancelled.",
 };
 const hi: typeof en = {
   pin: "गेम पिन", enter: "शामिल हों", nickname: "उपनाम", ready: "आप शामिल हो गए!", wait: "होस्ट के शुरू करने का इंतज़ार है",
@@ -30,6 +31,7 @@ const hi: typeof en = {
   warmup2: "बड़ी स्क्रीन देखें!", warmup3: "जल्दी सही जवाब, ज़्यादा अंक", badPin: "होस्ट की स्क्रीन के 6 अंक लिखें",
   tagline: "बड़ी स्क्रीन वाला पिन लिखें", playAgain: "फिर खेलें",
   watch: "वीडियो देखें", answerAfter: "उत्तर देना शुरू होगा",
+  rejoin: "वापस जुड़ें:", hostAway: "होस्ट का कनेक्शन टूट गया है। ज़रा रुकिए…", replaced: "आपने यह खेल कहीं और खोल लिया है।", useHere: "यहीं खेलें", cancelled: "यह खेल रद्द कर दिया गया।",
 };
 export type Words = typeof en;
 

@@ -21,11 +21,12 @@ export async function buildReport(gameId: string, hostId: string) {
   const asked = game.phase === "finished" || game.phase === "reveal" || game.phase === "leaderboard" ? game.q_index + 1 : game.q_index;
   const questions = game.snapshot.questions.slice(0, Math.max(0, asked)).map((x, i) => {
     const mine = answers.filter((a) => a.q_index === i);
+    const skipped = !!x.skipped;
     const correct = mine.filter((a) => a.is_correct === true).length;
-    const graded = x.type !== "poll";
+    const graded = x.type !== "poll" && !skipped;
     return {
-      number: i + 1, text: x.text, type: x.type, answered: mine.length, correct: graded ? correct : null,
-      incorrect: graded ? mine.length - correct : null, noAnswer: players.length - mine.length,
+      number: i + 1, text: x.text, type: x.type, skipped, answered: mine.length, correct: graded ? correct : null,
+      incorrect: graded ? mine.length - correct : null, noAnswer: skipped ? 0 : players.length - mine.length,
       // unanswered counts as wrong
       accuracy: graded && players.length ? Math.round((100 * correct) / players.length) : null,
       avgResponseMs: avg(mine.map((a) => a.response_ms)),
@@ -36,7 +37,8 @@ export async function buildReport(gameId: string, hostId: string) {
     };
   });
   const graded = questions.filter((x) => x.accuracy !== null);
-  const ranked = rank(players).map((p) => {
+  const tieBreak = (mine: typeof answers) => ({ hits: mine.filter((a) => a.is_correct).length, time: mine.reduce((t, a) => t + (a.is_correct ? a.response_ms : 0), 0) });
+  const ranked = rank(players.map((p) => ({ ...p, ...tieBreak(answers.filter((a) => a.participant_id === p.id)) }))).map((p) => {
     const mine = answers.filter((a) => a.participant_id === p.id);
     return {
       ...p, answered: mine.length, correct: mine.filter((a) => a.is_correct).length,
@@ -68,7 +70,7 @@ export function toCsv(r: NonNullable<Awaited<ReturnType<typeof buildReport>>>) {
     ...r.players.map((p) => [p.rank, p.nickname, p.score, p.correct, p.incorrect, p.answered, (p.avgResponseMs / 1000).toFixed(1), p.best_streak, p.badges.join(" ")]),
     [],
     ["Question", "Text", "Accuracy %", "Correct", "Incorrect", "No answer", "Average response (s)"],
-    ...r.questions.map((x) => [x.number, x.text, x.accuracy ?? "poll", x.correct ?? "", x.incorrect ?? "", x.noAnswer, (x.avgResponseMs / 1000).toFixed(1)]),
+    ...r.questions.map((x) => [x.number, x.text, x.accuracy ?? (x.skipped ? "skipped" : "poll"), x.correct ?? "", x.incorrect ?? "", x.noAnswer, (x.avgResponseMs / 1000).toFixed(1)]),
   ];
   return "\uFEFF" + rows.map((row) => row.map(cell).join(",")).join("\r\n");
 }

@@ -70,7 +70,7 @@ function Report() {
       <h2 className="text-2xl font-extrabold">Questions</h2>
       <Table head={["#", "Question", "Accuracy", "Correct", "Incorrect", "No answer", "Avg time"]}
         rows={r.questions.map((x) => [x.number, x.text,
-          x.accuracy === null ? "Poll" : <div className="flex items-center gap-2"><div className="h-2 w-24 rounded bg-line"><div className="h-2 rounded bg-good" style={{ width: `${x.accuracy}%` }} /></div>{x.accuracy}%</div>,
+          x.accuracy === null ? (x.skipped ? "Skipped" : "Poll") : <div className="flex items-center gap-2"><div className="h-2 w-24 rounded bg-line"><div className="h-2 rounded bg-good" style={{ width: `${x.accuracy}%` }} /></div>{x.accuracy}%</div>,
           x.correct ?? "–", x.incorrect ?? "–", x.noAnswer, secs(x.avgResponseMs)])} />
       {r.questions.filter((x) => x.votes).map((x) => (
         <section key={x.number} className="grid gap-2">

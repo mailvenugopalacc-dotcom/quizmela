@@ -51,10 +51,11 @@ export type SnapOption = { id: string; text: string; imageUrl?: string };
 export type SnapQuestion = Omit<Question, "options" | "id" | "timeLimit" | "points"> & {
   timeLimit: number; points: number; options: SnapOption[];
   correct: string[]; // option ids (in order for "order"), or accepted texts for "type"
+  skipped?: boolean; // the host dropped it during the game
 };
 export type Snapshot = { title: string; theme: "dark" | "light"; settings: Settings; questions: SnapQuestion[] };
 
-export type Phase = "lobby" | "intro" | "question" | "reveal" | "leaderboard" | "finished";
+export type Phase = "lobby" | "intro" | "question" | "reveal" | "leaderboard" | "finished" | "cancelled";
 export type Answer = { optionIds?: string[]; text?: string };
 /** delta = points from the last question; move = places climbed (negative = dropped). */
 export type Rank = { id: string; nickname: string; score: number; rank: number; avatar: number; delta: number; move: number };
@@ -65,10 +66,10 @@ type Base = {
   phase: Phase; title: string; theme: "dark" | "light"; index: number; total: number;
   endsAt: number | null; pausedMs: number | null; serverNow: number;
   question: PublicQuestion | null; reveal: Reveal | null; leaderboard: Rank[];
-  showRanks: boolean; music: boolean;
+  showRanks: boolean; music: boolean; hostOnline: boolean;
 };
 export type HostState = Base & {
-  role: "host"; gameId: string; pin: string; allowLateJoin: boolean; answered: number;
+  role: "host"; status: string; gameId: string; pin: string; allowLateJoin: boolean; answered: number;
   quizId: string | null; distribution: Record<string, number> | null;
   /** Names per option, only for polls with identified voting. */
   voters: Record<string, string[]> | null;

@@ -97,7 +97,7 @@ function Dashboard() {
   const needle = search.toLowerCase();
   const shown = all.filter((x) => (!category || x.category === category) && (!status || x.status === status) && [x.title, x.description, ...x.tags].join(" ").toLowerCase().includes(needle));
   const activity = [
-    ...games.map((g) => ({ at: g.created_at, text: `${g.phase === "finished" ? "Hosted" : "Opened"} “${g.title}” with ${g.players} players`, href: `/host/report/${g.id}`, Icon: Gamepad2 })),
+    ...games.filter((g) => g.phase !== "cancelled").map((g) => ({ at: g.created_at, text: `${g.phase === "finished" ? "Hosted" : "Opened"} “${g.title}” with ${g.players} players`, href: `/host/report/${g.id}`, Icon: Gamepad2 })),
     ...all.map((x) => ({ at: x.updated_at, text: `Saved “${x.title}”`, href: `/host/quiz/${x.id}`, Icon: Pencil })),
   ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 5);
   const stats = [["Quizzes", all.length, Library], ["Games hosted", games.length, Gamepad2], ["Participants", games.reduce((n, g) => n + g.players, 0), Users]] as const;
@@ -187,7 +187,7 @@ function Dashboard() {
           {games.slice(0, 10).map((g) => (
             <div key={g.id} className="card flex flex-wrap items-center gap-2 p-3">
               <p className="mr-auto"><b>{g.title}</b><span className="block text-sm text-muted">{ago(g.created_at)} · PIN {g.pin} · {g.players} players</span></p>
-              {g.phase !== "finished" && <Link className="btn btn-go" href={`/game/${g.id}/host`}><Play size={16} aria-hidden /> Resume</Link>}
+              {g.phase !== "finished" && g.phase !== "cancelled" && <Link className="btn btn-go" href={`/game/${g.id}/host`}><Play size={16} aria-hidden /> Resume</Link>}
               <Link className="btn" href={`/host/report/${g.id}`}><BarChart3 size={16} aria-hidden /> Report</Link>
             </div>
           ))}

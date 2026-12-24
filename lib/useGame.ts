@@ -14,17 +14,27 @@ export function useGame<S extends { serverNow: number }>(hello: (s: Socket) => v
   useEffect(() => {
     const s = io({ transports: ["websocket", "polling"] });
     socket.current = s;
+    // Server time minus device time. Of a few samples, the fastest round trip is the least distorted.
+    async function syncClock() {
+      let best = Infinity;
+      for (let i = 0; i < 4; i++) {
+        const sent = Date.now();
+        const r = await s.timeout(4000).emitWithAck("time", {}).catch(() => null);
+        const rtt = Date.now() - sent;
+        if (r?.now && rtt < best) { best = rtt; offset.current = r.now + rtt / 2 - Date.now(); }
+      }
+    }
     s.on("connect", async () => {
       setOnline(true);
-      // half the round trip is the best estimate of one-way delay
-      const sent = Date.now();
-      const { now } = await s.emitWithAck("time", {});
-      offset.current = now + (Date.now() - sent) / 2 - Date.now();
       helloRef.current(s);
+      await syncClock();
     });
+    // a phone that slept or a tab in the background may have drifted
+    const wake = () => { if (document.visibilityState === "visible" && s.connected) void syncClock(); };
+    document.addEventListener("visibilitychange", wake);
     s.on("disconnect", () => setOnline(false));
     s.on("state", (v: S) => setState(v));
-    return () => { s.disconnect(); };
+    return () => { document.removeEventListener("visibilitychange", wake); s.disconnect(); };
   }, []);
 
   const send = useCallback(async (event: string, payload: object = {}): Promise<any> => {

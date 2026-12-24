@@ -3,6 +3,7 @@ import { AiError, aiEnabled, aiRequest, generateQuiz } from "../../../lib/ai";
 import { COOKIE, createSession, readCookie, sessionCookie, userFromCookie, type User } from "../../../lib/auth";
 import { q, tx } from "../../../lib/db";
 import { fromCsv, fromJson, toExport } from "../../../lib/importers";
+import { log, newId } from "../../../lib/log";
 import { addMedia, deleteMedia, listMedia, MediaError, missingMedia } from "../../../lib/media";
 import { getBank, getQuiz, insertQuestions, saveQuiz, snapshot } from "../../../lib/quizzes";
 import { buildReport, toCsv } from "../../../lib/reports";
@@ -49,8 +50,11 @@ async function createGame(user: User, quizId: string, allowLateJoin?: boolean) {
   const snap = JSON.stringify(snapshot(quiz));
   for (let attempt = 0; attempt < 20; attempt++) {
     const [g] = await q(`insert into game_sessions(pin,host_id,quiz_id,snapshot,allow_late_join) values($1,$2,$3,$4,$5)
-      on conflict (pin) where phase <> 'finished' do nothing returning id`, [newPin(), user.id, quiz.id, snap, allowLateJoin ?? quiz.settings.lateJoin]);
-    if (g) return json({ gameId: g.id });
+      on conflict (pin) where phase not in ('finished','cancelled') do nothing returning id`, [newPin(), user.id, quiz.id, snap, allowLateJoin ?? quiz.settings.lateJoin]);
+    if (g) {
+      log("game_created", { sessionId: g.id, quizId: quiz.id, hostId: user.id });
+      return json({ gameId: g.id });
+    }
   }
   return fail(503, "Could not allocate a PIN. Try again.");
 }
@@ -86,7 +90,7 @@ async function route(req: Request, p: string[]): Promise<Response> {
     const key = `pin:${ip}`;
     if (blocked(key, 30)) return fail(429, "Too many wrong PINs. Wait a minute.");
     const [g] = /^\d{6}$/.test(p[1] ?? "")
-      ? await q(`select phase, allow_late_join from game_sessions where pin=$1 and phase<>'finished'`, [p[1]])
+      ? await q(`select phase, allow_late_join from game_sessions where pin=$1 and phase not in ('finished','cancelled')`, [p[1]])
       : [];
     if (!g) {
       limited(key, 30);
@@ -271,8 +275,9 @@ async function handle(req: Request, ctx: { params: Promise<{ path: string[] }> }
     if (e instanceof z.ZodError) return fail(400, e.issues[0]?.message ?? "Invalid input");
     if (e instanceof MediaError) return fail(e.status, e.message);
     if (e instanceof SyntaxError) return fail(400, "Invalid request");
-    console.error(e);
-    return fail(500, "Something went wrong");
+    const ref = newId().slice(0, 8);
+    log("error", { ref, path: new URL(req.url).pathname, message: (e as Error).message, stack: (e as Error).stack }, "error");
+    return fail(500, `Something went wrong (reference ${ref})`);
   }
 }
 export { handle as GET, handle as POST, handle as PUT, handle as DELETE };

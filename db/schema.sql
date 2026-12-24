@@ -30,7 +30,8 @@ create table if not exists game_sessions(
   quiz_id uuid references quizzes on delete set null, snapshot jsonb not null,
   phase text not null default 'lobby', q_index int not null default -1, phase_ends_at timestamptz, paused_ms int,
   allow_late_join boolean not null default false, created_at timestamptz not null default now(), ended_at timestamptz);
-create unique index if not exists active_pin on game_sessions(pin) where phase <> 'finished';
+create unique index if not exists active_pin_live on game_sessions(pin) where phase not in ('finished','cancelled');
+drop index if exists active_pin; -- older name, did not know about cancelled games
 create index if not exists sessions_host on game_sessions(host_id, created_at desc);
 create table if not exists participants(
   id uuid primary key default gen_random_uuid(), session_id uuid not null references game_sessions on delete cascade,
@@ -76,3 +77,7 @@ create table if not exists quiz_versions(
   id bigserial primary key, quiz_id uuid not null references quizzes on delete cascade,
   label text not null, data jsonb not null, at timestamptz not null default now());
 create index if not exists versions_quiz on quiz_versions(quiz_id, id desc);
+
+-- Phase 4: abandoned games are expired by their last activity
+alter table game_sessions add column if not exists last_activity timestamptz not null default now();
+create index if not exists sessions_idle on game_sessions(last_activity) where phase not in ('finished','cancelled');

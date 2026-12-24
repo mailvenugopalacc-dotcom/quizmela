@@ -31,7 +31,7 @@ export const settingsSchema = z.object({
   randomizeQuestions: z.boolean().default(d.randomizeQuestions), randomizeAnswers: z.boolean().default(d.randomizeAnswers),
   leaderboard: z.boolean().default(d.leaderboard), music: z.boolean().default(d.music),
   explanations: z.boolean().default(d.explanations), lateJoin: z.boolean().default(d.lateJoin),
-  maxPlayers: z.number().int().min(1).max(200, "At most 200 players").default(d.maxPlayers),
+  maxPlayers: z.number().int().min(1).max(1000, "At most 1000 players").default(d.maxPlayers),
 });
 
 export const quizSchema = z.object({

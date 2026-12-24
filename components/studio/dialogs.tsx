@@ -30,7 +30,7 @@ export function SettingsDialog({ quiz, tags, setTags, meta, onClose }: { quiz: Q
           <label>Visibility<select className="input" value={quiz.visibility} onChange={(e) => meta({ visibility: e.target.value as Quiz["visibility"] })}><option value="private">Private: only you</option><option value="public">Public: other hosts can copy it</option></select></label>
           <label>Default time (seconds)<input type="number" className="input" min={5} max={120} defaultValue={s.defaultTime} onBlur={(e) => set({ defaultTime: whole(e.target.value, 5, 120, DEFAULT_SETTINGS.defaultTime) })} /></label>
           <label>Default points<input type="number" className="input" min={0} max={2000} step={100} defaultValue={s.defaultPoints} onBlur={(e) => set({ defaultPoints: whole(e.target.value, 0, 2000, DEFAULT_SETTINGS.defaultPoints) })} /></label>
-          <label>Maximum participants<input type="number" className="input" min={1} max={200} defaultValue={s.maxPlayers} onBlur={(e) => set({ maxPlayers: whole(e.target.value, 1, 200, 200) })} /></label>
+          <label>Maximum participants<input type="number" className="input" min={1} max={1000} defaultValue={s.maxPlayers} onBlur={(e) => set({ maxPlayers: whole(e.target.value, 1, 1000, 200) })} /></label>
           <label>Projector theme<select className="input" value={quiz.theme} onChange={(e) => meta({ theme: e.target.value as Quiz["theme"] })}><option value="dark">Dark</option><option value="light">Light</option></select></label>
         </div>
         <div className="grid sm:grid-cols-2">

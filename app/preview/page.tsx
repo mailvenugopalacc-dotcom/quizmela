@@ -55,11 +55,11 @@ export default function Preview() {
     phase, title: quiz.title, theme: quiz.theme, index, total: quiz.questions.length, endsAt, pausedMs: null, serverNow: Date.now(),
     question: phase === "intro" && !x.answerAfterVideo ? null : question,
     reveal: phase === "reveal" ? { correct, explanation: quiz.settings.explanations ? explanation : "" } : null,
-    leaderboard: [], showRanks: quiz.settings.leaderboard, music: false,
+    leaderboard: [], showRanks: quiz.settings.leaderboard, music: false, hostOnline: true,
   };
   const player: PlayerState = { ...base, role: "player", id: "you", avatar: 1, pin: "000000", others: [], nickname: "You", score: phase === "reveal" ? points : 0, rank: 1, streak: 0, players: 1, answered: !!answer, result: phase === "reveal" && answer ? { correct: right, points } : null, badges: [] };
   const distribution = phase === "reveal" ? (answer ? (x.type === "type" || x.type === "order" ? { [right ? "right" : "wrong"]: 1 } : Object.fromEntries((answer.optionIds ?? []).map((i) => [i, 1]))) : {}) : null;
-  const host: HostState = { ...base, role: "host", gameId: "preview", pin: "000000", allowLateJoin: false, answered: answer ? 1 : 0, quizId: null, distribution, voters: null, review: null, players: [{ id: "you", nickname: "You", avatar: 1, connected: true }] };
+  const host: HostState = { ...base, role: "host", status: "QUESTION_ACTIVE", gameId: "preview", pin: "000000", allowLateJoin: false, answered: answer ? 1 : 0, quizId: null, distribution, voters: null, review: null, players: [{ id: "you", nickname: "You", avatar: 1, connected: true }] };
 
   const controls = (
     <div className="flex justify-center gap-2">

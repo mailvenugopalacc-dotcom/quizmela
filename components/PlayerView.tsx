@@ -37,6 +37,8 @@ export default function PlayerView({ s, t, left, tip = 0, busy = false, online =
                     <p className="text-muted" aria-live="off">{[t.wait, t.warmup1, t.warmup2, t.warmup3][tip % 4]}</p>
                   </div>
                 )}
+                {s.phase === "cancelled" && <div className="card grid gap-3 text-center"><p className="text-2xl font-extrabold">{t.cancelled}</p><button className="btn btn-go" onClick={onLeave}>{t.playAgain}</button></div>}
+                {!s.hostOnline && s.phase !== "finished" && s.phase !== "cancelled" && <p role="status" className="rounded-2xl bg-warn p-2 text-center font-bold text-black">{t.hostAway}</p>}
                 {s.pausedMs !== null && <p className="card text-center text-2xl font-extrabold">⏸ {t.paused}</p>}
                 {s.phase === "intro" && s.question && (
                   <div className="card grid gap-3 text-center">

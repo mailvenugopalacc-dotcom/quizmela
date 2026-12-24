@@ -56,12 +56,13 @@ export function score(opts: { points: number; timeLimit: number; responseMs: num
   return base + bonus;
 }
 
-/** Equal scores share a rank (1, 1, 3). */
-export function rank<T extends { score: number; nickname: string }>(players: T[]): (T & { rank: number })[] {
-  const sorted = [...players].sort((a, b) => b.score - a.score || a.nickname.localeCompare(b.nickname));
+/** Ties: more correct answers first, then less total time on them; still level means a shared rank (1, 1, 3). */
+export function rank<T extends { score: number; nickname: string; hits?: number; time?: number }>(players: T[]): (T & { rank: number })[] {
+  const ahead = (a: T, b: T) => b.score - a.score || (b.hits ?? 0) - (a.hits ?? 0) || (a.time ?? 0) - (b.time ?? 0);
+  const sorted = [...players].sort((a, b) => ahead(a, b) || a.nickname.localeCompare(b.nickname));
   let r = 0;
   return sorted.map((p, i) => {
-    if (i === 0 || p.score !== sorted[i - 1].score) r = i + 1;
+    if (i === 0 || ahead(sorted[i - 1], p)) r = i + 1;
     return { ...p, rank: r };
   });
 }

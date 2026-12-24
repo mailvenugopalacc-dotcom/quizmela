@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 process.env.DATABASE_URL = "postgres://quiz:quiz@localhost:5432/quizmela_test";
 process.env.INTRO_MS = "50";
+process.env.LOG_LEVEL = "silent";
 process.env.UPLOAD_DIR = "/tmp/quizmela-test-uploads";
 const { pool, q } = await import("../lib/db");
 const api = await import("../app/api/[...path]/route");

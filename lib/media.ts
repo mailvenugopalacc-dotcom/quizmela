@@ -44,7 +44,7 @@ const USED = `(select count(*) from quizzes where cover_url=u.url)
   + (select count(*) from questions where image_url=u.url or video_url=u.url)
   + (select count(*) from answer_options where image_url=u.url)
   + (select count(*) from quiz_versions where position(u.url in data::text) > 0)
-  + (select count(*) from game_sessions where phase<>'finished' and position(u.url in snapshot::text) > 0)`;
+  + (select count(*) from game_sessions where phase not in ('finished','cancelled') and position(u.url in snapshot::text) > 0)`;
 
 export const listMedia = (ownerId: string) =>
   q<Asset>(`select m.id,m.name,u.url,m.kind,m.size,m.width,m.height,m.duration, (${USED})::int as used

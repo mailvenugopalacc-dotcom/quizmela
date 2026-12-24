@@ -60,7 +60,7 @@ function LivePreview({ item, quiz, n, total }: { item: Item; quiz: Quiz; n: numb
   const x = snapQuestion({ ...item, autoplay: false }, { ...quiz.settings, randomizeAnswers: false }, (max) => (seed = (seed * 75 + 74) % 65537) % max);
   const { correct: _c, explanation: _e, ...question } = x;
   const state: PlayerState = {
-    role: "player", phase: "question", title: quiz.title, theme: quiz.theme, index: n - 1, total, endsAt: null, pausedMs: null, serverNow: 0, question, reveal: null, leaderboard: [], showRanks: false, music: false,
+    role: "player", phase: "question", title: quiz.title, theme: quiz.theme, index: n - 1, total, endsAt: null, pausedMs: null, serverNow: 0, question, reveal: null, leaderboard: [], showRanks: false, music: false, hostOnline: true,
     id: "preview", avatar: 1, pin: "000000", others: [], nickname: "You", score: 0, rank: 1, streak: 0, players: 1, answered: false, result: null, badges: [],
   };
   return (

@@ -1,5 +1,5 @@
 "use client";
-import { BarChart3, Languages, Moon, Pause, Play, RotateCcw, SkipForward, Square, Sun, Volume2, VolumeX } from "lucide-react";
+import { BarChart3, FastForward, Languages, Maximize, Minimize, Moon, Pause, Play, RotateCcw, SkipForward, Square, Sun, Volume2, VolumeX } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -25,7 +25,18 @@ export default function Presentation() {
     setError(r.error ?? "");
   });
   const left = useSecondsLeft(s?.endsAt, s?.pausedMs, offset);
-  const command = async (c: string, arg?: string) => setError((await send("host:command", { command: c, arg })).error ?? "");
+  // Flow commands carry the screen they were clicked on, so a double click can't move the game twice.
+  const command = async (c: string, arg?: string) => {
+    const at = ["start", "next", "skip", "skipQuestion", "pause", "resume"].includes(c) && s ? { phase: s.phase, index: s.index, paused: s.pausedMs !== null } : undefined;
+    setError((await send("host:command", { command: c, arg, at })).error ?? "");
+  };
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    const change = () => setFull(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", change);
+    return () => document.removeEventListener("fullscreenchange", change);
+  }, []);
+  const toggleFull = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => setError("This browser can't go full screen"));
 
   useEffect(() => setOrigin(location.host), []);
   const count = useRef(0);
@@ -53,6 +64,7 @@ export default function Presentation() {
   if (!s) return <main className="screen stage grid place-content-center gap-4 text-center"><p role="status">{error || "Connecting…"}</p>{error && <Link className="btn" href="/host">Go to host sign-in</Link>}</main>;
 
   const running = s.phase === "intro" || s.phase === "question";
+  const over = s.phase === "finished" || s.phase === "cancelled";
   const look = theme ?? s.theme;
   return (
     <main data-theme={look} className="screen stage flex flex-col gap-[2vh] px-[2.5vw] py-[2vh]">
@@ -65,6 +77,7 @@ export default function Presentation() {
           <button className="btn btn-icon" onClick={toggle} aria-label="Switch language"><Languages size={18} /></button>
           <button className="btn btn-icon" onClick={() => setTheme(look === "dark" ? "light" : "dark")} aria-label="Switch theme">{look === "dark" ? <Sun size={18} /> : <Moon size={18} />}</button>
           <button className="btn btn-icon" onClick={() => setMuted(!muted)} aria-label={muted ? "Turn sound on" : "Mute"}>{muted ? <VolumeX size={18} /> : <Volume2 size={18} />}</button>
+          <button className="btn btn-icon" onClick={toggleFull} aria-label={full ? "Leave full screen" : "Full screen"}>{full ? <Minimize size={18} /> : <Maximize size={18} />}</button>
         </div>
       </header>
 
@@ -82,8 +95,11 @@ export default function Presentation() {
           ? <button className="btn" onClick={() => command("pause")}><Pause size={18} /> Pause</button>
           : <button className="btn btn-go" onClick={() => command("resume")}><Play size={18} /> Resume</button>)}
         {running && s.pausedMs === null && <button className="btn" onClick={() => command("skip")}><SkipForward size={18} /> {s.phase === "intro" ? "Start answering" : "End question"}</button>}
+        {running && <button className="btn" onClick={() => command("skipQuestion")}><FastForward size={18} /> Skip question</button>}
         {(s.phase === "reveal" || s.phase === "leaderboard") && <button className="btn btn-go btn-big" onClick={() => command("next")}>Next <SkipForward /></button>}
-        {s.phase !== "finished" && <button className="btn" onClick={() => setEnding(true)}><Square size={18} /> End game</button>}
+        {!over && s.phase !== "lobby" && <button className="btn" onClick={() => setEnding(true)}><Square size={18} /> End game</button>}
+        {s.phase === "lobby" && <button className="btn" onClick={() => setEnding(true)}><Square size={18} /> Cancel game</button>}
+        {s.phase === "cancelled" && <button className="btn btn-main" onClick={() => router.push("/host")}>Dashboard</button>}
         {s.phase === "finished" && (
           <>
             {s.quizId && <button className="btn btn-go btn-big" onClick={again}><RotateCcw /> {t.playAgain}</button>}
@@ -92,7 +108,9 @@ export default function Presentation() {
           </>
         )}
       </footer>
-      {ending && <Confirm title="End the game now?" text="Scores so far are kept and the podium is shown." action="End the game" onYes={() => command("end")} onClose={() => setEnding(false)} />}
+      {ending && (s.phase === "lobby"
+        ? <Confirm title="Cancel this game?" text="The PIN stops working and waiting players are told." action="Cancel the game" onYes={() => command("cancel")} onClose={() => setEnding(false)} />
+        : <Confirm title="End the game now?" text="Scores so far are kept and the podium is shown." action="End the game" onYes={() => command("end")} onClose={() => setEnding(false)} />)}
     </main>
   );
 }
