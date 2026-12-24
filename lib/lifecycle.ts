@@ -25,5 +25,8 @@ export const ALLOWED: Record<string, Status[]> = {
   cancel: lobby,
   lateJoin: [...lobby, ...playing],
   kick: [...lobby, ...playing],
+  team: [...lobby, ...playing], // during play only when the host has allowed switching
+  captain: [...lobby, ...playing],
+  teamSwitch: [...lobby, ...playing],
 };
 export const TERMINAL = ["finished", "cancelled"];

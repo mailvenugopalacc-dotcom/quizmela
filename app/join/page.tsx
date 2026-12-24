@@ -153,7 +153,7 @@ export default function Join() {
 
         {s && (
           <>
-            <PlayerView s={s} t={t} left={left} tip={tip} busy={busy} online={online} onAnswer={answer} onLeave={leave} />
+            <PlayerView s={s} t={t} left={left} tip={tip} busy={busy} online={online} onAnswer={answer} onLeave={leave} onTeam={async (team) => setError((await send("player:team", { team })).error ?? "")} />
           </>
         )}
       </main>

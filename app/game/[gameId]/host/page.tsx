@@ -81,7 +81,7 @@ export default function Presentation() {
         </div>
       </header>
 
-      <HostView s={s} t={t} left={left} origin={origin} onKick={(id) => command("kick", id)} onAccept={(text) => command("accept", text)} />
+      <HostView s={s} t={t} left={left} origin={origin} onKick={(id) => command("kick", id)} onAccept={(text) => command("accept", text)} onCommand={command} />
 
       {error && <p role="alert" className="text-center font-semibold text-link">{error}</p>}
       <footer className="flex flex-wrap items-center justify-center gap-3">
@@ -89,6 +89,7 @@ export default function Presentation() {
           <>
             <button className="btn btn-go btn-big" disabled={!s.players.length} onClick={() => command("start")}><Play /> Start</button>
             <label className="flex min-h-11 items-center gap-2"><input type="checkbox" className="size-5 accent-rani" checked={s.allowLateJoin} onChange={() => command("lateJoin")} /> Allow late joining</label>
+            {s.teamSetup && <label className="flex min-h-11 items-center gap-2"><input type="checkbox" className="size-5 accent-rani" checked={s.teamSwitch} onChange={() => command("teamSwitch")} /> Let players switch teams</label>}
           </>
         )}
         {running && (s.pausedMs === null

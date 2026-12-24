@@ -9,10 +9,11 @@ import Confetti from "./Confetti";
 import Leaderboard from "./Leaderboard";
 import { AnswerBoard, Media, questionVideo, Video } from "./Question";
 import Rich from "./Rich";
+import { TeamLobby, TeamScores } from "./Teams";
 import { SpecialBanner } from "./PlayerView";
 import { Avatar, CountUp, Timer } from "./ui";
 
-type Props = { s: HostState; t: Words; left: number; origin: string; onKick?: (id: string) => void; onAccept?: (text: string) => void };
+type Props = { s: HostState; t: Words; left: number; origin: string; onKick?: (id: string) => void; onAccept?: (text: string) => void; onCommand?: (command: string, arg: string) => void };
 
 /** Scanning it opens the join page with the PIN filled in. */
 function JoinCode({ origin, pin }: { origin: string; pin: string }) {
@@ -23,7 +24,7 @@ function JoinCode({ origin, pin }: { origin: string; pin: string }) {
 }
 
 /** The audience part of the projector screen. Used by the live game and by the editor's preview. */
-export default function HostView({ s, t, left, origin, onKick, onAccept }: Props) {
+export default function HostView({ s, t, left, origin, onKick, onAccept, onCommand }: Props) {
   const podium = [s.leaderboard[1], s.leaderboard[0], s.leaderboard[2]]; // 2nd, 1st, 3rd
   return (
       <section className="mx-auto flex w-full max-w-[110rem] grow flex-col justify-center gap-[2.5vh]">
@@ -37,14 +38,14 @@ export default function HostView({ s, t, left, origin, onKick, onAccept }: Props
               <JoinCode origin={origin} pin={s.pin} />
             </motion.div>
             <p className="text-center font-display text-2xl font-bold" aria-live="polite">{s.players.length ? `${s.players.length} ${t.joined}` : t.wait}</p>
-            <ul className="flex max-h-[34vh] flex-wrap justify-center gap-3 overflow-y-auto p-1">
+            {s.teamSetup ? <TeamLobby s={s} t={t} onCommand={onCommand} /> : <ul className="flex max-h-[34vh] flex-wrap justify-center gap-3 overflow-y-auto p-1">
               {s.players.map((p) => (
                 <motion.li key={p.id} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring" }} className={`card flex items-center gap-2 px-3 py-1.5 text-xl font-bold ${p.connected ? "" : "opacity-50"}`}>
                   <Avatar id={p.avatar} size={36} />{p.nickname}{!p.connected && <span className="sr-only">(disconnected)</span>}
                   <button className="cursor-pointer p-1 text-muted hover:text-link" onClick={() => onKick?.(p.id)} aria-label={`Remove ${p.nickname}`}><UserX size={18} /></button>
                 </motion.li>
               ))}
-            </ul>
+            </ul>}
           </>
         )}
         {(s.phase === "intro" || s.phase === "question" || s.phase === "reveal") && <SpecialBanner s={s} t={t} big />}
@@ -80,7 +81,8 @@ export default function HostView({ s, t, left, origin, onKick, onAccept }: Props
         {s.phase === "leaderboard" && (
           <div className="mx-auto grid w-full max-w-5xl gap-[2vh]">
             <h2 className="text-center text-[clamp(2.5rem,5vw,5rem)] font-extrabold">{t.leaderboard}</h2>
-            <Leaderboard key={s.index} rows={s.leaderboard} big />
+            {s.teams.length > 0 && <TeamScores teams={s.teams} t={t} big />}
+            <Leaderboard key={s.index} rows={s.teams.length ? s.leaderboard.slice(0, 3) : s.leaderboard} big />
           </div>
         )}
         {s.phase === "finished" && (
@@ -88,7 +90,7 @@ export default function HostView({ s, t, left, origin, onKick, onAccept }: Props
             <Confetti />
             <h2 className="text-center text-[clamp(3rem,6vw,6rem)] font-extrabold">{t.finished}</h2>
             <ol className="flex items-end justify-center gap-[1.5vw]" aria-label="Podium">
-              {podium.map((p, i) => p && (
+              {(s.teams.length ? [s.teams[1], s.teams[0], s.teams[2]].map((x) => x && { ...x, nickname: x.name }) : podium).map((p, i) => p && (
                 <motion.li key={p.id} className="grid w-[22vw] max-w-80 justify-items-center text-center" initial={{ y: 200, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: [0.9, 1.8, 0.2][i], type: "spring", bounce: 0.35 }}>
                   <Avatar id={p.avatar} size={[80, 112, 72][i]} />
                   <p className="w-full truncate font-display text-[clamp(1.5rem,2.5vw,3rem)] font-extrabold">{p.nickname}</p>
@@ -97,6 +99,7 @@ export default function HostView({ s, t, left, origin, onKick, onAccept }: Props
                 </motion.li>
               ))}
             </ol>
+            {s.teams.length > 0 && s.leaderboard[0] && <p className="text-center text-2xl font-bold"><span className="mr-2 inline-block align-middle"><Avatar id={s.leaderboard[0].avatar} size={36} /></span>{s.leaderboard[0].nickname} · {s.leaderboard[0].score} {t.points}</p>}
           </>
         )}
       </section>

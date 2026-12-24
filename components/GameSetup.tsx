@@ -3,9 +3,10 @@ import { Play, Save, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "../lib/client";
-import { DEFAULT_RULES, MODES, rulesSchema, SPECIALS, type Mode, type Rules, type Special } from "../lib/rules";
+import { DEFAULT_RULES, MODES, rulesSchema, SPECIALS, TEAM_COLORS, TEAM_NAMES, type Mode, type Rules, type Special } from "../lib/rules";
+import { AVATARS } from "../lib/avatars";
 import { useToast } from "./Providers";
-import { Modal } from "./ui";
+import { Avatar, Modal } from "./ui";
 
 export const Num = ({ label, value, min, max, step = 1, onChange }: { label: string; value: number; min: number; max: number; step?: number; onChange: (n: number) => void }) => (
   <label className="text-sm font-semibold">{label}<input type="number" className="input" value={value} min={min} max={max} step={step} onChange={(e) => onChange(Number(e.target.value))} /></label>
@@ -77,6 +78,40 @@ export function RulesForm({ rules, onChange }: { rules: Rules; onChange: (r: Rul
   );
 }
 
+const teamDefault = (i: number) => ({ name: TEAM_NAMES[i], color: TEAM_COLORS[i], avatar: [1, 0, 4, 3, 10, 9, 7, 2][i] });
+
+export function TeamsForm({ teams, onChange }: { teams: Rules["teams"]; onChange: (t: Rules["teams"]) => void }) {
+  const set = (patch: Partial<NonNullable<Rules["teams"]>>) => onChange({ ...teams!, ...patch });
+  const team = (i: number, patch: object) => set({ list: teams!.list.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
+  return (
+    <fieldset className="grid gap-2">
+      <legend className="mb-1 font-bold">Teams</legend>
+      <label className="flex min-h-11 items-center gap-2"><input type="checkbox" className="size-5 accent-rani" checked={!!teams}
+        onChange={(e) => onChange(e.target.checked ? { list: [0, 1].map(teamDefault), assign: "auto", maxSize: 20, scoring: "average", bonus: 100, allowSwitch: false } : null)} /> Team battle</label>
+      {teams && (
+        <>
+          <Num label="Number of teams" value={teams.list.length} min={2} max={8} onChange={(n) => set({ list: Array.from({ length: Math.min(8, Math.max(2, n || 2)) }, (_, i) => teams.list[i] ?? teamDefault(i)) })} />
+          {teams.list.map((x, i) => (
+            <div key={i} className="flex items-center gap-2">
+              <Avatar id={x.avatar} size={32} />
+              <input className="input" aria-label={`Name of team ${i + 1}`} value={x.name} maxLength={30} onChange={(e) => team(i, { name: e.target.value })} />
+              <input type="color" className="size-11 shrink-0 cursor-pointer rounded-xl" aria-label={`Colour of team ${i + 1}`} value={x.color} onChange={(e) => team(i, { color: e.target.value })} />
+              <select className="input w-28!" aria-label={`Avatar of team ${i + 1}`} value={x.avatar} onChange={(e) => team(i, { avatar: Number(e.target.value) })}>{AVATARS.slice(0, 12).map((a, k) => <option key={a.name} value={k}>{a.name}</option>)}</select>
+            </div>
+          ))}
+          <div className="grid grid-cols-2 gap-2">
+            <label className="text-sm font-semibold">Assignment<select className="input" value={teams.assign} onChange={(e) => set({ assign: e.target.value as "auto" | "manual" })}><option value="auto">Automatic</option><option value="manual">Host assigns</option></select></label>
+            <label className="text-sm font-semibold">Team score<select className="input" value={teams.scoring} onChange={(e) => set({ scoring: e.target.value as "average" | "sum" })}><option value="average">Members' average</option><option value="sum">Members' total</option></select></label>
+            <Num label="Largest team" value={teams.maxSize} min={2} max={20} onChange={(maxSize) => set({ maxSize })} />
+            <Num label="Bonus when all are right" value={teams.bonus} min={0} max={1000} step={50} onChange={(bonus) => set({ bonus })} />
+          </div>
+          <label className="flex min-h-11 items-center gap-2"><input type="checkbox" className="size-5 accent-rani" checked={teams.allowSwitch} onChange={(e) => set({ allowSwitch: e.target.checked })} /> Players may switch teams during the game</label>
+        </>
+      )}
+    </fieldset>
+  );
+}
+
 export default function GameSetup({ quiz, onClose }: { quiz: { id: string; title: string }; onClose: () => void }) {
   const router = useRouter();
   const [rules, setRules] = useState<Rules>(DEFAULT_RULES);
@@ -96,6 +131,7 @@ export default function GameSetup({ quiz, onClose }: { quiz: { id: string; title
     <Modal title={`Game options: ${quiz.title}`} onClose={onClose}>
       <form onSubmit={start} className="grid gap-4">
         <RulesForm rules={rules} onChange={setRules} />
+        <TeamsForm teams={rules.teams} onChange={(teams) => setRules({ ...rules, teams })} />
         {error && <p role="alert" className="font-semibold text-bad">{error}</p>}
         <button className="btn btn-go btn-big" disabled={busy}><Play aria-hidden /> Start game</button>
       </form>

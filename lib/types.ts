@@ -80,7 +80,7 @@ type Base = {
   teams: import("./rules").TeamRow[]; match: { label: string; code: string } | null;
 };
 export const CLASSIC_BASE = { mode: "classic" as const, special: null, multiplier: null, teams: [], match: null };
-export const PLAIN_PLAYER = { lives: null, out: false, wagerMax: null, team: null, captain: false, move: 0, frame: "none", account: false, reward: null };
+export const PLAIN_PLAYER = { lives: null, out: false, wagerMax: null, team: null, captain: false, move: 0, frame: "none", account: false, reward: null, canSwitch: false };
 
 export type HostState = Base & {
   role: "host"; status: string; gameId: string; pin: string; allowLateJoin: boolean; answered: number;
@@ -97,5 +97,5 @@ export type PlayerState = Base & {
   answered: boolean; result: { correct: boolean | null; points: number } | null; badges: string[];
   lives: number | null; out: boolean; wagerMax: number | null; team: string | null; captain: boolean;
   /** places climbed since the last question */
-  move: number; frame: string; account: boolean; reward: Reward | null;
+  move: number; frame: string; account: boolean; reward: Reward | null; canSwitch: boolean;
 };

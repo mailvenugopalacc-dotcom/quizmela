@@ -8,9 +8,10 @@ import Confetti from "./Confetti";
 import Leaderboard from "./Leaderboard";
 import { AnswerPad, Media, questionVideo, Video } from "./Question";
 import Rich from "./Rich";
+import { TeamScores } from "./Teams";
 import { Avatar, CountUp, Timer } from "./ui";
 
-type Props = { s: PlayerState; t: Words; left: number; tip?: number; busy?: boolean; online?: boolean; onAnswer: (a: Answer, wager?: number) => void; onLeave?: () => void };
+type Props = { s: PlayerState; t: Words; left: number; tip?: number; busy?: boolean; online?: boolean; onAnswer: (a: Answer, wager?: number) => void; onLeave?: () => void; onTeam?: (team: string) => void };
 
 /** High stakes: choose the bet, then answer. */
 function Bet({ max, value, t, onChange }: { max: number; value: number; t: Words; onChange: (n: number) => void }) {
@@ -34,7 +35,8 @@ export function SpecialBanner({ s, t, big }: { s: { special: PlayerState["specia
 }
 
 /** Everything a player sees once joined. Used by the live game and by the editor's preview. */
-export default function PlayerView({ s, t, left, tip = 0, busy = false, online = true, onAnswer, onLeave }: Props) {
+export default function PlayerView({ s, t, left, tip = 0, busy = false, online = true, onAnswer, onLeave, onTeam }: Props) {
+  const team = s.teams.find((x) => x.id === s.team);
   const [bet, setBet] = useState({ index: -1, value: 0 });
   const wager = bet.index === s.index ? bet.value : 0;
   return (
@@ -43,6 +45,12 @@ export default function PlayerView({ s, t, left, tip = 0, busy = false, online =
               <span className="flex min-w-0 items-center gap-2"><Avatar id={s.avatar} size={32} /><span className="truncate">{s.nickname}</span></span>
               <span className="chip shrink-0">{t.score}: <CountUp value={s.score} /></span>
             </div>
+            {s.teams.length > 0 && s.phase !== "finished" && (
+              <div className="flex flex-wrap items-center justify-center gap-2 font-bold">
+                <span className="chip text-base" style={{ borderColor: team?.color, borderWidth: 3 }}>{team ? <><Avatar id={team.avatar} size={22} /> {team.name}{s.captain && <> · 👑 {t.captain}</>}</> : t.noTeam}</span>
+                {s.canSwitch && <select className="input w-40!" aria-label={t.pickTeam} value={s.team ?? ""} onChange={(e) => onTeam?.(e.target.value)}><option value="" disabled>{t.pickTeam}</option>{s.teams.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>}
+              </div>
+            )}
             {s.lives !== null && !s.out && <p className="flex items-center justify-center gap-1 font-bold" aria-label={`${t.lives}: ${s.lives}`}>{Array.from({ length: s.lives }, (_, i) => <Heart key={i} size={22} className="fill-current text-link" aria-hidden />)}</p>}
             {s.out && s.phase !== "finished" && <p role="status" className="card py-2 text-center font-bold">{t.youreOut}</p>}
             {(s.phase === "intro" || s.phase === "question" || s.phase === "reveal") && <SpecialBanner s={s} t={t} />}
@@ -115,7 +123,8 @@ export default function PlayerView({ s, t, left, tip = 0, busy = false, online =
                     {s.phase === "finished" && s.rank <= 3 && <Confetti />}
                     <h1 className="flex items-center justify-center gap-2 text-3xl font-extrabold"><Trophy className="text-accent" size={32} />{s.phase === "finished" ? t.finished : t.leaderboard}</h1>
                     <p className="text-center text-xl font-bold">{t.rank} {s.rank} · {s.score} {t.points}</p>
-                    <Leaderboard key={s.phase + s.index} rows={s.leaderboard.slice(0, 5)} me={s.id} />
+                    {s.teams.length > 0 && <TeamScores teams={s.teams} t={t} mine={s.team} />}
+                    <Leaderboard key={s.phase + s.index} rows={s.leaderboard.slice(0, s.teams.length ? 3 : 5)} me={s.id} />
                     {s.phase === "finished" && (
                       <>
                         <ul className="flex flex-wrap justify-center gap-2" aria-label="Badges">{s.badges.map((b, i) => <motion.li key={b} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.3 + i * 0.12 }} className="rounded-full bg-marigold px-3 py-1 text-sm font-bold text-ink-night">🏅 {t[`badge_${b}` as keyof typeof t] ?? b}</motion.li>)}</ul>

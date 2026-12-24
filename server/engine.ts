@@ -4,7 +4,7 @@ import { AVATARS } from "../lib/avatars";
 import { q, tx } from "../lib/db";
 import { ALLOWED, statusOf, TERMINAL } from "../lib/lifecycle";
 import { correlationId, log, newId, traced } from "../lib/log";
-import { DEFAULT_RULES, earn, risky, scoreQuestion, wagerLimit } from "../lib/rules";
+import { DEFAULT_RULES, earn, risky, scoreQuestion, teamTable, wagerLimit } from "../lib/rules";
 import { cleanAnswer, normalize, rank } from "../lib/scoring";
 import { ensureProfile, settleGame } from "../lib/progress";
 import { limited, newToken, sha } from "../lib/security";
@@ -23,6 +23,7 @@ type Player = {
   hits: number; time: number; // tie-break: correct answers and the time spent on them
   lives: number | null; outAt: number | null; // elimination games
   userId: string | null; frame: string; reward?: Reward; // signed-in players earn XP
+  team: string | null;
 };
 type Game = {
   id: string; pin: string; hostId: string; quizId: string | null; snap: Snapshot; phase: Phase; index: number;
@@ -33,7 +34,9 @@ type Game = {
   hosts: Set<string>; hostSeen: boolean;
   ranked?: Standing[]; // cached until a score or the player list changes
   queue: Promise<unknown>;
+  teams: Team[];
 };
+type Team = { id: string; name: string; color: string; avatar: number; captain: string | null; bonus: number; entryId: string | null };
 
 type Standing = { frame?: string; id: string; nickname: string; avatar: number; score: number; delta: number; rank: number; move: number; hits: number; time: number; outAt: number | null; out: boolean };
 class UserError extends Error {}
@@ -67,9 +70,10 @@ export function attachEngine(io: Server) {
       id, pin: r.pin, hostId: r.host_id, quizId: r.quiz_id, snap: r.snapshot, phase: r.phase, index: r.q_index,
       endsAt: r.phase_ends_at?.getTime() ?? null, pausedMs: r.paused_ms, allowLate: r.allow_late_join,
       players: new Map(), answers: new Map(), queue: Promise.resolve(), hosts: new Set(), hostSeen: r.phase !== "lobby",
+      teams: await q<Team>(`select id,name,color,avatar,captain_id captain,bonus,entry_id "entryId" from game_teams where session_id=$1 order by position`, [id]),
     };
     for (const p of await q(`select * from participants where session_id=$1 and not kicked order by joined_at`, [id]))
-      g.players.set(p.id, { id: p.id, nickname: p.nickname, avatar: p.avatar, score: p.score, streak: p.streak, best: p.best_streak, sockets: new Set(), badges: new Set(), hits: 0, time: 0, lives: p.lives, outAt: p.out_at, userId: p.user_id, frame: p.frame });
+      g.players.set(p.id, { id: p.id, nickname: p.nickname, avatar: p.avatar, score: p.score, streak: p.streak, best: p.best_streak, sockets: new Set(), badges: new Set(), hits: 0, time: 0, lives: p.lives, outAt: p.out_at, userId: p.user_id, frame: p.frame, team: p.team_id });
     for (const t of await q(`select participant_id id, count(*)::int hits, sum(response_ms)::int time from participant_answers where session_id=$1 and is_correct group by 1`, [id])) {
       const p = g.players.get(t.id);
       if (p) [p.hits, p.time] = [t.hits, t.time];
@@ -86,6 +90,38 @@ export function attachEngine(io: Server) {
   const alive = (g: Game) => [...g.players.values()].filter((p) => p.outAt === null);
   /** An elimination game is over once one player (or none) is left. */
   const lastOne = (g: Game) => g.players.size > 1 && alive(g).length <= 1 && risky(rulesOf(g), g.snap.questions[g.index]);
+
+  // ---------- teams ----------
+  const teamsNow = (g: Game) => teamTable(rulesOf(g).teams?.scoring ?? "average", g.teams.map(({ entryId: _e, ...t }) => t), [...g.players.values()]);
+  const members = (g: Game, team: string) => [...g.players.values()].filter((p) => p.team === team);
+  /** The smallest team with a free place. */
+  const openTeam = (g: Game) => g.teams.map((t) => ({ t, n: members(g, t.id).length })).filter((x) => x.n < (rulesOf(g).teams?.maxSize ?? 1000)).sort((a, b) => a.n - b.n)[0]?.t;
+  /** Every team keeps one captain, the longest-standing member unless the host picked another. */
+  async function captains(g: Game) {
+    for (const t of g.teams) {
+      const mine = members(g, t.id);
+      if (mine.some((p) => p.id === t.captain) || (!mine.length && !t.captain)) continue;
+      t.captain = mine[0]?.id ?? null;
+      await q(`update game_teams set captain_id=$2 where id=$1`, [t.id, t.captain]);
+    }
+  }
+  async function moveTeam(g: Game, p: Player, teamId: string) {
+    const team = g.teams.find((t) => t.id === teamId);
+    if (!team) throw new UserError("No such team");
+    if (p.team === team.id) return;
+    if (g.phase !== "lobby" && !rulesOf(g).teams?.allowSwitch) throw new UserError("Teams are locked once the game starts");
+    if (members(g, team.id).length >= (rulesOf(g).teams?.maxSize ?? 1000)) throw new UserError("That team is full");
+    p.team = team.id;
+    await q(`update participants set team_id=$2 where id=$1`, [p.id, team.id]);
+    await captains(g);
+    pushAll(g);
+  }
+  /** Why a team game can't start yet. */
+  function teamProblem(g: Game) {
+    if (!g.teams.length || g.snap.match) return null;
+    if ([...g.players.values()].some((p) => !p.team)) return "Put every player in a team first";
+    return g.teams.some((t) => members(g, t.id).length < 2) ? "Every team needs at least 2 players" : null;
+  }
 
   // ---------- views ----------
   function standings(g: Game): Standing[] {
@@ -115,7 +151,7 @@ export function attachEngine(io: Server) {
       endsAt: g.endsAt, pausedMs: g.pausedMs, serverNow: Date.now(), question,
       reveal: shown && x ? { correct: x.correct, explanation: g.snap.settings.explanations === false ? "" : x.explanation } : null,
       mode: rulesOf(g).mode, special: x?.special ?? null, multiplier: shown && x?.special === "mystery" ? x.mystery ?? null : null,
-      teams: [], match: g.snap.match ? { label: g.snap.match.label, code: g.snap.match.code } : null,
+      teams: g.teams.length ? teamsNow(g) : [], match: g.snap.match ? { label: g.snap.match.label, code: g.snap.match.code } : null,
       showRanks: g.snap.settings.leaderboard !== false, music: !!g.snap.settings.music, hostOnline: g.hosts.size > 0,
       leaderboard: g.phase === "leaderboard" || g.phase === "finished" ? publicRows(ranked.slice(0, g.phase === "finished" ? 10 : 5)) : [],
     };
@@ -150,8 +186,9 @@ export function attachEngine(io: Server) {
     return {
       voters, review,
       ...base(g, standings(g)), role: "host", status: statusNow(g), quizId: g.quizId, gameId: g.id, pin: g.pin, allowLateJoin: g.allowLate,
-      answered: g.answers.size, distribution, alive: alive(g).length, teamSwitch: false, teamSetup: null,
-      players: [...g.players.values()].map((p) => ({ id: p.id, nickname: p.nickname, avatar: p.avatar, connected: p.sockets.size > 0, team: null, frame: p.frame, out: p.outAt !== null })),
+      answered: g.answers.size, distribution, alive: alive(g).length, teamSwitch: !!rulesOf(g).teams?.allowSwitch,
+      teamSetup: g.teams.length ? { assign: rulesOf(g).teams?.assign ?? "auto", maxSize: rulesOf(g).teams?.maxSize ?? 1000 } : null,
+      players: [...g.players.values()].map((p) => ({ id: p.id, nickname: p.nickname, avatar: p.avatar, connected: p.sockets.size > 0, team: p.team, frame: p.frame, out: p.outAt !== null })),
     };
   }
 
@@ -165,7 +202,7 @@ export function attachEngine(io: Server) {
       badges: [...p.badges],
       lives: rulesOf(g).mode === "survival" ? p.lives ?? rulesOf(g).lives : null, out: p.outAt !== null,
       wagerMax: rulesOf(g).mode === "stakes" && g.phase === "question" && g.snap.questions[g.index].type !== "poll" ? wagerLimit(rulesOf(g), p.score) : null,
-      team: null, captain: false, move: ranked.find((r) => r.id === p.id)?.move ?? 0, frame: p.frame, account: !!p.userId, reward: p.reward ?? null,
+      team: p.team, captain: g.teams.some((t) => t.captain === p.id), canSwitch: !!rulesOf(g).teams?.allowSwitch, move: ranked.find((r) => r.id === p.id)?.move ?? 0, frame: p.frame, account: !!p.userId, reward: p.reward ?? null,
     };
   }
 
@@ -291,6 +328,12 @@ export function attachEngine(io: Server) {
       if (a.correct) [p.hits, p.time] = [p.hits + 1, p.time + a.ms];
       if (a.correct && a.ms < fastestMs) [fastest, fastestMs] = [p.id, a.ms];
     }
+    // a team whose members all got it right earns the bonus
+    const bonus = rules.teams?.bonus ?? 0;
+    if (bonus && x.type !== "poll") for (const t of g.teams) {
+      const playing = members(g, t.id).filter((p) => outcomes.get(p.id)?.correct !== null);
+      if (playing.length >= 2 && playing.every((p) => outcomes.get(p.id)!.correct)) t.bonus += bonus;
+    }
     const awards: [string, string][] = [];
     const award = (p: Player, code: string) => {
       if (!p.badges.has(code)) {
@@ -318,6 +361,7 @@ export function attachEngine(io: Server) {
       await c.query(`update participants p set score=v.score, streak=v.streak, best_streak=v.best, lives=v.lives, out_at=v.out_at
         from unnest($1::uuid[],$2::int[],$3::int[],$4::int[],$5::int[],$6::int[]) v(id,score,streak,best,lives,out_at) where p.id=v.id`,
         [players.map((p) => p.id), players.map((p) => p.score), players.map((p) => p.streak), players.map((p) => p.best), players.map((p) => p.lives), players.map((p) => p.outAt)]);
+      for (const t of g.teams) await c.query(`update game_teams set bonus=$2 where id=$1`, [t.id, t.bonus]);
       await c.query(`update participant_answers a set is_correct=v.ok, points=v.points
         from unnest($1::uuid[],$2::bool[],$3::int[]) v(id,ok,points) where a.participant_id=v.id and a.q_index=$4`,
         [answered.map(([id]) => id), answered.map(([, a]) => a.correct), answered.map(([, a]) => a.points), g.index]);
@@ -441,7 +485,10 @@ export function attachEngine(io: Server) {
     if (at && (at.phase !== g.phase || at.index !== g.index || at.paused !== (g.pausedMs !== null))) return { ignored: true };
     const allowed = Object.hasOwn(ALLOWED, command) ? ALLOWED[command] : null;
     if (!allowed) throw new UserError("Unknown command");
-    if (command === "start" && g.phase === "lobby" && !g.players.size) throw new UserError("Wait for at least one player");
+    if (command === "start" && g.phase === "lobby") {
+      const problem = g.players.size ? teamProblem(g) : "Wait for at least one player";
+      if (problem) throw new UserError(problem);
+    }
     if (!allowed.includes(statusNow(g))) throw new UserError(command === "start" ? "The game has already started" : "You can't do that right now");
     log("host_command", { sessionId: g.id, command, status: statusNow(g), index: g.index });
     switch (command) {
@@ -495,6 +542,26 @@ export function attachEngine(io: Server) {
         g.allowLate = !g.allowLate;
         await q(`update game_sessions set allow_late_join=$2 where id=$1`, [g.id, g.allowLate]);
         return pushHost(g);
+      case "team": {
+        const [player, team] = String(arg ?? "").split(":");
+        const p = g.players.get(player);
+        if (p) await moveTeam(g, p, team);
+        return;
+      }
+      case "captain": {
+        const p = g.players.get(String(arg));
+        const t = g.teams.find((t) => t.id === p?.team);
+        if (!p || !t) return;
+        t.captain = p.id;
+        await q(`update game_teams set captain_id=$2 where id=$1`, [t.id, p.id]);
+        return pushAll(g);
+      }
+      case "teamSwitch": {
+        if (!g.snap.rules?.teams || g.snap.match) return;
+        g.snap.rules.teams.allowSwitch = !g.snap.rules.teams.allowSwitch;
+        await q(`update game_sessions set snapshot=$2 where id=$1`, [g.id, JSON.stringify(g.snap)]);
+        return pushAll(g);
+      }
       case "kick": {
         const p = arg ? g.players.get(arg) : undefined;
         if (!p) return;
@@ -506,6 +573,7 @@ export function attachEngine(io: Server) {
         io.to(theirs).emit("kicked");
         io.in(theirs).socketsLeave(`game:${g.id}`);
         await announce(g, "PLAYER_LEFT", { participantId: p.id, nickname: p.nickname, removed: true }, hostRoom(g));
+        await captains(g);
         listChanged(g);
         return pushAll(g);
       }
@@ -632,16 +700,24 @@ export function attachEngine(io: Server) {
             const [look] = await q(`select avatar, frame from player_profiles where user_id=$1`, [userId]);
             [face, frame] = [look.avatar, look.frame];
           }
+          let team: string | null = null;
+          if (g.teams.length && !g.snap.match) {
+            const free = openTeam(g);
+            if (!free) throw new UserError("Every team is full");
+            // with manual assignment the host places them; someone joining late can't wait for that
+            if (rulesOf(g).teams?.assign !== "manual" || g.phase !== "lobby") team = free.id;
+          }
           let row;
           try {
             [row] = await q(`with touched as (update game_sessions set last_activity=now() where id=$1)
-              insert into participants(session_id,nickname,token_hash,avatar,user_id,frame) values($1,$2,$3,$4,$5,$6) returning id`, [g.id, name, sha(token), face, userId, frame]);
+              insert into participants(session_id,nickname,token_hash,avatar,user_id,frame,team_id) values($1,$2,$3,$4,$5,$6,$7) returning id`, [g.id, name, sha(token), face, userId, frame, team]);
           } catch (e: any) {
             if (e.code === "23505") throw new UserError("That nickname is taken");
             throw e;
           }
-          const p: Player = { id: row.id, nickname: name, avatar: face, score: 0, streak: 0, best: 0, hits: 0, time: 0, sockets: new Set(), badges: new Set(), lives: null, outAt: null, userId, frame };
+          const p: Player = { id: row.id, nickname: name, avatar: face, score: 0, streak: 0, best: 0, hits: 0, time: 0, sockets: new Set(), badges: new Set(), lives: null, outAt: null, userId, frame, team };
           g.players.set(p.id, p);
+          await captains(g);
           g.ranked = undefined;
           await announce(g, "PLAYER_JOINED", { participantId: p.id, nickname: name }, hostRoom(g));
           if (g.players.size === 1 && g.phase === "lobby") await announce(g, "GAME_READY");
@@ -665,6 +741,18 @@ export function attachEngine(io: Server) {
         await attachPlayer(socket, g, p);
         await announce(g, "PLAYER_RECONNECTED", { participantId: p.id, nickname: p.nickname }, hostRoom(g));
         log("player_reconnected", { sessionId: g.id, participantId: p.id });
+      });
+    });
+
+    on("player:team", async ({ team }) => {
+      const { gameId, playerId } = socket.data;
+      const g = gameId ? await load(gameId) : null;
+      if (!g) throw new UserError("Join a game first");
+      await serial(g, async () => {
+        const p = g.players.get(playerId);
+        if (!p || !p.sockets.has(socket.id)) throw new UserError("Join a game first");
+        if (!rulesOf(g).teams?.allowSwitch || g.snap.match || TERMINAL.includes(g.phase)) throw new UserError("The host hasn't allowed switching teams");
+        await moveTeam(g, p, String(team));
       });
     });
 
