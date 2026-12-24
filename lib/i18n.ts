@@ -16,6 +16,12 @@ const en = {
   tagline: "Type the PIN on the big screen", playAgain: "Play again",
   watch: "Watch the video", answerAfter: "Answering opens in",
   rejoin: "Rejoin as", hostAway: "The host lost connection. Hang on…", replaced: "You opened this game somewhere else.", useHere: "Play here instead", cancelled: "This game was cancelled.",
+  lives: "Lives", youreOut: "You're out. Keep watching!", stillIn: "still in", bet: "Your bet", noBet: "No bet",
+  special_double: "Double points", special_lightning: "Lightning round", special_sudden: "Sudden death: fastest right answer takes it",
+  special_mystery: "Mystery multiplier", special_bonus: "Bonus challenge: +500", special_comeback: "Comeback round", special_standing: "Last player standing",
+  team: "Team", teams: "Teams", captain: "Captain", teamScore: "Team scores", pickTeam: "Pick your team", noTeam: "Waiting for a team",
+  xp: "XP", level: "Level", levelUp: "Level up!", unlocked: "Achievement unlocked", signedIn: "Signed in: you'll earn XP",
+  guest: "Playing as a guest. Sign in to earn XP and badges.", signIn: "Sign in", profile: "My profile",
 };
 const hi: typeof en = {
   pin: "गेम पिन", enter: "शामिल हों", nickname: "उपनाम", ready: "आप शामिल हो गए!", wait: "होस्ट के शुरू करने का इंतज़ार है",
@@ -32,6 +38,12 @@ const hi: typeof en = {
   tagline: "बड़ी स्क्रीन वाला पिन लिखें", playAgain: "फिर खेलें",
   watch: "वीडियो देखें", answerAfter: "उत्तर देना शुरू होगा",
   rejoin: "वापस जुड़ें:", hostAway: "होस्ट का कनेक्शन टूट गया है। ज़रा रुकिए…", replaced: "आपने यह खेल कहीं और खोल लिया है।", useHere: "यहीं खेलें", cancelled: "यह खेल रद्द कर दिया गया।",
+  lives: "जीवन", youreOut: "आप बाहर हो गए। देखते रहिए!", stillIn: "अभी बाकी", bet: "आपकी शर्त", noBet: "शर्त नहीं",
+  special_double: "दोगुने अंक", special_lightning: "तेज़ राउंड", special_sudden: "सडन डेथ: सबसे तेज़ सही जवाब ही जीतेगा",
+  special_mystery: "रहस्य गुणक", special_bonus: "बोनस चुनौती: +500", special_comeback: "वापसी राउंड", special_standing: "आखिरी खिलाड़ी",
+  team: "टीम", teams: "टीमें", captain: "कप्तान", teamScore: "टीम के अंक", pickTeam: "अपनी टीम चुनें", noTeam: "टीम का इंतज़ार",
+  xp: "XP", level: "स्तर", levelUp: "नया स्तर!", unlocked: "नई उपलब्धि", signedIn: "साइन इन: आपको XP मिलेगा",
+  guest: "आप मेहमान के रूप में खेल रहे हैं। XP और बैज के लिए साइन इन करें।", signIn: "साइन इन", profile: "मेरी प्रोफ़ाइल",
 };
 export type Words = typeof en;
 

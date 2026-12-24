@@ -1,8 +1,9 @@
 "use client";
-import { BarChart3, Copy, Download, FileUp, Gamepad2, Library, Pencil, Play, Plus, Search, Sparkles, Trash2, Users } from "lucide-react";
+import { BarChart3, Copy, Download, FileUp, Gamepad2, Library, Pencil, Play, Plus, Search, SlidersHorizontal, Sparkles, Trash2, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import GameSetup from "../../components/GameSetup";
 import HostShell from "../../components/HostShell";
 import { useToast } from "../../components/Providers";
 import { ImportDialog } from "../../components/studio/dialogs";
@@ -78,6 +79,7 @@ function Dashboard() {
   const [importing, setImporting] = useState(false);
   const [shared, setShared] = useState<{ id: string; title: string; author: string; questions: number }[]>([]);
   const [deleting, setDeleting] = useState<Card | null>(null);
+  const [setup, setSetup] = useState<Card | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -149,6 +151,7 @@ function Dashboard() {
               <p className="flex flex-wrap gap-1">{x.tags.map((tag) => <span key={tag} className="chip">{tag}</span>)}</p>
               <div className="mt-auto flex gap-2">
                 <button className="btn btn-go grow" onClick={() => hostGame(x.id)}><Play size={16} aria-hidden /> Host</button>
+                <button className="btn btn-icon" aria-label={`Game options for ${x.title}`} onClick={() => setSetup(x)}><SlidersHorizontal size={16} /></button>
                 <Link className="btn btn-icon" href={`/host/quiz/${x.id}`} aria-label={`Edit ${x.title}`}><Pencil size={16} /></Link>
                 <button className="btn btn-icon" aria-label={`Duplicate ${x.title}`} onClick={() => run(async () => { await api(`quizzes/${x.id}/duplicate`, "POST", {}); await load(); }, "Quiz duplicated")}><Copy size={16} /></button>
                 <a className="btn btn-icon" href={`/api/quizzes/${x.id}/export`} download aria-label={`Export ${x.title}`}><Download size={16} /></a>
@@ -194,6 +197,7 @@ function Dashboard() {
         </section>
       </div>
 
+      {setup && <GameSetup quiz={setup} onClose={() => setSetup(null)} />}
       {ai && <AiDialog onClose={() => setAi(false)} />}
       {importing && <ImportDialog into="new" onClose={() => setImporting(false)} onDone={async (r) => {
         setImporting(false);

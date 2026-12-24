@@ -52,13 +52,22 @@ export type SnapQuestion = Omit<Question, "options" | "id" | "timeLimit" | "poin
   timeLimit: number; points: number; options: SnapOption[];
   correct: string[]; // option ids (in order for "order"), or accepted texts for "type"
   skipped?: boolean; // the host dropped it during the game
+  special?: import("./rules").Special;
+  mystery?: number; // hidden multiplier: never sent before the reveal
 };
-export type Snapshot = { title: string; theme: "dark" | "light"; settings: Settings; questions: SnapQuestion[] };
+export type Snapshot = {
+  title: string; theme: "dark" | "light"; settings: Settings; questions: SnapQuestion[];
+  rules?: import("./rules").Rules; category?: string;
+  /** set for tournament matches */
+  match?: { id: string; tournamentId: string; code: string; label: string; teams: boolean };
+};
 
 export type Phase = "lobby" | "intro" | "question" | "reveal" | "leaderboard" | "finished" | "cancelled";
 export type Answer = { optionIds?: string[]; text?: string };
 /** delta = points from the last question; move = places climbed (negative = dropped). */
-export type Rank = { id: string; nickname: string; score: number; rank: number; avatar: number; delta: number; move: number };
+export type Rank = { id: string; nickname: string; score: number; rank: number; avatar: number; delta: number; move: number; out?: boolean; team?: string | null; frame?: string };
+export type Unlock = { code: string; name: string; description: string; icon: string; rarity: string; xp: number };
+export type Reward = { xp: number; total: number; level: number; levelUp: boolean; unlocked: Unlock[] };
 
 export type PublicQuestion = Omit<SnapQuestion, "correct" | "explanation">;
 export type Reveal = { correct: string[]; explanation: string };
@@ -67,7 +76,12 @@ type Base = {
   endsAt: number | null; pausedMs: number | null; serverNow: number;
   question: PublicQuestion | null; reveal: Reveal | null; leaderboard: Rank[];
   showRanks: boolean; music: boolean; hostOnline: boolean;
+  mode: import("./rules").Mode; special: import("./rules").Special | null; multiplier: number | null;
+  teams: import("./rules").TeamRow[]; match: { label: string; code: string } | null;
 };
+export const CLASSIC_BASE = { mode: "classic" as const, special: null, multiplier: null, teams: [], match: null };
+export const PLAIN_PLAYER = { lives: null, out: false, wagerMax: null, team: null, captain: false, move: 0, frame: "none", account: false, reward: null };
+
 export type HostState = Base & {
   role: "host"; status: string; gameId: string; pin: string; allowLateJoin: boolean; answered: number;
   quizId: string | null; distribution: Record<string, number> | null;
@@ -75,9 +89,13 @@ export type HostState = Base & {
   voters: Record<string, string[]> | null;
   /** Typed answers marked wrong that the host may accept. */
   review: { text: string; count: number }[] | null;
-  players: { id: string; nickname: string; avatar: number; connected: boolean }[];
+  players: { id: string; nickname: string; avatar: number; connected: boolean; team: string | null; frame: string; out: boolean }[];
+  alive: number; teamSwitch: boolean; teamSetup: { assign: "auto" | "manual"; maxSize: number } | null;
 };
 export type PlayerState = Base & {
   role: "player"; id: string; avatar: number; pin: string; others: number[]; nickname: string; score: number; rank: number; streak: number; players: number;
   answered: boolean; result: { correct: boolean | null; points: number } | null; badges: string[];
+  lives: number | null; out: boolean; wagerMax: number | null; team: string | null; captain: boolean;
+  /** places climbed since the last question */
+  move: number; frame: string; account: boolean; reward: Reward | null;
 };

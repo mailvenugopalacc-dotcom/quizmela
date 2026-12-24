@@ -4,7 +4,8 @@ import { AVATARS } from "../lib/avatars";
 import { q, tx } from "../lib/db";
 import { ALLOWED, statusOf, TERMINAL } from "../lib/lifecycle";
 import { correlationId, log, newId, traced } from "../lib/log";
-import { cleanAnswer, credit, isCorrect, normalize, rank, score } from "../lib/scoring";
+import { DEFAULT_RULES, earn, risky, scoreQuestion, wagerLimit } from "../lib/rules";
+import { cleanAnswer, normalize, rank } from "../lib/scoring";
 import { limited, newToken, sha } from "../lib/security";
 import type { Answer, HostState, Phase, PlayerState, PublicQuestion, Snapshot } from "../lib/types";
 
@@ -19,19 +20,20 @@ type Player = {
   id: string; nickname: string; avatar: number; score: number; streak: number; best: number;
   sockets: Set<string>; badges: Set<string>;
   hits: number; time: number; // tie-break: correct answers and the time spent on them
+  lives: number | null; outAt: number | null; // elimination games
 };
 type Game = {
   id: string; pin: string; hostId: string; quizId: string | null; snap: Snapshot; phase: Phase; index: number;
   endsAt: number | null; pausedMs: number | null; allowLate: boolean;
   players: Map<string, Player>;
-  answers: Map<string, { answer: Answer; ms: number; correct?: boolean | null; points?: number; streakBefore?: number }>;
+  answers: Map<string, { answer: Answer; ms: number; wager?: number; correct?: boolean | null; points?: number; streakBefore?: number; livesBefore?: number | null }>;
   timer?: NodeJS.Timeout; hostPush?: NodeJS.Timeout; lobbyPush?: NodeJS.Timeout; listPush?: NodeJS.Timeout; heartbeat?: NodeJS.Timeout;
   hosts: Set<string>; hostSeen: boolean;
   ranked?: Standing[]; // cached until a score or the player list changes
   queue: Promise<unknown>;
 };
 
-type Standing = { id: string; nickname: string; avatar: number; score: number; delta: number; rank: number; move: number; hits: number; time: number };
+type Standing = { id: string; nickname: string; avatar: number; score: number; delta: number; rank: number; move: number; hits: number; time: number; outAt: number | null; out: boolean };
 class UserError extends Error {}
 
 export function attachEngine(io: Server) {
@@ -65,7 +67,7 @@ export function attachEngine(io: Server) {
       players: new Map(), answers: new Map(), queue: Promise.resolve(), hosts: new Set(), hostSeen: r.phase !== "lobby",
     };
     for (const p of await q(`select * from participants where session_id=$1 and not kicked order by joined_at`, [id]))
-      g.players.set(p.id, { id: p.id, nickname: p.nickname, avatar: p.avatar, score: p.score, streak: p.streak, best: p.best_streak, sockets: new Set(), badges: new Set(), hits: 0, time: 0 });
+      g.players.set(p.id, { id: p.id, nickname: p.nickname, avatar: p.avatar, score: p.score, streak: p.streak, best: p.best_streak, sockets: new Set(), badges: new Set(), hits: 0, time: 0, lives: p.lives, outAt: p.out_at });
     for (const t of await q(`select participant_id id, count(*)::int hits, sum(response_ms)::int time from participant_answers where session_id=$1 and is_correct group by 1`, [id])) {
       const p = g.players.get(t.id);
       if (p) [p.hits, p.time] = [t.hits, t.time];
@@ -73,23 +75,28 @@ export function attachEngine(io: Server) {
     for (const a of await q(`select participant_id,code from achievements where participant_id = any($1::uuid[])`, [[...g.players.keys()]]))
       g.players.get(a.participant_id)?.badges.add(a.code);
     for (const a of await q(`select * from participant_answers where session_id=$1 and q_index=$2`, [id, g.index]))
-      g.answers.set(a.participant_id, { answer: a.response, ms: a.response_ms, correct: a.is_correct, points: a.points });
+      g.answers.set(a.participant_id, { answer: a.response, ms: a.response_ms, wager: a.response.wager, correct: a.is_correct, points: a.points });
     if (g.pausedMs === null && g.endsAt !== null) arm(g);
     return g;
   }
 
+  const rulesOf = (g: Game) => g.snap.rules ?? DEFAULT_RULES;
+  const alive = (g: Game) => [...g.players.values()].filter((p) => p.outAt === null);
+  /** An elimination game is over once one player (or none) is left. */
+  const lastOne = (g: Game) => g.players.size > 1 && alive(g).length <= 1 && risky(rulesOf(g), g.snap.questions[g.index]);
+
   // ---------- views ----------
   function standings(g: Game): Standing[] {
     if (g.ranked) return g.ranked;
-    const rows = [...g.players.values()].map((p) => ({ id: p.id, nickname: p.nickname, avatar: p.avatar, score: p.score, hits: p.hits, time: p.time, delta: g.answers.get(p.id)?.points ?? 0 }));
+    const rows = [...g.players.values()].map((p) => ({ id: p.id, nickname: p.nickname, avatar: p.avatar, score: p.score, hits: p.hits, time: p.time, delta: g.answers.get(p.id)?.points ?? 0, outAt: p.outAt, out: p.outAt !== null }));
     const before = new Map(rank(rows.map((r) => {
       const a = g.answers.get(r.id);
-      return { id: r.id, nickname: r.nickname, score: r.score - r.delta, hits: r.hits - (a?.correct ? 1 : 0), time: r.time - (a?.correct ? a.ms : 0) };
+      return { id: r.id, nickname: r.nickname, score: r.score - r.delta, hits: r.hits - (a?.correct ? 1 : 0), time: r.time - (a?.correct ? a.ms : 0), outAt: r.outAt === g.index ? null : r.outAt };
     })).map((r) => [r.id, r.rank]));
     return (g.ranked = rank(rows).map((r) => ({ ...r, move: before.get(r.id)! - r.rank })));
   }
   /** What players may see of the ranking: no tie-break internals. */
-  const publicRows = (rows: Standing[]) => rows.map(({ hits: _h, time: _t, ...r }) => r);
+  const publicRows = (rows: Standing[]) => rows.map(({ hits: _h, time: _t, outAt: _o, ...r }) => r);
   const statusNow = (g: Game) => statusOf({ phase: g.phase, pausedMs: g.pausedMs, players: g.players.size, hostSeen: g.hostSeen });
 
   function base(g: Game, ranked: ReturnType<typeof standings>) {
@@ -98,13 +105,15 @@ export function attachEngine(io: Server) {
     let question: PublicQuestion | null = null;
     // "answer after the video": the clip plays during the countdown, before answering opens
     if (x && (g.phase === "question" || g.phase === "reveal" || (g.phase === "intro" && x.answerAfterVideo && x.videoUrl))) {
-      const { correct: _c, explanation: _e, ...pub } = x;
+      const { correct: _c, explanation: _e, mystery: _m, ...pub } = x;
       question = pub;
     }
     return {
       phase: g.phase, title: g.snap.title, theme: g.snap.theme, index: g.index, total: g.snap.questions.length,
       endsAt: g.endsAt, pausedMs: g.pausedMs, serverNow: Date.now(), question,
       reveal: shown && x ? { correct: x.correct, explanation: g.snap.settings.explanations === false ? "" : x.explanation } : null,
+      mode: rulesOf(g).mode, special: x?.special ?? null, multiplier: shown && x?.special === "mystery" ? x.mystery ?? null : null,
+      teams: [], match: g.snap.match ? { label: g.snap.match.label, code: g.snap.match.code } : null,
       showRanks: g.snap.settings.leaderboard !== false, music: !!g.snap.settings.music, hostOnline: g.hosts.size > 0,
       leaderboard: g.phase === "leaderboard" || g.phase === "finished" ? publicRows(ranked.slice(0, g.phase === "finished" ? 10 : 5)) : [],
     };
@@ -139,8 +148,8 @@ export function attachEngine(io: Server) {
     return {
       voters, review,
       ...base(g, standings(g)), role: "host", status: statusNow(g), quizId: g.quizId, gameId: g.id, pin: g.pin, allowLateJoin: g.allowLate,
-      answered: g.answers.size, distribution,
-      players: [...g.players.values()].map((p) => ({ id: p.id, nickname: p.nickname, avatar: p.avatar, connected: p.sockets.size > 0 })),
+      answered: g.answers.size, distribution, alive: alive(g).length, teamSwitch: false, teamSetup: null,
+      players: [...g.players.values()].map((p) => ({ id: p.id, nickname: p.nickname, avatar: p.avatar, connected: p.sockets.size > 0, team: null, frame: "none", out: p.outAt !== null })),
     };
   }
 
@@ -152,6 +161,9 @@ export function attachEngine(io: Server) {
       rank: ranked.find((r) => r.id === p.id)?.rank ?? 0, players: g.players.size, answered: !!a,
       result: g.phase === "reveal" && a ? { correct: a.correct ?? null, points: a.points ?? 0 } : null,
       badges: [...p.badges],
+      lives: rulesOf(g).mode === "survival" ? p.lives ?? rulesOf(g).lives : null, out: p.outAt !== null,
+      wagerMax: rulesOf(g).mode === "stakes" && g.phase === "question" && g.snap.questions[g.index].type !== "poll" ? wagerLimit(rulesOf(g), p.score) : null,
+      team: null, captain: false, move: ranked.find((r) => r.id === p.id)?.move ?? 0, frame: "none", account: false, reward: null,
     };
   }
 
@@ -248,23 +260,34 @@ export function attachEngine(io: Server) {
   async function closeQuestion(g: Game) {
     const started = performance.now();
     const x = g.snap.questions[g.index];
+    const rules = rulesOf(g);
+    // who was in the bottom half before this question (for the comeback round)
+    g.ranked = undefined;
+    const places = rank([...g.players.values()].map((p) => ({ id: p.id, nickname: p.nickname, score: p.score })));
+    const behind = new Set(places.filter((r) => r.rank > Math.ceil(places.length / 2)).map((r) => r.id));
+    const outcomes = scoreQuestion(rules, g.snap.settings, x, g.index, [...g.players.values()], g.answers, behind);
+    // perfect round: every graded question of the block answered right
+    const perfect = new Set<string>();
+    const block = rules.roundBonus && (g.index + 1) % rules.roundSize === 0
+      ? g.snap.questions.map((y, i) => [y, i] as const).slice(g.index + 1 - rules.roundSize, g.index + 1).filter(([y]) => y.type !== "poll" && !y.skipped).map(([, i]) => i) : [];
+    if (block.length) {
+      const earlier = block.filter((i) => i !== g.index);
+      const hits = await q<{ id: string; n: number }>(`select participant_id id, count(*)::int n from participant_answers where session_id=$1 and is_correct and q_index = any($2::int[]) group by 1`, [g.id, earlier]);
+      for (const [id, o] of outcomes) if ((hits.find((h) => h.id === id)?.n ?? 0) + (o.correct ? 1 : 0) === block.length) perfect.add(id);
+    }
     let fastest: string | null = null;
     let fastestMs = Infinity;
     for (const p of g.players.values()) {
       const a = g.answers.get(p.id);
-      const correct = a ? isCorrect(x, a.answer) : x.type === "poll" ? null : false;
-      const before = p.streak;
-      if (correct !== null) p.streak = correct ? p.streak + 1 : 0; // polls don't break a streak
+      const o = outcomes.get(p.id)!;
+      if (a) [a.streakBefore, a.livesBefore, a.correct] = [p.streak, p.lives, o.correct];
+      [p.streak, p.lives, p.outAt] = [o.streak, o.lives, o.outAt];
       p.best = Math.max(p.best, p.streak);
       if (!a) continue;
-      a.correct = correct;
-      a.streakBefore = before;
-      // partial credit earns a share of the points, without a streak bonus
-      const share = correct === false ? credit(x, a.answer) : 0;
-      a.points = score({ points: share ? Math.round(x.points * share) : x.points, timeLimit: x.timeLimit, responseMs: a.ms, correct: correct === true || share > 0, streak: share ? 1 : p.streak, settings: g.snap.settings });
+      a.points = o.points + (perfect.has(p.id) ? rules.roundBonus : 0);
       p.score += a.points;
-      if (correct) [p.hits, p.time] = [p.hits + 1, p.time + a.ms];
-      if (correct && a.ms < fastestMs) [fastest, fastestMs] = [p.id, a.ms];
+      if (a.correct) [p.hits, p.time] = [p.hits + 1, p.time + a.ms];
+      if (a.correct && a.ms < fastestMs) [fastest, fastestMs] = [p.id, a.ms];
     }
     const awards: [string, string][] = [];
     const award = (p: Player, code: string) => {
@@ -290,9 +313,9 @@ export function attachEngine(io: Server) {
     clearInterval(g.heartbeat);
     // One transaction: either the whole question is scored or none of it is.
     await tx(async (c) => {
-      await c.query(`update participants p set score=v.score, streak=v.streak, best_streak=v.best
-        from unnest($1::uuid[],$2::int[],$3::int[],$4::int[]) v(id,score,streak,best) where p.id=v.id`,
-        [players.map((p) => p.id), players.map((p) => p.score), players.map((p) => p.streak), players.map((p) => p.best)]);
+      await c.query(`update participants p set score=v.score, streak=v.streak, best_streak=v.best, lives=v.lives, out_at=v.out_at
+        from unnest($1::uuid[],$2::int[],$3::int[],$4::int[],$5::int[],$6::int[]) v(id,score,streak,best,lives,out_at) where p.id=v.id`,
+        [players.map((p) => p.id), players.map((p) => p.score), players.map((p) => p.streak), players.map((p) => p.best), players.map((p) => p.lives), players.map((p) => p.outAt)]);
       await c.query(`update participant_answers a set is_correct=v.ok, points=v.points
         from unnest($1::uuid[],$2::bool[],$3::int[]) v(id,ok,points) where a.participant_id=v.id and a.q_index=$4`,
         [answered.map(([id]) => id), answered.map(([, a]) => a.correct), answered.map(([, a]) => a.points), g.index]);
@@ -328,8 +351,12 @@ export function attachEngine(io: Server) {
       a.correct = true;
       p.streak = (a.streakBefore ?? 0) + 1;
       p.best = Math.max(p.best, p.streak);
-      a.points = score({ points: x.points, timeLimit: x.timeLimit, responseMs: a.ms, correct: true, streak: p.streak, settings: g.snap.settings });
-      p.score += a.points;
+      // a miss that is now accepted gives back the life and any lost wager
+      if (p.outAt === g.index) p.outAt = null;
+      p.lives = a.livesBefore ?? p.lives;
+      const points = earn(rulesOf(g), g.snap.settings, x, a.ms, p.streak, 1, false) + (rulesOf(g).mode === "stakes" ? a.wager ?? 0 : 0);
+      p.score += points - (a.points ?? 0);
+      a.points = points;
       [p.hits, p.time] = [p.hits + 1, p.time + a.ms];
       changed.push(p);
     }
@@ -338,7 +365,7 @@ export function attachEngine(io: Server) {
     const ranked = standings(g);
     await tx(async (c) => {
       for (const p of changed) {
-        await c.query(`update participants set score=$2,streak=$3,best_streak=$4 where id=$1`, [p.id, p.score, p.streak, p.best]);
+        await c.query(`update participants set score=$2,streak=$3,best_streak=$4,lives=$5,out_at=$6 where id=$1`, [p.id, p.score, p.streak, p.best, p.lives, p.outAt]);
         await c.query(`update participant_answers set is_correct=true,points=$3 where participant_id=$1 and q_index=$2`, [p.id, g.index, g.answers.get(p.id)!.points]);
       }
       await c.query(`update scores s set score=v.score, rank=v.rank from unnest($1::uuid[],$2::int[],$3::int[]) v(id,score,rank)
@@ -410,14 +437,14 @@ export function attachEngine(io: Server) {
         return nextQuestion(g);
       case "next":
         if (g.phase === "reveal") {
-          if (g.index + 1 >= g.snap.questions.length) return finish(g);
+          if (g.index + 1 >= g.snap.questions.length || lastOne(g)) return finish(g);
           if (g.snap.settings.leaderboard === false) return nextQuestion(g);
           await enter(g, "leaderboard", null);
           await announce(g, "LEADERBOARD_UPDATED", { leaderboard: publicRows(standings(g).slice(0, 5)) });
           log("leaderboard_updated", { sessionId: g.id, index: g.index });
           return pushAll(g);
         }
-        if (g.phase === "leaderboard") return nextQuestion(g);
+        if (g.phase === "leaderboard") return lastOne(g) ? finish(g) : nextQuestion(g);
         return;
       case "skip":
         if (g.phase === "intro" && g.pausedMs === null) await openQuestion(g);
@@ -582,7 +609,7 @@ export function attachEngine(io: Server) {
             if (e.code === "23505") throw new UserError("That nickname is taken");
             throw e;
           }
-          const p: Player = { id: row.id, nickname: name, avatar: face, score: 0, streak: 0, best: 0, hits: 0, time: 0, sockets: new Set(), badges: new Set() };
+          const p: Player = { id: row.id, nickname: name, avatar: face, score: 0, streak: 0, best: 0, hits: 0, time: 0, sockets: new Set(), badges: new Set(), lives: null, outAt: null };
           g.players.set(p.id, p);
           g.ranked = undefined;
           await announce(g, "PLAYER_JOINED", { participantId: p.id, nickname: name }, hostRoom(g));
@@ -610,7 +637,7 @@ export function attachEngine(io: Server) {
       });
     });
 
-    on("player:answer", async ({ index, answer }) => {
+    on("player:answer", async ({ index, answer, wager }) => {
       const receivedAt = Date.now(); // timed on arrival, never by the client's clock
       const { gameId, playerId } = socket.data;
       const g = gameId ? await load(gameId) : null;
@@ -626,21 +653,28 @@ export function attachEngine(io: Server) {
         if (g.phase !== "question" || g.index !== index) throw reject("That question is closed");
         if (g.pausedMs !== null) throw reject("The game is paused");
         if (receivedAt > g.endsAt! + GRACE_MS) throw reject("Time is up");
+        if (p.outAt !== null) throw reject("You're out of this game. Keep watching!");
         if (g.answers.has(p.id)) throw reject("You already answered");
         const x = g.snap.questions[g.index];
         const clean = cleanAnswer(x, answer);
         if (!clean) throw reject("That answer isn't valid");
+        let bet: number | undefined;
+        if (wager !== undefined && wager !== 0) {
+          if (rulesOf(g).mode !== "stakes" || x.type === "poll") throw reject("This question takes no bets");
+          if (!Number.isInteger(wager) || wager < 0 || wager > wagerLimit(rulesOf(g), p.score)) throw reject("That bet is too high");
+          bet = wager as number;
+        }
         // endsAt moves on pause/resume, so this excludes paused time
         const ms = Math.max(0, Math.min(x.timeLimit * 1000, x.timeLimit * 1000 - (g.endsAt! - receivedAt)));
         await q(`insert into participant_answers(participant_id,session_id,q_index,response,response_ms) values($1,$2,$3,$4,$5)`,
-          [p.id, g.id, g.index, JSON.stringify(clean), ms]);
-        g.answers.set(p.id, { answer: clean, ms });
+          [p.id, g.id, g.index, JSON.stringify({ ...clean, wager: bet }), ms]);
+        g.answers.set(p.id, { answer: clean, ms, wager: bet });
         emit(g, "ANSWER_SUBMITTED", { index: g.index, count: g.answers.size }, hostRoom(g));
         emit(g, "ANSWER_ACCEPTED", { index: g.index, responseMs: ms }, socket.id);
         log("answer_submitted", { sessionId: g.id, participantId: p.id, index: g.index, responseMs: ms });
         pushPlayer(g, p);
         pushHostSoon(g);
-        const waiting = [...g.players.values()].some((o) => o.sockets.size && !g.answers.has(o.id));
+        const waiting = alive(g).some((o) => o.sockets.size && !g.answers.has(o.id));
         if (!waiting) await closeQuestion(g);
       });
     });

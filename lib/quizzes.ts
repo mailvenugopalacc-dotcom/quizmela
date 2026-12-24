@@ -1,7 +1,7 @@
+import { buildSnapshot } from "./snapshot";
 import { randomInt, randomUUID } from "node:crypto";
 import type pg from "pg";
 import { q, tx } from "./db";
-import { buildSnapshot } from "./snapshot";
 import { DEFAULT_SETTINGS, type Question, type Quiz } from "./types";
 
 const QUESTION_COLS = `q.id, q.type, q.text, q.image_url as "imageUrl", q.video_url as "videoUrl", q.time_limit as "timeLimit",

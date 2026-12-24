@@ -1,6 +1,7 @@
 "use client";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Flame, Trophy, X } from "lucide-react";
+import { Check, Flame, Heart, Trophy, X } from "lucide-react";
+import { useState } from "react";
 import type { Words } from "../lib/i18n";
 import type { Answer, PlayerState } from "../lib/types";
 import Confetti from "./Confetti";
@@ -9,16 +10,42 @@ import { AnswerPad, Media, questionVideo, Video } from "./Question";
 import Rich from "./Rich";
 import { Avatar, CountUp, Timer } from "./ui";
 
-type Props = { s: PlayerState; t: Words; left: number; tip?: number; busy?: boolean; online?: boolean; onAnswer: (a: Answer) => void; onLeave?: () => void };
+type Props = { s: PlayerState; t: Words; left: number; tip?: number; busy?: boolean; online?: boolean; onAnswer: (a: Answer, wager?: number) => void; onLeave?: () => void };
+
+/** High stakes: choose the bet, then answer. */
+function Bet({ max, value, t, onChange }: { max: number; value: number; t: Words; onChange: (n: number) => void }) {
+  const choices = [...new Set([0, Math.round(max / 4), Math.round(max / 2), max])];
+  return (
+    <div role="group" aria-label={t.bet} className="card grid gap-2 p-3">
+      <p className="font-bold">{t.bet}: <span className="text-accent">{value}</span></p>
+      <div className="grid grid-cols-4 gap-2">{choices.map((n) => <button key={n} type="button" aria-pressed={value === n} className={`btn px-1 ${value === n ? "btn-go" : ""}`} onClick={() => onChange(n)}>{n || t.noBet}</button>)}</div>
+    </div>
+  );
+}
+
+export function SpecialBanner({ s, t, big }: { s: { special: PlayerState["special"]; multiplier: number | null }; t: Words; big?: boolean }) {
+  if (!s.special) return null;
+  return (
+    <motion.p key={s.special} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} role="status"
+      className={`mx-auto rounded-full bg-marigold px-5 py-1.5 text-center font-display font-extrabold text-ink-night ${big ? "text-[clamp(1.5rem,2.6vw,2.75rem)]" : "text-lg"}`}>
+      ★ {t[`special_${s.special}`]}{s.multiplier ? ` ×${s.multiplier}` : ""}
+    </motion.p>
+  );
+}
 
 /** Everything a player sees once joined. Used by the live game and by the editor's preview. */
 export default function PlayerView({ s, t, left, tip = 0, busy = false, online = true, onAnswer, onLeave }: Props) {
+  const [bet, setBet] = useState({ index: -1, value: 0 });
+  const wager = bet.index === s.index ? bet.value : 0;
   return (
     <>
             <div className="flex items-center justify-between gap-2 font-semibold">
               <span className="flex min-w-0 items-center gap-2"><Avatar id={s.avatar} size={32} /><span className="truncate">{s.nickname}</span></span>
               <span className="chip shrink-0">{t.score}: <CountUp value={s.score} /></span>
             </div>
+            {s.lives !== null && !s.out && <p className="flex items-center justify-center gap-1 font-bold" aria-label={`${t.lives}: ${s.lives}`}>{Array.from({ length: s.lives }, (_, i) => <Heart key={i} size={22} className="fill-current text-link" aria-hidden />)}</p>}
+            {s.out && s.phase !== "finished" && <p role="status" className="card py-2 text-center font-bold">{t.youreOut}</p>}
+            {(s.phase === "intro" || s.phase === "question" || s.phase === "reveal") && <SpecialBanner s={s} t={t} />}
             {s.index >= 0 && s.phase !== "finished" && (
               <div>
                 <p className="text-sm font-semibold text-muted">{t.question} {s.index + 1} {t.of} {s.total}</p>
@@ -55,7 +82,8 @@ export default function PlayerView({ s, t, left, tip = 0, busy = false, online =
                       <h1 className="text-2xl font-bold break-words"><Rich text={s.question.text} /></h1>
                     </div>
                     <Media image={s.question.imageUrl} {...questionVideo(s.question)} autoplay={s.question.autoplay !== false} className="max-h-48" />
-                    {!s.answered && <AnswerPad key={s.index} question={s.question} t={t} onAnswer={onAnswer} disabled={busy || !online || s.pausedMs !== null} />}
+                    {!s.answered && !s.out && s.wagerMax !== null && <Bet max={s.wagerMax} value={wager} t={t} onChange={(value) => setBet({ index: s.index, value })} />}
+                    {!s.answered && !s.out && <AnswerPad key={s.index} question={s.question} t={t} onAnswer={(a) => onAnswer(a, wager || undefined)} disabled={busy || !online || s.pausedMs !== null} />}
                     {s.answered && (
                       <motion.div initial={{ scale: 0.8 }} animate={{ scale: 1 }} className="card grid justify-items-center gap-2 text-center" role="status">
                         <span className="grid size-16 place-content-center rounded-full bg-good text-white"><Check size={36} /></span>
@@ -71,7 +99,7 @@ export default function PlayerView({ s, t, left, tip = 0, busy = false, online =
                     <div className={`grid justify-items-center gap-1 rounded-3xl p-6 text-center text-white shadow-lift ${!s.result ? "bg-[#475569]" : s.result.correct === false ? "bg-bad" : s.result.correct ? "bg-good" : "bg-[#6d3fc0]"}`}>
                       <motion.span initial={{ scale: 0, rotate: -90 }} animate={{ scale: 1, rotate: 0 }} className="grid size-16 place-content-center rounded-full bg-white/20" aria-hidden>{s.result && s.result.correct !== false ? <Check size={40} /> : <X size={40} />}</motion.span>
                       <h1 className="text-4xl font-extrabold">{!s.result ? t.noAnswer : s.result.correct === null ? t.thanks : s.result.correct ? t.correct : t.wrong}</h1>
-                      <p className="font-display text-3xl font-bold">+<CountUp value={s.result?.points ?? 0} /> {t.points}</p>
+                      <p className="font-display text-3xl font-bold">{(s.result?.points ?? 0) < 0 ? "−" : "+"}<CountUp value={Math.abs(s.result?.points ?? 0)} /> {t.points}</p>
                       {s.streak > 1 && <p className="flex gap-1 font-bold"><Flame /> {t.streak}: {s.streak}</p>}
                     </div>
                     <div className="card">

@@ -15,7 +15,7 @@ import { api } from "../../../../lib/client";
 import { useWords } from "../../../../lib/i18n";
 import { blankQuestion, stripIds } from "../../../../lib/question";
 import { snapQuestion } from "../../../../lib/snapshot";
-import { DEFAULT_SETTINGS, QUESTION_TYPES, TYPE_LABEL, type PlayerState, type Question, type QuestionType, type Quiz } from "../../../../lib/types";
+import { CLASSIC_BASE, PLAIN_PLAYER, DEFAULT_SETTINGS, QUESTION_TYPES, TYPE_LABEL, type PlayerState, type Question, type QuestionType, type Quiz } from "../../../../lib/types";
 import { issues, quizProblems } from "../../../../lib/validate";
 
 type Item = Question & { key: string };
@@ -61,7 +61,7 @@ function LivePreview({ item, quiz, n, total }: { item: Item; quiz: Quiz; n: numb
   const { correct: _c, explanation: _e, ...question } = x;
   const state: PlayerState = {
     role: "player", phase: "question", title: quiz.title, theme: quiz.theme, index: n - 1, total, endsAt: null, pausedMs: null, serverNow: 0, question, reveal: null, leaderboard: [], showRanks: false, music: false, hostOnline: true,
-    id: "preview", avatar: 1, pin: "000000", others: [], nickname: "You", score: 0, rank: 1, streak: 0, players: 1, answered: false, result: null, badges: [],
+    id: "preview", avatar: 1, pin: "000000", others: [], nickname: "You", score: 0, rank: 1, streak: 0, players: 1, answered: false, result: null, badges: [], ...CLASSIC_BASE, ...PLAIN_PLAYER,
   };
   return (
     <div role="region" aria-label="Live preview" data-theme="dark" className="stage grid gap-3 overflow-hidden rounded-3xl bg-bg p-3 text-ink">

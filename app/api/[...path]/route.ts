@@ -3,12 +3,14 @@ import { AiError, aiEnabled, aiRequest, generateQuiz } from "../../../lib/ai";
 import { COOKIE, createSession, readCookie, sessionCookie, userFromCookie, type User } from "../../../lib/auth";
 import { q, tx } from "../../../lib/db";
 import { fromCsv, fromJson, toExport } from "../../../lib/importers";
+import { openSession, presets } from "../../../lib/games";
 import { log, newId } from "../../../lib/log";
 import { addMedia, deleteMedia, listMedia, MediaError, missingMedia } from "../../../lib/media";
-import { getBank, getQuiz, insertQuestions, saveQuiz, snapshot } from "../../../lib/quizzes";
+import { getBank, getQuiz, insertQuestions, saveQuiz } from "../../../lib/quizzes";
 import { buildReport, toCsv } from "../../../lib/reports";
 import { SAMPLES } from "../../../lib/samples";
-import { blocked, checkPassword, hashPassword, limited, newPin, newToken, sha } from "../../../lib/security";
+import { blocked, checkPassword, hashPassword, limited, sha } from "../../../lib/security";
+import { rulesSchema, type Rules } from "../../../lib/rules";
 import type { Quiz } from "../../../lib/types";
 import { questionSchema, quizProblems, quizSchema } from "../../../lib/validate";
 
@@ -42,21 +44,13 @@ async function auth(req: Request, p: string[], ip: string) {
   return fail(404, "Not found");
 }
 
-async function createGame(user: User, quizId: string, allowLateJoin?: boolean) {
+async function createGame(user: User, quizId: string, allowLateJoin?: boolean, rules?: Rules) {
   const quiz = await getQuiz(quizId, user.id);
   if (!quiz) return fail(404, "Quiz not found");
   const issue = quizProblems(quiz)[0] ?? (await missingMedia(quiz));
   if (issue) return fail(400, issue);
-  const snap = JSON.stringify(snapshot(quiz));
-  for (let attempt = 0; attempt < 20; attempt++) {
-    const [g] = await q(`insert into game_sessions(pin,host_id,quiz_id,snapshot,allow_late_join) values($1,$2,$3,$4,$5)
-      on conflict (pin) where phase not in ('finished','cancelled') do nothing returning id`, [newPin(), user.id, quiz.id, snap, allowLateJoin ?? quiz.settings.lateJoin]);
-    if (g) {
-      log("game_created", { sessionId: g.id, quizId: quiz.id, hostId: user.id });
-      return json({ gameId: g.id });
-    }
-  }
-  return fail(503, "Could not allocate a PIN. Try again.");
+  const gameId = await openSession(user.id, quiz, { rules, allowLateJoin });
+  return gameId ? json({ gameId }) : fail(503, "Could not allocate a PIN. Try again.");
 }
 
 async function upload(req: Request, ownerId: string) {
@@ -246,10 +240,23 @@ async function route(req: Request, p: string[]): Promise<Response> {
     }
   }
 
+  if (area === "presets") {
+    if (!id && method === "GET") return json(await presets.list(user.id));
+    if (!id && method === "POST") {
+      const body = z.object({ name: z.string().trim().min(1, "Name the preset").max(40), rules: rulesSchema }).parse(await req.json());
+      await presets.save(user.id, body.name, body.rules);
+      return json({ ok: true });
+    }
+    if (uuid(id) && method === "DELETE") {
+      await presets.remove(user.id, id);
+      return json({ ok: true });
+    }
+  }
+
   if (area === "games") {
     if (!id && method === "POST") {
-      const body = z.object({ quizId: z.string().uuid(), allowLateJoin: z.boolean().optional() }).parse(await req.json());
-      return createGame(user, body.quizId, body.allowLateJoin);
+      const body = z.object({ quizId: z.string().uuid(), allowLateJoin: z.boolean().optional(), rules: rulesSchema.optional() }).parse(await req.json());
+      return createGame(user, body.quizId, body.allowLateJoin, body.rules);
     }
     if (!id && method === "GET")
       return json(await q(`select g.id, g.pin, g.phase, g.created_at, g.snapshot->>'title' title,

@@ -9,6 +9,7 @@ import Confetti from "./Confetti";
 import Leaderboard from "./Leaderboard";
 import { AnswerBoard, Media, questionVideo, Video } from "./Question";
 import Rich from "./Rich";
+import { SpecialBanner } from "./PlayerView";
 import { Avatar, CountUp, Timer } from "./ui";
 
 type Props = { s: HostState; t: Words; left: number; origin: string; onKick?: (id: string) => void; onAccept?: (text: string) => void };
@@ -46,6 +47,8 @@ export default function HostView({ s, t, left, origin, onKick, onAccept }: Props
             </ul>
           </>
         )}
+        {(s.phase === "intro" || s.phase === "question" || s.phase === "reveal") && <SpecialBanner s={s} t={t} big />}
+        {s.mode === "survival" && s.index >= 0 && s.phase !== "finished" && <p className="text-center font-display text-2xl font-bold"><b className="text-accent">{s.alive}</b>/{s.players.length} {t.stillIn}</p>}
         {s.phase === "cancelled" && <p className="text-center text-3xl font-bold">{t.cancelled}</p>}
         {s.phase === "intro" && s.question && (
           <div className="grid justify-items-center gap-[2vh] text-center">

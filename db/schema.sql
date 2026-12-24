@@ -81,3 +81,92 @@ create index if not exists versions_quiz on quiz_versions(quiz_id, id desc);
 -- Phase 4: abandoned games are expired by their last activity
 alter table game_sessions add column if not exists last_activity timestamptz not null default now();
 create index if not exists sessions_idle on game_sessions(last_activity) where phase not in ('finished','cancelled');
+
+-- Phase 5: rules, player accounts, progression, teams
+create table if not exists scoring_presets(
+  id uuid primary key default gen_random_uuid(), owner_id uuid not null references users on delete cascade,
+  name text not null, rules jsonb not null, unique(owner_id, name));
+create table if not exists organizations(
+  id uuid primary key default gen_random_uuid(), name text not null, code text not null unique,
+  created_by uuid references users on delete set null, created_at timestamptz not null default now());
+create table if not exists player_profiles(
+  user_id uuid primary key references users on delete cascade, nickname text not null, avatar smallint not null default 0,
+  frame text not null default 'none', theme text not null default 'night', public boolean not null default false,
+  friend_code text not null unique, org_id uuid references organizations on delete set null,
+  xp int not null default 0, created_at timestamptz not null default now());
+create table if not exists friends(
+  user_id uuid not null references users on delete cascade, friend_id uuid not null references users on delete cascade,
+  primary key(user_id, friend_id), check(user_id <> friend_id));
+-- every XP grant has a key, so a repeated event can't pay twice
+create table if not exists xp_ledger(
+  id bigserial primary key, user_id uuid not null references users on delete cascade, amount int not null check(amount >= 0),
+  reason text not null, key text not null, at timestamptz not null default now(), unique(user_id, key));
+-- one row per account per finished game: match history and the source of the leaderboards
+create table if not exists player_games(
+  user_id uuid not null references users on delete cascade, session_id uuid not null references game_sessions on delete cascade,
+  title text not null, category text not null default '', competition text not null default 'solo', mode text not null default 'classic',
+  score int not null, place int not null, players int not null, correct int not null, graded int not null, best_streak int not null,
+  won boolean not null, avg_ms int not null default 0, finished_at timestamptz not null default now(),
+  primary key(user_id, session_id));
+create index if not exists player_games_time on player_games(finished_at);
+create index if not exists player_games_user on player_games(user_id, finished_at desc);
+create table if not exists user_achievements(
+  user_id uuid not null references users on delete cascade, code text not null,
+  session_id uuid references game_sessions on delete set null, at timestamptz not null default now(), primary key(user_id, code));
+create table if not exists game_teams(
+  id uuid primary key default gen_random_uuid(), session_id uuid not null references game_sessions on delete cascade,
+  position int not null, name text not null, color text not null, avatar smallint not null default 0,
+  captain_id uuid, bonus int not null default 0, entry_id uuid);
+create index if not exists teams_session on game_teams(session_id, position);
+alter table participants add column if not exists user_id uuid references users on delete set null;
+alter table participants add column if not exists team_id uuid references game_teams on delete set null;
+alter table participants add column if not exists lives smallint;
+alter table participants add column if not exists out_at int;
+alter table participants add column if not exists frame text not null default 'none';
+alter table participants add column if not exists member_id uuid;
+create unique index if not exists participant_account on participants(session_id, user_id) where user_id is not null and not kicked;
+alter table game_sessions add column if not exists settled_at timestamptz;
+alter table game_sessions add column if not exists match_id uuid;
+
+-- tournaments
+create table if not exists tournaments(
+  id uuid primary key default gen_random_uuid(), organizer_id uuid not null references users on delete cascade,
+  name text not null, description text not null default '', rules_text text not null default '',
+  format text not null check(format in ('single','double','round_robin','league','team')),
+  status text not null default 'registration' check(status in ('registration','running','finished','published','cancelled')),
+  starts_at timestamptz, max_participants int not null default 16, approval boolean not null default false,
+  quiz_id uuid references quizzes on delete set null, scoring jsonb not null default '{}', rounds int not null default 3,
+  code text not null unique, champion_id uuid, created_at timestamptz not null default now());
+create index if not exists tournaments_org on tournaments(organizer_id, created_at desc);
+-- a competitor: one person, or one team
+create table if not exists tournament_participants(
+  id uuid primary key default gen_random_uuid(), tournament_id uuid not null references tournaments on delete cascade,
+  name text not null, avatar smallint not null default 0,
+  status text not null default 'approved' check(status in ('pending','approved','withdrawn','rejected')),
+  seed int, joined_at timestamptz not null default now());
+create unique index if not exists entry_name on tournament_participants(tournament_id, lower(name)) where status <> 'rejected';
+create table if not exists tournament_members(
+  id uuid primary key default gen_random_uuid(), tournament_id uuid not null references tournaments on delete cascade,
+  participant_id uuid not null references tournament_participants on delete cascade,
+  user_id uuid references users on delete set null, name text not null, token_hash text not null unique);
+create unique index if not exists member_name on tournament_members(tournament_id, lower(name));
+create unique index if not exists member_account on tournament_members(tournament_id, user_id) where user_id is not null;
+create table if not exists tournament_matches(
+  id uuid primary key default gen_random_uuid(), tournament_id uuid not null references tournaments on delete cascade,
+  key text not null, bracket text not null, round int not null, slot int not null,
+  a_id uuid, b_id uuid, a_none boolean not null default false, b_none boolean not null default false,
+  next_key text, next_side text, lose_key text, lose_side text,
+  status text not null default 'pending', winner_id uuid, a_score int, b_score int, results jsonb,
+  session_id uuid references game_sessions on delete set null, scheduled_at timestamptz, note text not null default '', dispute text not null default '',
+  unique(tournament_id, key));
+create table if not exists tournament_audit(
+  id bigserial primary key, tournament_id uuid not null references tournaments on delete cascade,
+  actor text not null, action text not null, data jsonb not null default '{}', at timestamptz not null default now());
+create index if not exists audit_tournament on tournament_audit(tournament_id, id);
+-- the history of a tournament is append-only
+create or replace function audit_is_append_only() returns trigger language plpgsql as $$
+begin
+  raise exception 'the audit log cannot be changed';
+end $$;
+drop trigger if exists audit_no_update on tournament_audit;
+create trigger audit_no_update before update on tournament_audit for each row execute function audit_is_append_only();

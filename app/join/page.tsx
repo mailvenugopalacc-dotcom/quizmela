@@ -86,10 +86,10 @@ export default function Join() {
     else { save(r.token); keepSeat({ token: r.token, name: name.trim() }); }
     setBusy(false);
   }
-  async function answer(a: Answer) {
+  async function answer(a: Answer, wager?: number) {
     if (busy) return;
     setBusy(true); setError("");
-    const r = await send("player:answer", { index: s!.index, answer: a });
+    const r = await send("player:answer", { index: s!.index, answer: a, wager });
     if (r.error) setError(r.error);
     setBusy(false);
   }
