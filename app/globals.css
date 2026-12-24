@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+:root { --bg: #15102b; --card: #221a45; --ink: #f7f5ff; --muted: #b7aede; --line: #3b3166; --accent: #ffb020; }
+[data-theme="light"] { --bg: #f6f4ff; --card: #ffffff; --ink: #1d1740; --muted: #625a86; --line: #ded9f3; --accent: #c2630a; }
+@theme inline {
+  --color-bg: var(--bg); --color-card: var(--card); --color-ink: var(--ink);
+  --color-muted: var(--muted); --color-line: var(--line); --color-accent: var(--accent);
+}
+body { background: var(--bg); color: var(--ink); font-family: system-ui, "Noto Sans", "Noto Sans Devanagari", sans-serif; }
+
+@layer components {
+  .screen { @apply min-h-dvh bg-bg text-ink; }
+  .card { @apply rounded-3xl border border-line bg-card p-5 shadow-lg; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-card px-4 py-2 font-semibold transition hover:brightness-125 active:scale-95 disabled:pointer-events-none disabled:opacity-40; }
+  .btn-main { @apply border-transparent bg-violet-600 text-white; }
+  .btn-go { @apply border-transparent bg-amber-400 text-slate-950; }
+  .input { @apply w-full rounded-xl border border-line bg-bg px-3 py-2 text-ink outline-none focus:border-violet-500; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
