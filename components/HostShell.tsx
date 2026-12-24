@@ -1,5 +1,5 @@
 "use client";
-import { Images, LayoutDashboard, Library, LogOut } from "lucide-react";
+import { Images, LayoutDashboard, Library, LogOut, Trophy } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo, Skeletons } from "./ui";
@@ -21,7 +21,7 @@ export default function HostShell({ children }: { children: React.ReactNode }) {
     <div data-theme="light" className="screen">
       <nav aria-label="Host" className="sticky top-0 z-30 flex flex-wrap items-center gap-2 border-b border-line bg-card px-4 py-2">
         <Logo href="/host" size="text-xl" />
-        {([["/host", "Dashboard", LayoutDashboard], ["/host/bank", "Question bank", Library], ["/host/media", "Media", Images]] as const).map(([href, label, Icon]) => (
+        {([["/host", "Dashboard", LayoutDashboard], ["/host/bank", "Question bank", Library], ["/host/media", "Media", Images], ["/host/tournaments", "Tournaments", Trophy]] as const).map(([href, label, Icon]) => (
           <Link key={href} href={href} aria-current={path === href ? "page" : undefined} className={`flex min-h-11 items-center gap-2 rounded-2xl px-3 font-semibold ${path === href ? "bg-rani text-white" : ""}`}><Icon size={18} aria-hidden /><span className="max-sm:sr-only">{label}</span></Link>
         ))}
         <span className="ml-auto text-muted max-sm:sr-only">{user.name}</span>

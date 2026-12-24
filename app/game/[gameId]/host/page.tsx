@@ -89,7 +89,7 @@ export default function Presentation() {
           <>
             <button className="btn btn-go btn-big" disabled={!s.players.length} onClick={() => command("start")}><Play /> Start</button>
             <label className="flex min-h-11 items-center gap-2"><input type="checkbox" className="size-5 accent-rani" checked={s.allowLateJoin} onChange={() => command("lateJoin")} /> Allow late joining</label>
-            {s.teamSetup && <label className="flex min-h-11 items-center gap-2"><input type="checkbox" className="size-5 accent-rani" checked={s.teamSwitch} onChange={() => command("teamSwitch")} /> Let players switch teams</label>}
+            {s.teamSetup && !s.match && <label className="flex min-h-11 items-center gap-2"><input type="checkbox" className="size-5 accent-rani" checked={s.teamSwitch} onChange={() => command("teamSwitch")} /> Let players switch teams</label>}
           </>
         )}
         {running && (s.pausedMs === null
@@ -104,6 +104,7 @@ export default function Presentation() {
         {s.phase === "finished" && (
           <>
             {s.quizId && <button className="btn btn-go btn-big" onClick={again}><RotateCcw /> {t.playAgain}</button>}
+            {s.match && <Link className="btn" href="/host/tournaments">Back to tournaments</Link>}
             <Link className="btn btn-main" href={`/host/report/${s.gameId}`}><BarChart3 size={18} /> View report</Link>
             <button className="btn" onClick={() => router.push("/host")}>Dashboard</button>
           </>

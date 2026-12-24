@@ -6,6 +6,7 @@ import PlayerView from "../../components/PlayerView";
 import { Avatar, FloatingShapes, Logo } from "../../components/ui";
 import { AVATARS, randomNickname } from "../../lib/avatars";
 import { api } from "../../lib/client";
+import { entryKey } from "../../lib/entry";
 import { useWords } from "../../lib/i18n";
 import { play } from "../../lib/sound";
 import type { Answer, PlayerState } from "../../lib/types";
@@ -32,6 +33,7 @@ export default function Join() {
   const [tip, setTip] = useState(0);
   const [seat, setSeat] = useState<Seat | null>(null);
   const [replaced, setReplaced] = useState(false);
+  const [cup, setCup] = useState("");
 
   const { state: s, setState, online, send, socket, offset } = useGame<PlayerState>(async (sock) => {
     const token = saved();
@@ -42,8 +44,12 @@ export default function Join() {
   const left = useSecondsLeft(s?.endsAt, s?.pausedMs, offset);
 
   useEffect(() => {
-    const p = new URLSearchParams(location.search).get("pin");
+    const query = new URLSearchParams(location.search);
+    const p = query.get("pin");
     if (p) setPin(p.replace(/\D/g, "").slice(0, 6));
+    // coming from a tournament page: the name is the registered one
+    setCup(query.get("t") ?? "");
+    setName((query.get("name") ?? "").slice(0, 20));
     setAvatar(Math.floor(Math.random() * AVATARS.length));
     if (!saved()) setSeat(lastSeat());
     const id = setInterval(() => setTip((n) => n + 1), 3500);
@@ -81,7 +87,7 @@ export default function Join() {
     e.preventDefault();
     setBusy(true); setError("");
     play("join");
-    const r = await send("player:join", { pin, nickname: name, avatar });
+    const r = await send("player:join", { pin, nickname: name, avatar, entry: entryKey(cup) ?? undefined });
     if (r.error) setError(r.error);
     else { save(r.token); keepSeat({ token: r.token, name: name.trim() }); }
     setBusy(false);

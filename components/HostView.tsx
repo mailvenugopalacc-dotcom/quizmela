@@ -30,6 +30,7 @@ export default function HostView({ s, t, left, origin, onKick, onAccept, onComma
       <section className="mx-auto flex w-full max-w-[110rem] grow flex-col justify-center gap-[2.5vh]">
         {s.phase === "lobby" && (
           <>
+            {s.match && <p className="chip mx-auto text-xl">🏆 {s.match.label}</p>}
             <motion.div initial={{ scale: 0.9 }} animate={{ scale: 1 }} className="card mx-auto flex flex-wrap items-center justify-center gap-x-[4vw] gap-y-3 border-4 border-marigold px-[4vw] text-center">
               <div>
                 <p className="text-[clamp(1.25rem,2vw,2.25rem)] text-muted">{t.joinAt} <b className="text-ink">{origin}/join</b></p>
