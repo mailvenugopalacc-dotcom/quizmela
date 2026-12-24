@@ -19,7 +19,7 @@ export function changeType(q: Question, type: QuestionType): Question {
     options = options.map((o, i) => ({ ...o, correct: i === first }));
   }
   if (type !== "type") while (options.length < 2) options = [...options, { text: "", correct: false }];
-  return { ...q, type, options: options.length ? options : blankOptions(type), points: type === "poll" ? null : q.points };
+  return { ...q, type, prompts: undefined, options: options.length ? options : blankOptions(type), points: type === "poll" ? null : q.points };
 }
 
 /** Database ids don't belong in a new copy. */

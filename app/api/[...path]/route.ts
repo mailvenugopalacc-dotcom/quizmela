@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { AiError, aiEnabled, aiRequest, generateQuiz } from "../../../lib/ai";
+import { setup } from "../../../lib/gen/llm";
 import { AVATARS } from "../../../lib/avatars";
 import { COOKIE, createSession, readCookie, sessionCookie, userFromCookie, type User } from "../../../lib/auth";
 import { q, tx } from "../../../lib/db";
@@ -181,7 +182,7 @@ async function route(req: Request, p: string[]): Promise<Response> {
       const [row] = await q(`select owner_id from quizzes where id=$1 and visibility='public' and status='published'`, [id]);
       const quiz = row && (await getQuiz(id, row.owner_id));
       if (!quiz) return fail(404, "Quiz not found");
-      return json({ id: await saveQuiz(user.id, null, { ...quiz, status: "draft", visibility: "private" }, "Copied from the public library") });
+      return json({ id: await saveQuiz(user.id, null, { ...quiz, status: "draft", visibility: "private", questions: quiz.questions.map(({ ai: _theirSource, ...x }: Quiz["questions"][number]) => x) }, "Copied from the public library") });
     }
   }
 
@@ -260,7 +261,7 @@ async function route(req: Request, p: string[]): Promise<Response> {
   if (area === "ai") {
     if (method === "GET") return json({ enabled: aiEnabled() });
     if (method === "POST") {
-      if (!aiEnabled()) return fail(503, "AI generation isn't set up. Add ANTHROPIC_API_KEY on the server.");
+      if (!aiEnabled()) return fail(503, setup().problem);
       const input = aiRequest.parse(await req.json());
       if (limited(`ai:${user.id}`, 10, 3_600_000)) return fail(429, "AI limit reached. Try again in an hour.");
       try {

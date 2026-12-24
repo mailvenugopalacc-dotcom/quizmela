@@ -170,3 +170,36 @@ begin
 end $$;
 drop trigger if exists audit_no_update on tournament_audit;
 create trigger audit_no_update before update on tournament_audit for each row execute function audit_is_append_only();
+
+-- Phase 6: AI quiz generator
+create table if not exists ai_sources(
+  id uuid primary key default gen_random_uuid(), owner_id uuid not null references users on delete cascade,
+  kind text not null, name text not null, size int not null default 0, status text not null default 'processing' check(status in ('processing','ready','failed')),
+  error text not null default '', warnings jsonb not null default '[]', sections jsonb not null default '[]', file text not null default '',
+  created_at timestamptz not null default now());
+create index if not exists ai_sources_owner on ai_sources(owner_id, created_at desc);
+create table if not exists ai_projects(
+  id uuid primary key default gen_random_uuid(), owner_id uuid not null references users on delete cascade,
+  title text not null, topic text not null default '', source_ids uuid[] not null default '{}', settings jsonb not null default '{}',
+  outline jsonb not null default '[]', items jsonb not null default '[]', notes jsonb not null default '[]',
+  quiz_id uuid references quizzes on delete set null, saved_at timestamptz,
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now());
+create index if not exists ai_projects_owner on ai_projects(owner_id, updated_at desc);
+create table if not exists ai_versions(
+  id bigserial primary key, project_id uuid not null references ai_projects on delete cascade,
+  label text not null, items jsonb not null, at timestamptz not null default now());
+create index if not exists ai_versions_project on ai_versions(project_id, id desc);
+create table if not exists ai_jobs(
+  id uuid primary key default gen_random_uuid(), owner_id uuid not null references users on delete cascade,
+  project_id uuid references ai_projects on delete cascade, source_id uuid references ai_sources on delete cascade,
+  kind text not null, input jsonb not null default '{}', state jsonb not null default '{}',
+  status text not null default 'queued' check(status in ('queued','running','done','failed','cancelled')),
+  progress int not null default 0, message text not null default '', error text not null default '', attempts int not null default 0,
+  created_at timestamptz not null default now(), heartbeat timestamptz);
+create index if not exists ai_jobs_queue on ai_jobs(created_at) where status in ('queued','running');
+-- one job at a time per project keeps edits and model writes from colliding
+create unique index if not exists ai_jobs_project on ai_jobs(project_id) where status in ('queued','running');
+create table if not exists ai_usage(
+  id bigserial primary key, owner_id uuid not null references users on delete cascade, job_id uuid, operation text not null,
+  provider text not null, model text not null, input_tokens int not null, output_tokens int not null, at timestamptz not null default now());
+create index if not exists ai_usage_owner on ai_usage(owner_id, at);

@@ -32,39 +32,6 @@ function Thumb({ quiz }: { quiz: Card }) {
   );
 }
 
-function AiDialog({ onClose }: { onClose: () => void }) {
-  const router = useRouter();
-  const [enabled, setEnabled] = useState<boolean | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  useEffect(() => { api("ai").then((r) => setEnabled(r.enabled), (e) => setError(e.message)); }, []);
-  async function submit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    setBusy(true); setError("");
-    try {
-      const { id } = await api("ai", "POST", { topic: f.get("topic"), count: Number(f.get("count")), difficulty: f.get("difficulty"), language: f.get("language") });
-      router.push(`/host/quiz/${id}`);
-    } catch (x) { setError((x as Error).message); setBusy(false); }
-  }
-  return (
-    <Modal title="AI quiz generator" onClose={onClose}>
-      {enabled === false && <p className="mb-3 rounded-2xl bg-warn p-3 font-semibold text-black">Not set up yet. Add ANTHROPIC_API_KEY to the server's settings and restart it.</p>}
-      <form onSubmit={submit} className="grid gap-3">
-        <label>Topic<textarea name="topic" className="input" rows={2} required minLength={3} maxLength={300} placeholder="e.g. The water cycle for class 5" /></label>
-        <div className="grid grid-cols-3 gap-2">
-          <label>Questions<input name="count" type="number" className="input" min={3} max={15} defaultValue={8} required /></label>
-          <label>Difficulty<select name="difficulty" className="input" defaultValue="medium"><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></label>
-          <label>Language<select name="language" className="input"><option>English</option><option>Hindi</option></select></label>
-        </div>
-        <p className="text-sm text-muted">The result is saved as a draft. AI can be wrong, so check each answer.</p>
-        {error && <p role="alert" className="font-semibold text-bad">{error}</p>}
-        <button className="btn btn-main btn-big" disabled={busy || !enabled}><Sparkles aria-hidden /> {busy ? "Writing questions…" : "Generate draft"}</button>
-      </form>
-    </Modal>
-  );
-}
-
 function Dashboard() {
   const router = useRouter();
   const toast = useToast();
@@ -75,7 +42,6 @@ function Dashboard() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [status, setStatus] = useState("");
-  const [ai, setAi] = useState(false);
   const [importing, setImporting] = useState(false);
   const [shared, setShared] = useState<{ id: string; title: string; author: string; questions: number }[]>([]);
   const [deleting, setDeleting] = useState<Card | null>(null);
@@ -111,7 +77,7 @@ function Dashboard() {
         <div className="flex flex-wrap gap-3">
           <Link className="btn btn-go btn-big" href="/host/quiz/new"><Plus aria-hidden /> Create quiz</Link>
           <button className="btn btn-big" onClick={() => setImporting(true)}><FileUp aria-hidden /> Import</button>
-          <button className="btn btn-main btn-big" onClick={() => setAi(true)}><Sparkles aria-hidden /> AI quiz generator</button>
+          <Link className="btn btn-main btn-big" href="/host/ai-generator"><Sparkles aria-hidden /> AI quiz generator</Link>
         </div>
       </header>
 
@@ -198,7 +164,6 @@ function Dashboard() {
       </div>
 
       {setup && <GameSetup quiz={setup} onClose={() => setSetup(null)} />}
-      {ai && <AiDialog onClose={() => setAi(false)} />}
       {importing && <ImportDialog into="new" onClose={() => setImporting(false)} onDone={async (r) => {
         setImporting(false);
         try {

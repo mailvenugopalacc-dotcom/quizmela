@@ -267,7 +267,7 @@ with sync_playwright() as p:
     expect(card).to_be_visible()
     host.screenshot(path=f"{OUT}/dashboard.png", full_page=True); audit(host, "dashboard")
     host.set_viewport_size({"width": 390, "height": 844}); audit(host, "dashboard phone"); host.screenshot(path=f"{OUT}/dashboard_phone.png"); host.set_viewport_size({"width": 1280, "height": 720})
-    host.get_by_role("button", name="AI quiz generator").click(); expect(host.get_by_text("Not set up yet")).to_be_visible(); audit(host, "ai dialog")
+    host.get_by_role("link", name="AI quiz generator").click(); expect(host.get_by_text("Not set up yet")).to_be_visible(); audit(host, "ai generator"); host.go_back()
     host.keyboard.press("Escape"); expect(host.get_by_role("dialog")).to_have_count(0)
     card.get_by_role("button", name="Host").click()
     host.wait_for_url(re.compile("/game/.*/host"))

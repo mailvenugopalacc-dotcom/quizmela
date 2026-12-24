@@ -29,7 +29,12 @@ export type Question = Extras & {
   timeLimit: number | null; points: number | null; shuffle?: boolean | null;
   explanation: string; difficulty: Difficulty; category?: string;
   options: Option[];
+  /** matching: the fixed left-hand side of an "order" question; answer i belongs to prompt i */
+  prompts?: string[];
+  /** where an AI-written question came from. Host only: never sent to players. */
+  ai?: AiOrigin;
 };
+export type AiOrigin = { source: string; ref: string; quote: string; topic: string; bloom: string; check: "passed" | "review" | "unchecked" };
 export type Settings = {
   speedBonus: boolean; streakBonus: boolean;
   defaultTime: number; defaultPoints: number;

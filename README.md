@@ -36,8 +36,14 @@ On the dashboard, add a quiz from the **Sample library** to try a game at once.
 | `JOIN_LIMIT` | `1200` | Joins allowed per minute from one network address (a whole hall can share one) |
 | `GAME_TTL_MINUTES` | `120` | Idle time after which an abandoned game is closed and its PIN freed |
 | `LOG_LEVEL` | empty | `silent` turns off the JSON logs |
-| `ANTHROPIC_API_KEY` | empty | Turns on the AI quiz generator (usage is billed to that key) |
-| `AI_MODEL` | `claude-sonnet-5-6` | Model used for AI drafts |
+| `AI_PROVIDER` | `anthropic` | `anthropic`, `openai` (or compatible) or `gemini` |
+| `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` | empty | The key for that provider turns on the AI generator (billed to the key) |
+| `ANTHROPIC_BASE_URL`, `OPENAI_BASE_URL`, `GEMINI_BASE_URL` | provider's own | For compatible services or a proxy |
+| `AI_MODEL` | `claude-sonnet-5-6` for anthropic | Required for `openai` and `gemini` |
+| `AI_CHECK_PROVIDER`, `AI_CHECK_MODEL` | same as above | Model for the second, blind check |
+| `AI_PRICE_INPUT`, `AI_PRICE_OUTPUT` | empty | Price per million tokens; without them only tokens are shown |
+| `AI_DAILY_TOKENS` | `2000000` | Token limit per host over 24 hours |
+| `AI_TIMEOUT_MS`, `AI_WORKERS` | `180000`, `2` | Request timeout and jobs run at once |
 
 ## Architecture
 
@@ -104,6 +110,19 @@ CSV (download the template from the Import dialog; save as **CSV UTF-8**). One q
 | `time`, `points`, `explanation`, `difficulty` | Optional |
 
 Errors name the row and the reason, and nothing is imported until the file is clean.
+
+## AI quiz generator
+
+At `/host/ai-generator`: add documents (PDF, DOCX, PPTX, TXT, CSV), pasted text, a public web page, a topic or one of your quizzes; choose options; generate; review; publish.
+
+It needs these system programs for PDF files (Debian/Ubuntu): `apt install poppler-utils tesseract-ocr tesseract-ocr-hin tesseract-ocr-kan tesseract-ocr-tel tesseract-ocr-tam tesseract-ocr-mal`. The language packs are only for reading scanned pages in those languages.
+
+- Questions come only from the material you select. A quoted line and page or slide reference are kept, and the quote is checked against the text. Topic-only questions are always marked for review, because there is nothing to check them against.
+- A second request answers each question without seeing the marked answer. Disagreement flags it. Passing is not a guarantee: a person must approve each question, and only approved ones are saved. Nothing is published automatically.
+- Work runs as background jobs stored in PostgreSQL, so it survives a restart and a retry does not pay again for finished parts.
+- Matching questions are ordering questions with a prompt beside each position.
+- Web pages: public addresses only; local and private networks are refused, redirects are rechecked, `robots.txt` is respected, pages are limited to 2 MB and scripts are dropped.
+- Limits: 25 MB per file, 8 sources per quiz, 500 PDF pages (OCR for 100), 100 questions per draft. Text in pictures on normal pages is not read, and tables and columns in unusual layouts can come out in the wrong order: check the preview.
 
 ## Scoring
 
@@ -175,14 +194,16 @@ Serverless hosting such as Vercel cannot run the live server.
 createdb quizmela_test    # the tests WIPE this database (role quiz / password quiz)
 npm test                  # rules, API, studio features, lifecycle and full games with up to 100 socket players
                           # the S3 test needs: pip install 'moto[server]' boto3
-python tests/e2e.py http://localhost:3000   # browser flow; needs Playwright and a running server
+python tests/e2e.py http://localhost:3000   # browser flow; needs Playwright and a running server with no AI key
 npm run build && python tests/multiplayer_e2e.py   # one host, five browsers, server restart; also needs opencv-python
 npm run db:push && npm run build && python tests/phase5_e2e.py   # accounts, teams and a whole tournament
+npm run db:push && npm run build && python tests/phase6_e2e.py   # documents to a live game, against a stand-in model
 ```
 
 ## Known limits
 
-- AI generation is tested against a stubbed reply, not the real API.
+- AI generation is tested against a stand-in model for all three providers, never a real one. Real question quality, timing and cost are unknown until you run it with your own key.
+- Reading real websites was not tested end to end here (the build machine cannot reach them); the blocking rules are tested.
 - Landing-page testimonials and paid plans are labelled placeholders. There is no billing.
 - Teams, tournaments and XP are tested with scripted players and a few browsers, not a real class.
 - Guest names and avatars are not tied to a person, so anyone can play twice from two devices unless the game is a tournament match.

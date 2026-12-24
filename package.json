@@ -19,6 +19,7 @@
     "@fontsource/noto-sans-kannada": "^5.3.1",
     "@fontsource/noto-sans-tamil": "^5.3.1",
     "@fontsource/noto-sans-telugu": "^5.3.1",
+    "fflate": "^0.8.4",
     "framer-motion": "^15.0.3",
     "katex": "^0.19.1",
     "lucide-react": "^1.96.0",

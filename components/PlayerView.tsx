@@ -115,7 +115,7 @@ export default function PlayerView({ s, t, left, tip = 0, busy = false, online =
                       {s.streak > 1 && <p className="flex gap-1 font-bold"><Flame /> {t.streak}: {s.streak}</p>}
                     </div>
                     <div className="card">
-                      {s.question.type !== "poll" && <p><b>{t.answerWas}:</b> <Rich text={(s.question.type === "type" ? s.reveal.correct : s.reveal.correct.map((id) => s.question!.options.find((o) => o.id === id)).map((o) => o?.text || "🖼")).join(s.question.type === "order" ? " → " : ", ")} /></p>}
+                      {s.question.type !== "poll" && <p><b>{t.answerWas}:</b> <Rich text={(s.question.type === "type" ? s.reveal.correct : s.reveal.correct.map((id) => s.question!.options.find((o) => o.id === id)).map((o, i) => `${s.question!.prompts ? `${s.question!.prompts[i]} = ` : ""}${o?.text || "🖼"}`)).join(s.question.prompts ? " · " : s.question.type === "order" ? " → " : ", ")} /></p>}
                       {s.question.type !== "type" && s.reveal.correct.map((id) => s.question!.options.find((o) => o.id === id)).filter((o) => o?.imageUrl).map((o) => <Media key={o!.id} image={o!.imageUrl!} video="" className="mt-2 max-h-24" />)}
                       {s.reveal.explanation && <p className="mt-2 text-muted"><Rich text={s.reveal.explanation} /></p>}
                     </div>

@@ -34,7 +34,7 @@ function MediaSlot({ label, kind, url, onChange }: { label: string; kind: Kind; 
 }
 export { MediaSlot };
 
-function OptionRow({ q, o, i, errors, set, remove, move, id }: { q: Question; o: Option; i: number; errors: Issue[]; set: (p: Partial<Option>) => void; remove: () => void; move: (to: number) => void; id: string }) {
+function OptionRow({ q, o, i, errors, set, setPrompt, remove, move, id }: { q: Question; o: Option; i: number; errors: Issue[]; set: (p: Partial<Option>) => void; setPrompt: (v: string) => void; remove: () => void; move: (to: number) => void; id: string }) {
   const drag = useDragControls();
   const picture = (
     <div className="flex items-center gap-2">
@@ -55,6 +55,7 @@ function OptionRow({ q, o, i, errors, set, remove, move, id }: { q: Question; o:
         {(SINGLE.includes(q.type) || q.type === "multiselect") && (
           <input className="size-7 shrink-0 accent-rani" type={q.type === "multiselect" ? "checkbox" : "radio"} checked={o.correct} aria-label={`Answer ${i + 1} is correct`} onChange={(e) => set({ correct: e.target.checked })} />
         )}
+        {q.type === "order" && q.prompts && <input className="input" dir="auto" aria-label={`Prompt ${i + 1}`} placeholder={`Prompt ${i + 1}`} maxLength={200} value={q.prompts[i] ?? ""} onChange={(e) => setPrompt(e.target.value)} />}
         <input className="input" dir="auto" aria-label={`Answer ${i + 1} text`} placeholder={q.type === "image" ? `Caption ${i + 1} (optional)` : `Answer ${i + 1}`} maxLength={300} value={o.text} onChange={(e) => set({ text: e.target.value })} />
         {q.type === "order" && (
           <>
@@ -89,6 +90,7 @@ export default function QuestionForm({ q, onChange, settings, errors }: { q: Que
     ids.current.splice(to, 0, ...ids.current.splice(from, 1));
     set({ options });
   };
+  // a prompt stays with its position, so only removing an answer removes one
   const reorder = (next: string[]) => {
     const options = next.map((id) => q.options[ids.current.indexOf(id)]);
     ids.current = next;
@@ -96,8 +98,8 @@ export default function QuestionForm({ q, onChange, settings, errors }: { q: Que
   };
   const heading = { type: "Accepted answers", order: "Items in the correct order (players see them shuffled)", poll: "Poll choices", multiselect: "Tick every correct answer", image: "Add pictures and tick the correct one" }[q.type as string] ?? "Tick the correct answer";
   const rows = q.options.map((o, i) => (
-    <OptionRow key={ids.current[i]} id={ids.current[i]} q={q} o={o} i={i} errors={errors} set={(p) => setOption(i, p)} move={(to) => move(i, to)}
-      remove={() => { ids.current.splice(i, 1); set({ options: q.options.filter((_, n) => n !== i) }); }} />
+    <OptionRow key={ids.current[i]} id={ids.current[i]} q={q} o={o} i={i} errors={errors} set={(p) => setOption(i, p)} setPrompt={(v) => set({ prompts: q.options.map((_, n) => (n === i ? v : q.prompts?.[n] ?? "")) })} move={(to) => move(i, to)}
+      remove={() => { ids.current.splice(i, 1); set({ options: q.options.filter((_, n) => n !== i), prompts: q.prompts?.filter((_, n) => n !== i) }); }} />
   ));
   const clip = (key: "videoStart" | "videoEnd", label: string) => (
     <label>{label} <input type="number" min={0} className="input w-24!" value={q[key] ?? ""} onChange={(e) => set({ [key]: e.target.value === "" ? undefined : Math.max(0, Math.round(Number(e.target.value))) })} /></label>
@@ -135,9 +137,10 @@ export default function QuestionForm({ q, onChange, settings, errors }: { q: Que
 
       <fieldset className="grid gap-2">
         <legend className="mb-1 font-semibold">{heading}</legend>
+        {q.type === "order" && <label className="flex min-h-9 items-center gap-2"><input type="checkbox" className="size-5 accent-rani" checked={!!q.prompts} onChange={(e) => set({ prompts: e.target.checked ? q.options.map(() => "") : undefined })} /> Matching pairs: each answer belongs to a prompt</label>}
         {q.type === "order" ? <Reorder.Group axis="y" values={ids.current} onReorder={reorder} className="grid gap-2">{rows}</Reorder.Group> : <ul className="grid gap-2">{rows}</ul>}
         <Errors list={errors} field="answers" />
-        {q.type !== "truefalse" && q.options.length < 8 && <button type="button" className="btn w-fit" onClick={() => set({ options: [...q.options, { text: "", correct: q.type === "type" }] })}><Plus size={16} /> Add answer</button>}
+        {q.type !== "truefalse" && q.options.length < 8 && <button type="button" className="btn w-fit" onClick={() => set({ options: [...q.options, { text: "", correct: q.type === "type" }], prompts: q.prompts && [...q.prompts, ""] })}><Plus size={16} /> Add answer</button>}
       </fieldset>
 
       {q.type === "multiselect" && (

@@ -14,11 +14,13 @@ export function shuffle<T>(a: T[], rand: Rand = plain): T[] {
 }
 
 /** One question as a live game sees it: defaults resolved, answers shuffled, key separated. Used by the server and the preview. */
-export function snapQuestion({ id: _id, options, ...rest }: Question, settings: Settings, rand: Rand = plain): SnapQuestion {
+export function snapQuestion({ id: _id, options, ai: _private, ...rest }: Question, settings: Settings, rand: Rand = plain): SnapQuestion {
   const base = {
     ...rest,
     timeLimit: rest.timeLimit ?? settings.defaultTime,
     points: rest.type === "poll" ? 0 : rest.points ?? settings.defaultPoints,
+    // prompts belong to ordering questions only
+    prompts: rest.type === "order" ? rest.prompts : undefined,
   };
   if (rest.type === "type") return { ...base, options: [], correct: options.map((o) => o.text).filter((t) => t.trim()) };
   const withIds = options.map((o) => ({ ...o, id: Array.from({ length: 8 }, () => "abcdefghijklmnopqrstuvwxyz0123456789"[rand(36)]).join("") }));

@@ -41,7 +41,7 @@ export function OptionFace({ option, big }: { option: SnapOption; big?: boolean 
   );
 }
 
-function Ordering({ options, t, disabled, onAnswer }: { options: SnapOption[]; t: Words; disabled?: boolean; onAnswer: (a: Answer) => void }) {
+function Ordering({ options, prompts, t, disabled, onAnswer }: { options: SnapOption[]; prompts?: string[]; t: Words; disabled?: boolean; onAnswer: (a: Answer) => void }) {
   // hold ids only, so the text and pictures always come from the latest options
   const [order, setList] = useState(() => options.map((o) => o.id));
   const list = order.map((id) => options.find((o) => o.id === id)!);
@@ -53,13 +53,15 @@ function Ordering({ options, t, disabled, onAnswer }: { options: SnapOption[]; t
   };
   return (
     <div className="grid gap-3">
-      <p className="text-center text-muted">{t.order}</p>
+      <p className="text-center text-muted">{prompts ? t.match : t.order}</p>
       <Reorder.Group axis="y" values={order} onReorder={setList} className="grid gap-2">
         {list.map((o, i) => {
           const [color, Shape] = LOOKS[options.indexOf(o) % LOOKS.length];
           return (
             <Reorder.Item key={o.id} value={o.id} dragListener={!disabled} className={`${color} flex min-h-16 cursor-grab touch-none items-center gap-2 rounded-2xl p-2 pl-3 text-lg font-bold text-white shadow-lift select-none active:cursor-grabbing`}>
               <GripVertical aria-hidden className="shrink-0" /><b className="w-6 text-center">{i + 1}</b><Shape aria-hidden size={18} className="shrink-0 fill-white" />
+              {/* matching: the prompt belongs to the position, the answers move past it */}
+              {prompts && <span className="min-w-0 basis-2/5 rounded-xl bg-white/90 px-2 py-1 text-base break-words text-slate-900"><Rich text={prompts[i] ?? ""} /></span>}
               <OptionFace option={o} />
               <button type="button" className="grid size-10 shrink-0 cursor-pointer place-content-center rounded-xl bg-black/25" aria-label={`Move ${plain(o.text)} up`} disabled={disabled || i === 0} onClick={() => move(i, i - 1)}><ArrowUp size={18} /></button>
               <button type="button" className="grid size-10 shrink-0 cursor-pointer place-content-center rounded-xl bg-black/25" aria-label={`Move ${plain(o.text)} down`} disabled={disabled || i === list.length - 1} onClick={() => move(i, i + 1)}><ArrowDown size={18} /></button>
@@ -85,7 +87,7 @@ export function AnswerPad({ question, t, onAnswer, disabled }: { question: Publi
         <button className="btn btn-go py-4 text-xl" disabled={disabled || !text.trim()}>{t.submit}</button>
       </form>
     );
-  if (type === "order") return <Ordering key={options.map((o) => o.id).join()} options={options} t={t} disabled={disabled} onAnswer={onAnswer} />;
+  if (type === "order") return <Ordering key={options.map((o) => o.id).join()} options={options} prompts={question.prompts} t={t} disabled={disabled} onAnswer={onAnswer} />;
 
   const many = type === "multiselect";
   const tap = (id: string) => {
@@ -124,10 +126,10 @@ export function AnswerBoard({ question, reveal, distribution, voters }: { questi
   const { type, options } = question;
   if (type === "type" || (type === "order" && reveal)) {
     if (!reveal) return null;
-    const list = type === "type" ? reveal.correct : reveal.correct.map((id, i) => `${i + 1}. ${options.find((o) => o.id === id)?.text}`);
+    const list = type === "type" ? reveal.correct : reveal.correct.map((id, i) => `${question.prompts?.[i] ?? `${i + 1}.`}${question.prompts ? " =" : ""} ${options.find((o) => o.id === id)?.text}`);
     return (
       <div className="card text-center">
-        <p className="font-display text-[clamp(1.75rem,3vw,3.5rem)] font-extrabold">✓ <Rich text={list.join(type === "type" ? " / " : "  →  ")} /></p>
+        <p className="font-display text-[clamp(1.75rem,3vw,3.5rem)] font-extrabold">✓ <Rich text={list.join(type === "type" ? " / " : question.prompts ? "  ·  " : "  →  ")} /></p>
         <p className="mt-2 text-xl text-muted">✓ {distribution?.right ?? 0} · ✗ {distribution?.wrong ?? 0}</p>
       </div>
     );
@@ -135,6 +137,7 @@ export function AnswerBoard({ question, reveal, distribution, voters }: { questi
   const most = Math.max(1, ...Object.values(distribution ?? {}));
   return (
     <div className="grid grid-cols-2 gap-4">
+      {question.prompts && <ol className="col-span-2 flex flex-wrap justify-center gap-3 text-[clamp(1.2rem,2vw,2.4rem)] font-bold">{question.prompts.map((p, i) => <li key={i} className="card px-4 py-1">{i + 1}. <Rich text={p} /></li>)}</ol>}
       {options.map((o, i) => {
         const [color, Shape] = LOOKS[i % LOOKS.length];
         const right = reveal?.correct.includes(o.id);

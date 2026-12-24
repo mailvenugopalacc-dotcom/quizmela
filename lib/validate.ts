@@ -21,6 +21,8 @@ export const questionSchema = z.object({
   caseSensitive: z.boolean().optional(), trimSpaces: z.boolean().optional(), manualReview: z.boolean().optional(),
   anonymous: z.boolean().optional(), autoplay: z.boolean().optional(), answerAfterVideo: z.boolean().optional(),
   videoStart: seconds.optional(), videoEnd: seconds.optional(),
+  prompts: z.array(z.string().max(200)).max(8).optional(),
+  ai: z.object({ source: z.string().max(200), ref: z.string().max(40), quote: z.string().max(500), topic: z.string().max(100), bloom: z.string().max(20), check: z.enum(["passed", "review", "unchecked"]) }).optional(),
   options: z.array(z.object({ text: z.string().max(300), correct: z.boolean(), imageUrl: link("Answer image").optional() })).max(8, "Use at most 8 answers"),
 });
 
@@ -71,6 +73,7 @@ export function issues(q: Question): Issue[] {
     return out;
   }
   if (q.options.length < 2) add("answers", "Add at least two answers");
+  if (q.type === "order" && q.prompts && (q.prompts.length !== q.options.length || q.prompts.some((p) => !p.trim()))) add("answers", "Fill in all the matching pairs");
   if (q.type === "truefalse" && q.options.length !== 2) add("answers", "True/False needs exactly two answers");
   const seen = new Map<string, number>();
   q.options.forEach((o, i) => {
