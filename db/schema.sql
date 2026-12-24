@@ -53,3 +53,4 @@ create table if not exists game_events(
 create index if not exists events_session on game_events(session_id, id);
 create table if not exists achievements(
   participant_id uuid not null references participants on delete cascade, code text not null, primary key(participant_id, code));
+alter table participants add column if not exists avatar smallint not null default 0;

@@ -1,5 +1,6 @@
 import type { Server, Socket } from "socket.io";
 import { userFromCookie } from "../lib/auth";
+import { AVATARS } from "../lib/avatars";
 import { q, tx } from "../lib/db";
 import { cleanAnswer, isCorrect, rank, score } from "../lib/scoring";
 import { limited, newToken, sha } from "../lib/security";
@@ -10,15 +11,15 @@ export const MAX_PLAYERS = 200;
 const GRACE_MS = 300; // network allowance after the deadline
 
 type Player = {
-  id: string; nickname: string; score: number; streak: number; best: number;
+  id: string; nickname: string; avatar: number; score: number; streak: number; best: number;
   sockets: Set<string>; badges: Set<string>;
 };
 type Game = {
-  id: string; pin: string; hostId: string; snap: Snapshot; phase: Phase; index: number;
+  id: string; pin: string; hostId: string; quizId: string | null; snap: Snapshot; phase: Phase; index: number;
   endsAt: number | null; pausedMs: number | null; allowLate: boolean;
   players: Map<string, Player>;
   answers: Map<string, { answer: Answer; ms: number; correct?: boolean | null; points?: number }>;
-  timer?: NodeJS.Timeout; hostPush?: NodeJS.Timeout;
+  timer?: NodeJS.Timeout; hostPush?: NodeJS.Timeout; lobbyPush?: NodeJS.Timeout;
   queue: Promise<unknown>;
 };
 
@@ -50,12 +51,12 @@ export function attachEngine(io: Server) {
     const [r] = await q(`select * from game_sessions where id=$1`, [id]);
     if (!r) return null;
     const g: Game = {
-      id, pin: r.pin, hostId: r.host_id, snap: r.snapshot, phase: r.phase, index: r.q_index,
+      id, pin: r.pin, hostId: r.host_id, quizId: r.quiz_id, snap: r.snapshot, phase: r.phase, index: r.q_index,
       endsAt: r.phase_ends_at?.getTime() ?? null, pausedMs: r.paused_ms, allowLate: r.allow_late_join,
       players: new Map(), answers: new Map(), queue: Promise.resolve(),
     };
     for (const p of await q(`select * from participants where session_id=$1 and not kicked order by joined_at`, [id]))
-      g.players.set(p.id, { id: p.id, nickname: p.nickname, score: p.score, streak: p.streak, best: p.best_streak, sockets: new Set(), badges: new Set() });
+      g.players.set(p.id, { id: p.id, nickname: p.nickname, avatar: p.avatar, score: p.score, streak: p.streak, best: p.best_streak, sockets: new Set(), badges: new Set() });
     for (const a of await q(`select participant_id,code from achievements where participant_id = any($1::uuid[])`, [[...g.players.keys()]]))
       g.players.get(a.participant_id)?.badges.add(a.code);
     for (const a of await q(`select * from participant_answers where session_id=$1 and q_index=$2`, [id, g.index]))
@@ -65,7 +66,11 @@ export function attachEngine(io: Server) {
   }
 
   // ---------- views ----------
-  const standings = (g: Game) => rank([...g.players.values()].map((p) => ({ id: p.id, nickname: p.nickname, score: p.score })));
+  function standings(g: Game) {
+    const rows = [...g.players.values()].map((p) => ({ id: p.id, nickname: p.nickname, avatar: p.avatar, score: p.score, delta: g.answers.get(p.id)?.points ?? 0 }));
+    const before = new Map(rank(rows.map((r) => ({ id: r.id, nickname: r.nickname, score: r.score - r.delta }))).map((r) => [r.id, r.rank]));
+    return rank(rows).map((r) => ({ ...r, move: before.get(r.id)! - r.rank }));
+  }
 
   function base(g: Game, ranked: ReturnType<typeof standings>) {
     const x = g.index >= 0 ? g.snap.questions[g.index] : null;
@@ -94,16 +99,17 @@ export function attachEngine(io: Server) {
       }
     }
     return {
-      ...base(g, standings(g)), role: "host", gameId: g.id, pin: g.pin, allowLateJoin: g.allowLate,
+      ...base(g, standings(g)), role: "host", quizId: g.quizId, gameId: g.id, pin: g.pin, allowLateJoin: g.allowLate,
       answered: g.answers.size, distribution,
-      players: [...g.players.values()].map((p) => ({ id: p.id, nickname: p.nickname, connected: p.sockets.size > 0 })),
+      players: [...g.players.values()].map((p) => ({ id: p.id, nickname: p.nickname, avatar: p.avatar, connected: p.sockets.size > 0 })),
     };
   }
 
   function playerState(g: Game, p: Player, ranked = standings(g)): PlayerState {
     const a = g.answers.get(p.id);
     return {
-      ...base(g, ranked), role: "player", nickname: p.nickname, score: p.score, streak: p.streak,
+      ...base(g, ranked), role: "player", id: p.id, avatar: p.avatar, pin: g.pin, nickname: p.nickname,
+      others: g.phase === "lobby" ? [...g.players.values()].filter((o) => o.id !== p.id).slice(-30).map((o) => o.avatar) : [], score: p.score, streak: p.streak,
       rank: ranked.find((r) => r.id === p.id)?.rank ?? 0, players: g.players.size, answered: !!a,
       result: g.phase === "reveal" && a ? { correct: a.correct ?? null, points: a.points ?? 0 } : null,
       badges: [...p.badges],
@@ -117,6 +123,9 @@ export function attachEngine(io: Server) {
   }
   /** Coalesce bursts (100 joins or answers) into a few host updates. */
   const pushHostSoon = (g: Game) => (g.hostPush ??= setTimeout(() => pushHost(g), 100));
+
+  /** Lobby avatars change with every join, so refresh players, but coalesced. */
+  const pushLobbySoon = (g: Game) => (g.lobbyPush ??= setTimeout(() => { g.lobbyPush = undefined; if (g.phase === "lobby") pushAll(g); }, 250));
 
   function pushPlayer(g: Game, p: Player, ranked?: ReturnType<typeof standings>) {
     if (p.sockets.size) io.to([...p.sockets]).emit("state", playerState(g, p, ranked));
@@ -319,6 +328,7 @@ export function attachEngine(io: Server) {
     p.sockets.add(socket.id);
     pushPlayer(g, p);
     pushHostSoon(g);
+    pushLobbySoon(g);
   }
 
   io.on("connection", (socket) => {
@@ -353,7 +363,7 @@ export function attachEngine(io: Server) {
       await serial(g, () => hostCommand(g, command, arg));
     });
 
-    on("player:join", async ({ pin, nickname }) => {
+    on("player:join", async ({ pin, nickname, avatar }) => {
       if (socket.data.playerId) throw new UserError("Already joined");
       if (limited(`join:${ip}`, 600)) throw new UserError("Too many joins. Wait a minute.");
       const name = String(nickname ?? "").normalize("NFC").replace(/[\p{Cc}\p{Cf}]/gu, "").trim().replace(/\s+/g, " ");
@@ -366,14 +376,15 @@ export function attachEngine(io: Server) {
         if (g.phase !== "lobby" && !g.allowLate) throw new UserError("That game has already started");
         if (g.players.size >= MAX_PLAYERS) throw new UserError("This game is full");
         const token = newToken();
+        const face = Number.isInteger(avatar) && avatar >= 0 && avatar < AVATARS.length ? (avatar as number) : 0;
         let row;
         try {
-          [row] = await q(`insert into participants(session_id,nickname,token_hash) values($1,$2,$3) returning id`, [g.id, name, sha(token)]);
+          [row] = await q(`insert into participants(session_id,nickname,token_hash,avatar) values($1,$2,$3,$4) returning id`, [g.id, name, sha(token), face]);
         } catch (e: any) {
           if (e.code === "23505") throw new UserError("That nickname is taken");
           throw e;
         }
-        const p: Player = { id: row.id, nickname: name, score: 0, streak: 0, best: 0, sockets: new Set(), badges: new Set() };
+        const p: Player = { id: row.id, nickname: name, avatar: face, score: 0, streak: 0, best: 0, sockets: new Set(), badges: new Set() };
         g.players.set(p.id, p);
         await announce(g, "PLAYER_JOINED", { nickname: name });
         await attachPlayer(socket, g, p);
@@ -439,6 +450,7 @@ export function attachEngine(io: Server) {
         if (g) {
           clearTimeout(g.timer);
           clearTimeout(g.hostPush);
+          clearTimeout(g.lobbyPush);
           await g.queue;
         }
       }

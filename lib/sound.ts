@@ -2,7 +2,7 @@
 // Synthesised effects, so there are no audio files to license.
 let ctx: AudioContext | null = null;
 const TUNES = {
-  join: [660, 880], tick: [440], go: [523, 659, 784], right: [659, 784, 1047], wrong: [220, 165], win: [523, 659, 784, 1047, 784, 1047],
+  join: [660, 880], tick: [440], go: [523, 659, 784], right: [659, 784, 1047], wrong: [220, 165], win: [523, 659, 784, 1047, 784, 1047, 1319, 1047, 1319, 1568],
 };
 export function play(name: keyof typeof TUNES, muted = false) {
   if (muted || typeof window === "undefined") return;

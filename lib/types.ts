@@ -26,7 +26,8 @@ export type Snapshot = { title: string; theme: "dark" | "light"; settings: Setti
 
 export type Phase = "lobby" | "intro" | "question" | "reveal" | "leaderboard" | "finished";
 export type Answer = { optionIds?: string[]; text?: string };
-export type Rank = { id: string; nickname: string; score: number; rank: number };
+/** delta = points from the last question; move = places climbed (negative = dropped). */
+export type Rank = { id: string; nickname: string; score: number; rank: number; avatar: number; delta: number; move: number };
 
 export type PublicQuestion = Omit<SnapQuestion, "correct" | "explanation">;
 export type Reveal = { correct: string[]; explanation: string };
@@ -37,10 +38,10 @@ type Base = {
 };
 export type HostState = Base & {
   role: "host"; gameId: string; pin: string; allowLateJoin: boolean; answered: number;
-  distribution: Record<string, number> | null;
-  players: { id: string; nickname: string; connected: boolean }[];
+  quizId: string | null; distribution: Record<string, number> | null;
+  players: { id: string; nickname: string; avatar: number; connected: boolean }[];
 };
 export type PlayerState = Base & {
-  role: "player"; nickname: string; score: number; rank: number; streak: number; players: number;
+  role: "player"; id: string; avatar: number; pin: string; others: number[]; nickname: string; score: number; rank: number; streak: number; players: number;
   answered: boolean; result: { correct: boolean | null; points: number } | null; badges: string[];
 };

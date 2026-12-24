@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
+import { AiError, aiEnabled, aiRequest, generateQuiz } from "../../../lib/ai";
 import { COOKIE, createSession, readCookie, sessionCookie, userFromCookie, type User } from "../../../lib/auth";
 import { q, tx } from "../../../lib/db";
 import { getBank, getQuiz, insertQuestion, saveQuiz, snapshot } from "../../../lib/quizzes";
@@ -108,7 +109,7 @@ async function route(req: Request, p: string[]): Promise<Response> {
   if (area === "quizzes") {
     if (!id && method === "GET")
       return json(await q(`select z.id,z.title,z.description,z.category,z.tags,z.status,z.updated_at,
-          count(x.id)::int questions, coalesce(sum(x.time_limit),0)::int seconds
+          count(x.id)::int questions, coalesce((array_agg(x.image_url order by x.position) filter (where x.image_url<>''))[1],'') image, coalesce(sum(x.time_limit),0)::int seconds
         from quizzes z left join questions x on x.quiz_id=z.id where z.owner_id=$1 group by z.id order by z.updated_at desc`, [user.id]));
     if (!id && method === "POST") {
       const quiz = quizSchema.parse(await req.json());
@@ -136,6 +137,21 @@ async function route(req: Request, p: string[]): Promise<Response> {
     if (method === "DELETE") {
       await q(`delete from quizzes where id=$1 and owner_id=$2`, [id, user.id]);
       return json({ ok: true });
+    }
+  }
+
+  if (area === "ai") {
+    if (method === "GET") return json({ enabled: aiEnabled() });
+    if (method === "POST") {
+      if (!aiEnabled()) return fail(503, "AI generation isn't set up. Add ANTHROPIC_API_KEY on the server.");
+      const input = aiRequest.parse(await req.json());
+      if (limited(`ai:${user.id}`, 10, 3_600_000)) return fail(429, "AI limit reached. Try again in an hour.");
+      try {
+        return json({ id: await saveQuiz(user.id, null, await generateQuiz(input)) });
+      } catch (e) {
+        if (e instanceof AiError) return fail(502, e.message);
+        throw e;
+      }
     }
   }
 

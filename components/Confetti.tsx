@@ -1,12 +1,14 @@
 "use client";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { useMemo } from "react";
 
-const COLORS = ["#ffb020", "#8b5cf6", "#22c55e", "#f43f5e", "#38bdf8"];
+const COLORS = ["#ffb000", "#ff5c9a", "#4ade80", "#38bdf8", "#c4b5fd"];
 export default function Confetti() {
+  const still = useReducedMotion();
   const bits = useMemo(() => Array.from({ length: 90 }, (_, i) => ({
     x: Math.random() * 100, delay: Math.random() * 1.5, time: 2.5 + Math.random() * 2, spin: Math.random() * 720 - 360, color: COLORS[i % COLORS.length],
   })), []);
+  if (still) return null;
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 z-50 overflow-hidden">
       {bits.map((b, i) => (

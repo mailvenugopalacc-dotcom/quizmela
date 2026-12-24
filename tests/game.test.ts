@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { io as connect, type Socket } from "socket.io-client";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 process.env.DATABASE_URL = "postgres://quiz:quiz@localhost:5432/quizmela_test";
 process.env.INTRO_MS = "50";
@@ -228,4 +228,50 @@ describe("live game with 100 players", () => {
     expect(report.questions).toHaveLength(1);
     expect(report.correct + report.incorrect).toBe(1);
   }, 30_000);
+});
+
+describe("phase 2 additions", () => {
+  it("keeps avatars and reports rank changes with each leaderboard", async () => {
+    const id = (await call("POST", "quizzes", SAMPLES[1])).data.id;
+    const { gameId } = (await call("POST", "games", { quizId: id, allowLateJoin: false })).data;
+    const [{ pin, snapshot }] = await q(`select pin, snapshot from game_sessions where id=$1`, [gameId]);
+    const host = client({ cookie }), a = client(), b = client();
+    await send(host, "host:join", { gameId });
+    await send(a, "player:join", { pin, nickname: "Asha", avatar: 4 });
+    await send(b, "player:join", { pin, nickname: "Bala", avatar: 999 });
+    expect((await until(a, (v) => v.others?.length === 1)).others).toEqual([0]); // bad avatar falls back
+    await send(host, "host:command", { command: "start" });
+    await until(b, (v) => v.phase === "question");
+    await send(b, "player:answer", { index: 0, answer: { optionIds: snapshot.questions[0].correct } });
+    await send(a, "player:answer", { index: 0, answer: { optionIds: [snapshot.questions[0].options[0].id] } });
+    await until(host, (v) => v.phase === "reveal");
+    await send(host, "host:command", { command: "next" });
+    const [first, second] = (await until(host, (v) => v.phase === "leaderboard")).leaderboard;
+    expect(first).toMatchObject({ nickname: "Bala", move: 0, avatar: 0 });
+    expect(first.delta).toBe(first.score);
+    expect(second).toMatchObject({ nickname: "Asha", move: -1, delta: 0, avatar: 4 });
+  }, 30_000);
+
+  it("generates an AI draft, and explains when AI isn't set up", async () => {
+    const body = { topic: "Water cycle", count: 3, difficulty: "easy", language: "English" };
+    delete process.env.ANTHROPIC_API_KEY;
+    expect((await call("GET", "ai")).data.enabled).toBe(false);
+    expect((await call("POST", "ai", body)).status).toBe(503);
+
+    process.env.ANTHROPIC_API_KEY = "test-key";
+    const input = { title: "Water", questions: [
+      { text: "Rain is water?", options: ["True", "False"], correctIndex: 0, explanation: "" },
+      { text: "Broken", options: ["a", "b"], correctIndex: 7, explanation: "" },
+    ] };
+    const spy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json({ content: [{ type: "tool_use", input }] }));
+    const made = await call("POST", "ai", body);
+    expect(made.status).toBe(200);
+    const quiz = (await call("GET", `quizzes/${made.data.id}`)).data;
+    expect(quiz.status).toBe("draft");
+    expect(quiz.questions).toHaveLength(1); // the one without a valid answer is dropped
+    spy.mockResolvedValueOnce(new Response("no", { status: 401 }));
+    expect((await call("POST", "ai", body)).data.error).toMatch(/key was rejected/);
+    spy.mockRestore();
+    delete process.env.ANTHROPIC_API_KEY;
+  });
 });

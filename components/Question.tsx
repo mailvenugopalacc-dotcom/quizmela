@@ -6,8 +6,9 @@ import type { Answer, PublicQuestion, Reveal } from "../lib/types";
 
 // every colour has its own shape, so colour is never the only cue
 export const LOOKS = [
-  ["bg-rose-600", Triangle], ["bg-blue-600", Diamond], ["bg-amber-600", Circle], ["bg-emerald-600", Square],
-  ["bg-violet-600", Star], ["bg-cyan-700", Hexagon], ["bg-pink-600", Pentagon], ["bg-slate-600", Octagon],
+  // all pass 4.5:1 contrast with white text
+  ["bg-[#c4165c]", Triangle], ["bg-[#1d5fd1]", Diamond], ["bg-[#a35200]", Circle], ["bg-[#08744c]", Square],
+  ["bg-[#6d3fc0]", Star], ["bg-[#0e7490]", Hexagon], ["bg-[#b91c1c]", Pentagon], ["bg-[#475569]", Octagon],
 ] as const;
 
 export function Media({ image, video, className = "max-h-64" }: { image: string; video: string; className?: string }) {
@@ -30,14 +31,14 @@ export function AnswerPad({ question, t, onAnswer, disabled }: { question: Publi
   if (type === "type")
     return (
       <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); if (text.trim()) onAnswer({ text }); }}>
-        <input className="input py-4 text-center text-2xl" value={text} maxLength={100} onChange={(e) => setText(e.target.value)} placeholder={t.typeHere} autoFocus />
+        <input className="input py-4 text-center text-2xl" value={text} maxLength={100} onChange={(e) => setText(e.target.value)} placeholder={t.typeHere} aria-label={t.typeHere} autoFocus />
         <button className="btn btn-go py-4 text-xl" disabled={disabled || !text.trim()}>{t.submit}</button>
       </form>
     );
 
   const many = type === "multiselect" || type === "order";
   const tap = (id: string) => {
-    if (!many) return onAnswer({ optionIds: [id] });
+    if (!many) { setPicked([id]); return onAnswer({ optionIds: [id] }); }
     setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   };
   return (
@@ -49,10 +50,10 @@ export function AnswerPad({ question, t, onAnswer, disabled }: { question: Publi
           const at = picked.indexOf(o.id);
           return (
             <button key={o.id} type="button" disabled={disabled} aria-pressed={many ? at >= 0 : undefined} onClick={() => tap(o.id)}
-              className={`${color} flex min-h-24 items-center gap-3 rounded-2xl p-4 text-left text-lg font-bold text-white transition active:scale-95 disabled:opacity-60 ${at >= 0 ? "ring-4 ring-white" : ""}`}>
-              <Shape className="shrink-0 fill-white" />
+              className={`${color} flex min-h-24 cursor-pointer items-center gap-3 rounded-3xl border-b-8 border-black/25 p-4 text-left text-xl font-bold text-white shadow-lift transition hover:brightness-110 active:translate-y-1 active:border-b-4 disabled:cursor-default ${at >= 0 ? "ring-4 ring-marigold" : disabled ? "opacity-60" : ""}`}>
+              <Shape aria-hidden className="shrink-0 fill-white" />
               <span className="grow break-words">{o.text}</span>
-              {at >= 0 && <span className="grid size-8 shrink-0 place-content-center rounded-full bg-white text-slate-900">{type === "order" ? at + 1 : <Check />}</span>}
+              {many && at >= 0 && <span className="grid size-8 shrink-0 place-content-center rounded-full bg-white text-slate-900">{type === "order" ? at + 1 : <Check />}</span>}
             </button>
           );
         })}
@@ -77,7 +78,7 @@ export function AnswerBoard({ question, reveal, distribution }: { question: Publ
     const list = type === "type" ? reveal.correct : reveal.correct.map((id, i) => `${i + 1}. ${options.find((o) => o.id === id)?.text}`);
     return (
       <div className="card text-center">
-        <p className="text-3xl font-black text-emerald-500">{list.join(type === "type" ? " / " : "  →  ")}</p>
+        <p className="font-display text-[clamp(1.75rem,3vw,3.5rem)] font-extrabold">✓ {list.join(type === "type" ? " / " : "  →  ")}</p>
         <p className="mt-2 text-xl text-muted">✓ {distribution?.right ?? 0} · ✗ {distribution?.wrong ?? 0}</p>
       </div>
     );
@@ -90,7 +91,7 @@ export function AnswerBoard({ question, reveal, distribution }: { question: Publ
         const right = reveal?.correct.includes(o.id);
         const n = distribution?.[o.id] ?? 0;
         return (
-          <div key={o.id} className={`${color} relative overflow-hidden rounded-2xl p-5 text-2xl font-bold text-white ${reveal && type !== "poll" && !right ? "opacity-40" : ""}`}>
+          <div key={o.id} className={`${color} relative overflow-hidden rounded-3xl border-b-8 border-black/25 px-6 py-[2.2vh] text-[clamp(1.4rem,2.4vw,3rem)] font-bold text-white ${reveal && type !== "poll" && !right ? "opacity-35" : ""} ${right ? "ring-4 ring-marigold" : ""}`}>
             {reveal && <div className="absolute inset-y-0 left-0 bg-white/25 transition-all duration-700" style={{ width: `${(100 * n) / most}%` }} />}
             <div className="relative flex items-center gap-4">
               <Shape className="size-8 shrink-0 fill-white" />

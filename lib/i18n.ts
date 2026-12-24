@@ -11,6 +11,9 @@ const en = {
   removed: "The host removed you from the game", again: "Play another game", reconnecting: "Reconnecting…",
   badge_first_correct: "First right answer", badge_streak_3: "3 in a row", badge_streak_5: "5 in a row",
   badge_fastest_finger: "Fastest finger", badge_podium: "On the podium", badge_perfect: "Perfect game",
+  suggest: "Suggest one", pickAvatar: "Pick your avatar", back: "Back", joined: "players have joined", warmup1: "Warm up your thumbs…",
+  warmup2: "Look at the big screen!", warmup3: "Faster correct answers score more", badPin: "Enter the 6 digits on the host's screen",
+  tagline: "Type the PIN on the big screen", playAgain: "Play again",
 };
 const hi: typeof en = {
   pin: "गेम पिन", enter: "शामिल हों", nickname: "उपनाम", ready: "आप शामिल हो गए!", wait: "होस्ट के शुरू करने का इंतज़ार है",
@@ -22,6 +25,9 @@ const hi: typeof en = {
   removed: "होस्ट ने आपको खेल से हटा दिया", again: "नया खेल खेलें", reconnecting: "दोबारा जुड़ रहे हैं…",
   badge_first_correct: "पहला सही जवाब", badge_streak_3: "लगातार 3", badge_streak_5: "लगातार 5",
   badge_fastest_finger: "सबसे तेज़", badge_podium: "विजेता मंच", badge_perfect: "पूरे सही",
+  suggest: "नाम सुझाएँ", pickAvatar: "अपना अवतार चुनें", back: "वापस", joined: "खिलाड़ी जुड़ चुके हैं", warmup1: "उँगलियाँ तैयार रखें…",
+  warmup2: "बड़ी स्क्रीन देखें!", warmup3: "जल्दी सही जवाब, ज़्यादा अंक", badPin: "होस्ट की स्क्रीन के 6 अंक लिखें",
+  tagline: "बड़ी स्क्रीन वाला पिन लिखें", playAgain: "फिर खेलें",
 };
 export type Words = typeof en;
 

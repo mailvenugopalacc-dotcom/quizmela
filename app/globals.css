@@ -1,19 +1,39 @@
 @import "tailwindcss";
 
-:root { --bg: #15102b; --card: #221a45; --ink: #f7f5ff; --muted: #b7aede; --line: #3b3166; --accent: #ffb020; }
-[data-theme="light"] { --bg: #f6f4ff; --card: #ffffff; --ink: #1d1740; --muted: #625a86; --line: #ded9f3; --accent: #c2630a; }
-@theme inline {
-  --color-bg: var(--bg); --color-card: var(--card); --color-ink: var(--ink);
-  --color-muted: var(--muted); --color-line: var(--line); --color-accent: var(--accent);
+/* QuizMela design tokens. "Mela" = a fair: indigo night sky, rani pink, marigold. See DESIGN.md. */
+@theme {
+  --font-display: "Baloo 2 Variable", "Mukta", system-ui, sans-serif;
+  --font-sans: "Mukta", system-ui, sans-serif;
+  --color-rani: #c4165c; --color-rani-deep: #9d0f49;
+  --color-marigold: #ffb000; --color-ink-night: #17102e;
+  --color-good: #08744c; --color-bad: #b91c1c; --color-warn: #ffb000;
+  --shadow-lift: 0 10px 30px -12px rgb(23 16 46 / .35);
 }
-body { background: var(--bg); color: var(--ink); font-family: system-ui, "Noto Sans", "Noto Sans Devanagari", sans-serif; }
-
+:root { --bg: #17102e; --card: #241a46; --ink: #fbf8ff; --muted: #c3badf; --line: #43366f; --accent: #ffc233; --link: #ff8ab8; color-scheme: dark; }
+[data-theme="light"] { --bg: #fdf8f1; --card: #ffffff; --ink: #1f1638; --muted: #5d5478; --line: #e8ded0; --accent: #8a4b00; --link: #b01050; color-scheme: light; }
+[data-theme="dark"] { --bg: #17102e; --card: #241a46; --ink: #fbf8ff; --muted: #c3badf; --line: #43366f; --accent: #ffc233; --link: #ff8ab8; color-scheme: dark; }
+@theme inline {
+  --color-bg: var(--bg); --color-card: var(--card); --color-ink: var(--ink); --color-muted: var(--muted);
+  --color-line: var(--line); --color-accent: var(--accent); --color-link: var(--link);
+}
+@layer base {
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 1.0625rem; }
+  h1, h2, h3 { font-family: var(--font-display); line-height: 1.2; }
+  :focus-visible { outline: 3px solid var(--color-marigold); outline-offset: 2px; }
+}
 @layer components {
   .screen { @apply min-h-dvh bg-bg text-ink; }
-  .card { @apply rounded-3xl border border-line bg-card p-5 shadow-lg; }
-  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-card px-4 py-2 font-semibold transition hover:brightness-125 active:scale-95 disabled:pointer-events-none disabled:opacity-40; }
-  .btn-main { @apply border-transparent bg-violet-600 text-white; }
-  .btn-go { @apply border-transparent bg-amber-400 text-slate-950; }
-  .input { @apply w-full rounded-xl border border-line bg-bg px-3 py-2 text-ink outline-none focus:border-violet-500; }
+  .card { @apply rounded-3xl border border-line bg-card p-5 text-ink shadow-lift; }
+  .btn { @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-line bg-card px-4 py-1.5 font-semibold text-ink transition hover:-translate-y-0.5 hover:border-rani active:translate-y-0 active:scale-95 disabled:pointer-events-none disabled:opacity-45; }
+  .btn-main { @apply border-rani bg-rani text-white hover:bg-rani-deep; }
+  .btn-go { @apply border-marigold bg-marigold text-ink-night hover:border-marigold hover:brightness-110; }
+  .btn-big { @apply min-h-14 px-7 text-xl font-bold; font-family: var(--font-display); }
+  .btn-icon { @apply size-11 px-0; }
+  .input { @apply min-h-11 w-full rounded-2xl border-2 border-line bg-card px-3 py-1.5 text-ink placeholder:text-muted; }
+  .chip { @apply inline-flex items-center gap-1 rounded-full border border-line px-3 py-0.5 text-sm font-semibold; }
+  .skeleton { @apply animate-pulse rounded-3xl bg-line; }
+  .pin { font-family: var(--font-display); @apply font-extrabold tracking-[0.12em] tabular-nums; }
+  .stage { background-image: radial-gradient(60rem 30rem at 50% -10rem, rgb(196 22 92 / .28), transparent); }
 }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+@keyframes drift { to { transform: translateY(-110vh) rotate(200deg); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }

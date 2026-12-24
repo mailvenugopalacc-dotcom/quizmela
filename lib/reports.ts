@@ -6,8 +6,8 @@ export async function buildReport(gameId: string, hostId: string) {
   const [game] = await q<{ pin: string; snapshot: Snapshot; phase: string; q_index: number; created_at: Date }>(
     `select pin,snapshot,phase,q_index,created_at from game_sessions where id=$1 and host_id=$2`, [gameId, hostId]);
   if (!game) return null;
-  const players = await q<{ id: string; nickname: string; score: number; best_streak: number; badges: string[] }>(
-    `select p.id,p.nickname,p.score,p.best_streak,
+  const players = await q<{ id: string; nickname: string; avatar: number; score: number; best_streak: number; badges: string[] }>(
+    `select p.avatar,p.id,p.nickname,p.score,p.best_streak,
        coalesce((select array_agg(code order by code) from achievements a where a.participant_id=p.id),'{}') badges
      from participants p where session_id=$1 and not kicked`, [gameId]);
   const answers = await q<{ participant_id: string; q_index: number; response_ms: number; is_correct: boolean | null; points: number }>(
@@ -44,6 +44,7 @@ export async function buildReport(gameId: string, hostId: string) {
     totalParticipants: players.length, averageScore: avg(players.map((p) => p.score)),
     highestScore: Math.max(0, ...players.map((p) => p.score)),
     avgResponseMs: avg(answers.map((a) => a.response_ms)),
+    averageAccuracy: graded.length ? avg(graded.map((x) => x.accuracy!)) : null,
     correct: answers.filter((a) => a.is_correct === true).length,
     incorrect: answers.filter((a) => a.is_correct === false).length,
     hardest: graded.length ? graded.reduce((a, b) => (b.accuracy! < a.accuracy! ? b : a)) : null,

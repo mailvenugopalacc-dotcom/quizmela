@@ -29,6 +29,8 @@ On the dashboard, add a quiz from the **Sample library** to try a game at once.
 | `COOKIE_SECURE` | `0` | `1` when served over HTTPS |
 | `UPLOAD_DIR` | `./uploads` | Where question images are stored |
 | `INTRO_MS` | `3000` | Countdown before each question |
+| `ANTHROPIC_API_KEY` | empty | Turns on the AI quiz generator (usage is billed to that key) |
+| `AI_MODEL` | `claude-sonnet-5-6` | Model used for AI drafts |
 
 ## Architecture
 
@@ -46,6 +48,8 @@ One Node process: Next.js (pages and REST API) plus Socket.IO (live play), with 
 - A live game uses a frozen copy of the quiz. State is in the database, so a restart resumes the game.
 - Named events (`PLAYER_JOINED`, `QUESTION_STARTED`, …) are broadcast and logged in `game_events`; screens render from a `state` snapshot.
 - Roles: signed-in hosts see only their own data; players hold a per-game token and need no account.
+
+Design tokens, components and the design review are in [DESIGN.md](DESIGN.md).
 
 ## Scoring
 
@@ -73,6 +77,8 @@ python tests/e2e.py http://localhost:3000   # browser flow; needs Playwright and
 
 ## Known limits
 
+- AI generation is tested against a stubbed reply, not the real API.
+- Landing-page testimonials and paid plans are labelled placeholders. There is no billing.
 - Single server. Scaling out needs the Socket.IO Redis adapter, one owner per game, and shared rate limits.
 - Image storage is local disk, not object storage.
 - No password reset or email verification.
