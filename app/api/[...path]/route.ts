@@ -1,8 +1,10 @@
 import { z } from "zod";
 import { AiError, aiEnabled, aiRequest, generateQuiz } from "../../../lib/ai";
+import { AVATARS } from "../../../lib/avatars";
 import { COOKIE, createSession, readCookie, sessionCookie, userFromCookie, type User } from "../../../lib/auth";
 import { q, tx } from "../../../lib/db";
 import { fromCsv, fromJson, toExport } from "../../../lib/importers";
+import { ensureProfile, profile } from "../../../lib/progress";
 import { openSession, presets } from "../../../lib/games";
 import { log, newId } from "../../../lib/log";
 import { addMedia, deleteMedia, listMedia, MediaError, missingMedia } from "../../../lib/media";
@@ -236,6 +238,16 @@ async function route(req: Request, p: string[]): Promise<Response> {
     }
     if (method === "DELETE" && uuid(id)) {
       await q(`delete from questions where id=$1 and owner_id=$2 and quiz_id is null`, [id, user.id]);
+      return json({ ok: true });
+    }
+  }
+
+  if (area === "profile") {
+    if (!id && method === "GET") return json(await profile(user.id));
+    if (!id && method === "PUT") {
+      const body = z.object({ nickname: z.string().trim().min(1, "Enter a nickname").max(20), public: z.boolean(), avatar: z.number().int().min(0).max(AVATARS.length - 1) }).parse(await req.json());
+      await ensureProfile(user.id);
+      await q(`update player_profiles set nickname=$2, public=$3, avatar=$4 where user_id=$1`, [user.id, body.nickname, body.public, body.avatar]);
       return json({ ok: true });
     }
   }
