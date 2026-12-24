@@ -42,7 +42,7 @@ export default function HostView({ s, t, left, origin, onKick, onAccept, onComma
             {s.teamSetup ? <TeamLobby s={s} t={t} onCommand={onCommand} /> : <ul className="flex max-h-[34vh] flex-wrap justify-center gap-3 overflow-y-auto p-1">
               {s.players.map((p) => (
                 <motion.li key={p.id} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring" }} className={`card flex items-center gap-2 px-3 py-1.5 text-xl font-bold ${p.connected ? "" : "opacity-50"}`}>
-                  <Avatar id={p.avatar} size={36} />{p.nickname}{!p.connected && <span className="sr-only">(disconnected)</span>}
+                  <Avatar id={p.avatar} size={36} frame={p.frame} />{p.nickname}{!p.connected && <span className="sr-only">(disconnected)</span>}
                   <button className="cursor-pointer p-1 text-muted hover:text-link" onClick={() => onKick?.(p.id)} aria-label={`Remove ${p.nickname}`}><UserX size={18} /></button>
                 </motion.li>
               ))}

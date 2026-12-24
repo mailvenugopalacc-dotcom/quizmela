@@ -21,7 +21,7 @@ const en = {
   special_mystery: "Mystery multiplier", special_bonus: "Bonus challenge: +500", special_comeback: "Comeback round", special_standing: "Last player standing",
   team: "Team", teams: "Teams", captain: "Captain", teamScore: "Team scores", pickTeam: "Pick your team", noTeam: "Waiting for a team",
   xp: "XP", level: "Level", levelUp: "Level up!", unlocked: "Achievement unlocked", signedIn: "Signed in: you'll earn XP",
-  guest: "Playing as a guest. Sign in to earn XP and badges.", signIn: "Sign in", profile: "My profile",
+  guest: "Playing as a guest. Sign in to earn XP and badges.", signIn: "Sign in", profile: "My profile", bracket: "See the bracket",
 };
 const hi: typeof en = {
   pin: "गेम पिन", enter: "शामिल हों", nickname: "उपनाम", ready: "आप शामिल हो गए!", wait: "होस्ट के शुरू करने का इंतज़ार है",
@@ -43,7 +43,7 @@ const hi: typeof en = {
   special_mystery: "रहस्य गुणक", special_bonus: "बोनस चुनौती: +500", special_comeback: "वापसी राउंड", special_standing: "आखिरी खिलाड़ी",
   team: "टीम", teams: "टीमें", captain: "कप्तान", teamScore: "टीम के अंक", pickTeam: "अपनी टीम चुनें", noTeam: "टीम का इंतज़ार",
   xp: "XP", level: "स्तर", levelUp: "नया स्तर!", unlocked: "नई उपलब्धि", signedIn: "साइन इन: आपको XP मिलेगा",
-  guest: "आप मेहमान के रूप में खेल रहे हैं। XP और बैज के लिए साइन इन करें।", signIn: "साइन इन", profile: "मेरी प्रोफ़ाइल",
+  guest: "आप मेहमान के रूप में खेल रहे हैं। XP और बैज के लिए साइन इन करें।", signIn: "साइन इन", profile: "मेरी प्रोफ़ाइल", bracket: "ब्रैकेट देखें",
 };
 export type Words = typeof en;
 

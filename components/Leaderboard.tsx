@@ -18,7 +18,7 @@ export default function Leaderboard({ rows, me, big }: { rows: Rank[]; me?: stri
           <motion.li layout key={p.id} transition={{ type: "spring", stiffness: 260, damping: 26 }}
             className={`flex items-center gap-3 rounded-2xl border-2 px-3 ${big ? "py-[1.1vh] text-[clamp(1.25rem,2.2vw,2.5rem)]" : "py-2"} ${mine ? "border-rani bg-rani text-white" : p.rank === 1 ? "border-marigold bg-card" : "border-line bg-card"}`}>
             <span className={`grid size-[1.7em] shrink-0 place-content-center rounded-full font-display font-extrabold ${p.rank <= 3 ? ["bg-marigold text-ink-night", "bg-slate-300 text-ink-night", "bg-orange-300 text-ink-night"][p.rank - 1] : "bg-line"}`}>{p.rank}</span>
-            <Avatar id={p.avatar} size={big ? 48 : 32} />
+            <Avatar id={p.avatar} size={big ? 48 : 32} frame={p.frame} />
             <span className="min-w-0 grow truncate font-bold">{p.nickname}</span>
             <span className="flex items-center text-[0.7em] font-bold"><span className="sr-only">{p.move > 0 ? "up" : p.move < 0 ? "down" : "same place"}</span>
               {p.move > 0 ? <><ArrowUp size="1.1em" />{p.move}</> : p.move < 0 ? <><ArrowDown size="1.1em" />{-p.move}</> : <Minus size="1.1em" />}

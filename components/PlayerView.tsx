@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Flame, Heart, Trophy, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Flame, Heart, Trophy, X } from "lucide-react";
 import { useState } from "react";
 import type { Words } from "../lib/i18n";
 import type { Answer, PlayerState } from "../lib/types";
@@ -8,6 +8,7 @@ import Confetti from "./Confetti";
 import Leaderboard from "./Leaderboard";
 import { AnswerPad, Media, questionVideo, Video } from "./Question";
 import Rich from "./Rich";
+import RewardCard from "./Reward";
 import { TeamScores } from "./Teams";
 import { Avatar, CountUp, Timer } from "./ui";
 
@@ -43,8 +44,11 @@ export default function PlayerView({ s, t, left, tip = 0, busy = false, online =
     <>
             <div className="flex items-center justify-between gap-2 font-semibold">
               <span className="flex min-w-0 items-center gap-2"><Avatar id={s.avatar} size={32} /><span className="truncate">{s.nickname}</span></span>
+              {s.streak > 1 && s.phase !== "finished" && <motion.span key={s.streak} initial={{ scale: 1.6 }} animate={{ scale: 1 }} className="chip ml-auto shrink-0 border-marigold text-accent"><Flame size={16} aria-hidden /> <span className="sr-only">{t.streak}: </span>{s.streak}</motion.span>}
               <span className="chip shrink-0">{t.score}: <CountUp value={s.score} /></span>
             </div>
+            {s.match && <p className="chip mx-auto">🏆 {s.match.label}</p>}
+            {s.phase === "lobby" && <p className="text-center text-sm text-muted">{s.account ? t.signedIn : <>{t.guest} <a className="underline" href="/profile" target="_blank">{t.signIn}</a></>}</p>}
             {s.teams.length > 0 && s.phase !== "finished" && (
               <div className="flex flex-wrap items-center justify-center gap-2 font-bold">
                 <span className="chip text-base" style={{ borderColor: team?.color, borderWidth: 3 }}>{team ? <><Avatar id={team.avatar} size={22} /> {team.name}{s.captain && <> · 👑 {t.captain}</>}</> : t.noTeam}</span>
@@ -115,7 +119,11 @@ export default function PlayerView({ s, t, left, tip = 0, busy = false, online =
                       {s.question.type !== "type" && s.reveal.correct.map((id) => s.question!.options.find((o) => o.id === id)).filter((o) => o?.imageUrl).map((o) => <Media key={o!.id} image={o!.imageUrl!} video="" className="mt-2 max-h-24" />)}
                       {s.reveal.explanation && <p className="mt-2 text-muted"><Rich text={s.reveal.explanation} /></p>}
                     </div>
-                    {s.showRanks && <p className="text-center text-lg font-bold">{t.rank}: {s.rank} / {s.players}</p>}
+                    {s.showRanks && (
+                      <p className="flex items-center justify-center gap-2 text-lg font-bold">{t.rank}: {s.rank} / {s.players}
+                        {s.move !== 0 && <motion.span initial={{ y: s.move > 0 ? 14 : -14, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.4 }} className={`chip ${s.move > 0 ? "border-good" : "border-bad"}`}>{s.move > 0 ? <ArrowUp size={16} aria-label="up" /> : <ArrowDown size={16} aria-label="down" />}{Math.abs(s.move)}</motion.span>}
+                      </p>
+                    )}
                   </>
                 )}
                 {(s.phase === "leaderboard" || s.phase === "finished") && (
@@ -128,6 +136,8 @@ export default function PlayerView({ s, t, left, tip = 0, busy = false, online =
                     {s.phase === "finished" && (
                       <>
                         <ul className="flex flex-wrap justify-center gap-2" aria-label="Badges">{s.badges.map((b, i) => <motion.li key={b} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.3 + i * 0.12 }} className="rounded-full bg-marigold px-3 py-1 text-sm font-bold text-ink-night">🏅 {t[`badge_${b}` as keyof typeof t] ?? b}</motion.li>)}</ul>
+                        {s.reward && <RewardCard reward={s.reward} t={t} />}
+                        {s.match && <a className="btn" href={`/t/${s.match.code}`}>{t.bracket}</a>}
                         <button className="btn btn-go btn-big" onClick={onLeave}>{t.playAgain}</button>
                       </>
                     )}

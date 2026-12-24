@@ -1,5 +1,5 @@
 "use client";
-import { animate } from "framer-motion";
+import { animate, useReducedMotion } from "framer-motion";
 import { X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -66,8 +66,12 @@ export function Skeletons({ count = 3, className = "h-40" }: { count?: number; c
 }
 
 export function CountUp({ value, from = 0 }: { value: number; from?: number }) {
+  const still = useReducedMotion();
   const [shown, setShown] = useState(from);
-  useEffect(() => animate(from, value, { duration: 1.1, onUpdate: (v) => setShown(Math.round(v)) }).stop, [value, from]);
+  useEffect(() => {
+    if (still) return setShown(value);
+    return animate(from, value, { duration: 1.1, onUpdate: (v) => setShown(Math.round(v)) }).stop;
+  }, [value, from, still]);
   return <span className="tabular-nums">{shown}</span>;
 }
 
