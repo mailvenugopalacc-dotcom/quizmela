@@ -118,6 +118,7 @@ try:
 
         host.get_by_role("button", name="Next").click()
         expect(players[0].get_by_text("Question 2 of 6")).to_be_visible(timeout=15000)
+        expect(host.get_by_role("button", name="End question")).to_be_visible(timeout=15000)  # a click on the get-ready screen is ignored if the question opens under it
         host.get_by_role("button", name="Skip question").click()
         expect(players[0].get_by_text("Question 3 of 6")).to_be_visible(timeout=15000)
         expect(host.get_by_role("button", name="End question")).to_be_visible(timeout=15000)

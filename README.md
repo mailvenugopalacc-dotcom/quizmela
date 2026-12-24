@@ -18,7 +18,7 @@ npm start                       # http://localhost:3000
 
 For development use `npm run dev`. Host at `/host`, players at `/join`. On the same Wi-Fi, phones can use `http://<your computer's IP>:3000/join`.
 The QR code on the lobby screen points at whatever address the host page was opened with, so open it by that IP or your domain, not `localhost`.
-If you are upgrading an existing copy, run `npm run db:push` again.
+If you are upgrading an existing copy, back up the database, then run `npm run db:push` again. It only adds tables and columns.
 On the dashboard, add a quiz from the **Sample library** to try a game at once.
 
 ## Environment variables
@@ -47,14 +47,17 @@ One Node process: Next.js (pages and REST API) plus Socket.IO (live play), with 
 |---|---|
 | `app/` | Pages and the API (`app/api/[...path]`) |
 | `server/engine.ts` | Live game: phases, timers, answers, scoring, reconnects |
-| `lib/scoring.ts` | Scoring rules (change them here) |
+| `lib/scoring.ts`, `lib/rules.ts` | Scoring, game modes, special rounds |
+| `lib/progress.ts`, `lib/achievements.ts`, `lib/cosmetics.ts` | XP, levels, achievements, unlocks |
+| `lib/tournaments.ts`, `lib/brackets.ts` | Tournaments and brackets |
+| `lib/leaderboards.ts` | Leaderboards |
 | `db/schema.sql` | Tables, indexes, constraints |
 
 - The server owns the clock, the answer key and all scores. Correct answers are sent only at reveal.
 - Commands and answers for one game run one at a time, which prevents simultaneous-answer races.
 - A live game uses a frozen copy of the quiz. State is in the database, so a restart resumes the game.
 - Screens render from a `state` snapshot sent per role; named events are sent alongside it and logged in `game_events`.
-- Roles: signed-in hosts see only their own data; players hold a per-game token and need no account.
+- Roles: signed-in hosts see only their own data; players hold a per-game token and need no account (one is optional, for XP and history).
 
 Design tokens, components and the design review are in [DESIGN.md](DESIGN.md).
 
@@ -109,7 +112,29 @@ Streak bonus (optional): +100 per consecutive correct answer after the first, up
 Multiple-select can give partial credit (per question: none, share of correct picks, or minus wrong picks); partial answers get no streak bonus. Ordering is all-or-nothing. Polls score nothing.
 For typed answers with manual review on, the host can accept an answer during the reveal and the points are added then.
 
+**Modes** (chosen under *Game options*, saveable as presets): *Classic*, *Accuracy* (no speed bonus), *Streak*, *Survival* (a wrong or missing answer costs a life) and *High stakes* (bet points before answering). Optional difficulty multipliers, round bonuses and special rounds: double points, lightning, sudden death, mystery multiplier, bonus challenge, comeback and last player standing. The rules are copied into the game when it is created.
+
 Ties on score go to whoever has more correct answers, then less total time on them; if still level, they share the rank.
+
+## Teams
+
+Turn teams on in *Game options*: 2 to 8 teams, assigned automatically or by choice, with captains. The team score is the average of its members (default, fair for uneven teams) or the sum, plus an optional bonus when every member is right. Team leaderboards are visible only for games you hosted or played in.
+
+## Player accounts, XP and rewards
+
+Sign in at `/profile`. Guests can still play; only signed-in players keep history. One account has one seat per game, and hosts earn nothing from their own games. XP (answer at least one question): 50 per game, 10 per right answer, 100 for a win or 50 for a top-three finish (needs 2 or more players), up to 5,000 a day from ordinary games. Tournament match wins give 75 and the title 500, when results are published. Achievements pay their own XP. Level *n* starts at 125·n·(n−1) XP. Avatars, frames and themes unlock by level or achievement and never affect scores.
+
+## Tournaments
+
+Create one at `/host/tournaments` and share its `/t/<code>` link. Formats: single elimination, double elimination, round robin and league; individuals or teams. Each match is one live game, and only its competitors can join it, from the device they registered on or their account. The organizer cannot compete.
+
+- Knockout ties go to score, then correct answers, then time, then the higher seed (survival: whoever lasted longest first).
+- A result can be corrected with a written reason, unless a later match that depends on it has been played.
+- *Publish* makes results final and awards tournament XP. Every organizer action is in an audit log that the database will not let anyone edit.
+
+## Leaderboards and privacy
+
+`/leaderboards` shows global, friends (by friend code, both sides), organisation (by join code) and team rankings, by period (server time, UTC) and category. Players appear on the global board only if they opt in on their profile.
 
 ## Load test
 
@@ -123,12 +148,12 @@ Measured with server, database and simulated players all on one 2-core machine, 
 
 | Players | Join | Answer acknowledged | Question delivered | Leaderboard | Failed |
 |---|---|---|---|---|---|
-| 100 | 269 | 100 | 8 | 13 | 0 |
-| 500 | 1143 | 351 | 18 | 29 | 0 |
-| 1000 | 3008 | 570 | 58 | 67 | 0 |
-| 3 games × 100 | 321 | 82 | 5 | 14 | 0 |
+| 100 | 283 | 109 | 12 | 16 | 0 |
+| 500 | 1037 | 301 | 20 | 47 | 0 |
+| 1000 | 2321 | 575 | 36 | 65 | 0 |
+| 3 games × 100 | 671 | 144 | 18 | 24 | 0 |
 
-Scoring one question in the database took 8–17 ms for 100 players and 53–96 ms for 1,000. The join figure is for everyone joining in the same instant.
+The 500 and 1,000 rows are the middle of three runs; runs differed by up to 1.5×. The join figure is for everyone joining in the same instant.
 
 ## Scaling beyond one server
 
@@ -152,12 +177,16 @@ npm test                  # rules, API, studio features, lifecycle and full game
                           # the S3 test needs: pip install 'moto[server]' boto3
 python tests/e2e.py http://localhost:3000   # browser flow; needs Playwright and a running server
 npm run build && python tests/multiplayer_e2e.py   # one host, five browsers, server restart; also needs opencv-python
+npm run db:push && npm run build && python tests/phase5_e2e.py   # accounts, teams and a whole tournament
 ```
 
 ## Known limits
 
 - AI generation is tested against a stubbed reply, not the real API.
 - Landing-page testimonials and paid plans are labelled placeholders. There is no billing.
+- Teams, tournaments and XP are tested with scripted players and a few browsers, not a real class.
+- Guest names and avatars are not tied to a person, so anyone can play twice from two devices unless the game is a tournament match.
+- Rankings reward playing often; a host and friends can still arrange easy games, limited by the daily XP cap.
 - Single server (see above). A game in progress survives a restart, but players are cut off until the server is back.
 - Media goes to local disk unless a bucket is configured. The S3 path is tested against a local stand-in (moto), not a real cloud account.
 - No password reset or email verification.

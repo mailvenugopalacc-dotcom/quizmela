@@ -149,7 +149,7 @@ function Dashboard() {
                 <span className={`chip h-fit border-0 text-white ${x.status === "published" ? "bg-good" : "bg-[#8a4b00]"}`}>{x.status}</span></div>
               <p className="text-sm text-muted">{x.questions} questions · {x.category || "No category"} · edited {ago(x.updated_at)}</p>
               <p className="flex flex-wrap gap-1">{x.tags.map((tag) => <span key={tag} className="chip">{tag}</span>)}</p>
-              <div className="mt-auto flex gap-2">
+              <div className="mt-auto flex flex-wrap gap-2">
                 <button className="btn btn-go grow" onClick={() => hostGame(x.id)}><Play size={16} aria-hidden /> Host</button>
                 <button className="btn btn-icon" aria-label={`Game options for ${x.title}`} onClick={() => setSetup(x)}><SlidersHorizontal size={16} /></button>
                 <Link className="btn btn-icon" href={`/host/quiz/${x.id}`} aria-label={`Edit ${x.title}`}><Pencil size={16} /></Link>
