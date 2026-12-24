@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { api } from "../lib/client";
 import { DEFAULT_RULES, MODES, rulesSchema, SPECIALS, TEAM_COLORS, TEAM_NAMES, type Mode, type Rules, type Special } from "../lib/rules";
 import { AVATARS } from "../lib/avatars";
+import { BASE_AVATARS } from "../lib/cosmetics";
 import { useToast } from "./Providers";
 import { Avatar, Modal } from "./ui";
 
@@ -96,7 +97,7 @@ export function TeamsForm({ teams, onChange }: { teams: Rules["teams"]; onChange
               <Avatar id={x.avatar} size={32} />
               <input className="input" aria-label={`Name of team ${i + 1}`} value={x.name} maxLength={30} onChange={(e) => team(i, { name: e.target.value })} />
               <input type="color" className="size-11 shrink-0 cursor-pointer rounded-xl" aria-label={`Colour of team ${i + 1}`} value={x.color} onChange={(e) => team(i, { color: e.target.value })} />
-              <select className="input w-28!" aria-label={`Avatar of team ${i + 1}`} value={x.avatar} onChange={(e) => team(i, { avatar: Number(e.target.value) })}>{AVATARS.slice(0, 12).map((a, k) => <option key={a.name} value={k}>{a.name}</option>)}</select>
+              <select className="input w-28!" aria-label={`Avatar of team ${i + 1}`} value={x.avatar} onChange={(e) => team(i, { avatar: Number(e.target.value) })}>{AVATARS.slice(0, BASE_AVATARS).map((a, k) => <option key={a.name} value={k}>{a.name}</option>)}</select>
             </div>
           ))}
           <div className="grid grid-cols-2 gap-2">

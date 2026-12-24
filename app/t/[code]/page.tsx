@@ -6,6 +6,7 @@ import Bracket, { Table } from "../../../components/Bracket";
 import { Avatar, Logo, Skeletons } from "../../../components/ui";
 import { FORMATS } from "../../../lib/brackets";
 import { AVATARS } from "../../../lib/avatars";
+import { BASE_AVATARS } from "../../../lib/cosmetics";
 import { entryKey, keepEntry } from "../../../lib/entry";
 import type { TournamentView } from "../../../lib/tournaments";
 
@@ -80,7 +81,7 @@ export default function Page() {
               {!team && <label className="font-semibold">Team name<input className="input" name="teamName" required maxLength={30} /></label>}
             </>}
             <div role="group" aria-label="Avatar" className="grid grid-cols-6 justify-items-center gap-2">
-              {AVATARS.slice(0, 12).map((a, i) => <button key={a.name} type="button" aria-pressed={i === avatar} aria-label={a.name} onClick={() => setAvatar(i)} className={`grid size-11 cursor-pointer place-content-center rounded-full ${i === avatar ? "ring-4 ring-marigold" : ""}`}><Avatar id={i} size={36} /></button>)}
+              {AVATARS.slice(0, BASE_AVATARS).map((a, i) => <button key={a.name} type="button" aria-pressed={i === avatar} aria-label={a.name} onClick={() => setAvatar(i)} className={`grid size-11 cursor-pointer place-content-center rounded-full ${i === avatar ? "ring-4 ring-marigold" : ""}`}><Avatar id={i} size={36} /></button>)}
             </div>
             <button className="btn btn-go btn-big" disabled={busy}>Register</button>
             <p className="text-sm text-muted">Sign in on <Link className="underline" href="/profile">your profile</Link> first if you want this to count towards your XP. This browser remembers your place.</p>

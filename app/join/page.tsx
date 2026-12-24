@@ -6,6 +6,7 @@ import PlayerView from "../../components/PlayerView";
 import { Avatar, FloatingShapes, Logo } from "../../components/ui";
 import { AVATARS, randomNickname } from "../../lib/avatars";
 import { api } from "../../lib/client";
+import { BASE_AVATARS } from "../../lib/cosmetics";
 import { entryKey } from "../../lib/entry";
 import { useWords } from "../../lib/i18n";
 import { play } from "../../lib/sound";
@@ -50,7 +51,7 @@ export default function Join() {
     // coming from a tournament page: the name is the registered one
     setCup(query.get("t") ?? "");
     setName((query.get("name") ?? "").slice(0, 20));
-    setAvatar(Math.floor(Math.random() * AVATARS.length));
+    setAvatar(Math.floor(Math.random() * BASE_AVATARS));
     if (!saved()) setSeat(lastSeat());
     const id = setInterval(() => setTip((n) => n + 1), 3500);
     return () => clearInterval(id);
@@ -143,7 +144,7 @@ export default function Join() {
             <fieldset>
               <legend className="mb-2 w-full text-center font-semibold text-muted">{t.pickAvatar}</legend>
               <div className="grid grid-cols-6 justify-items-center gap-2">
-                {AVATARS.map((a, i) => (
+                {AVATARS.slice(0, BASE_AVATARS).map((a, i) => (
                   <button key={a.name} type="button" aria-pressed={i === avatar} aria-label={a.name} onClick={() => setAvatar(i)} className={`grid size-11 cursor-pointer place-content-center rounded-full ${i === avatar ? "ring-4 ring-marigold" : ""}`}><Avatar id={i} size={40} /></button>
                 ))}
               </div>

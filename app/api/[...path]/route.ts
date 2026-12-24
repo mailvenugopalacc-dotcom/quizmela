@@ -4,7 +4,8 @@ import { AVATARS } from "../../../lib/avatars";
 import { COOKIE, createSession, readCookie, sessionCookie, userFromCookie, type User } from "../../../lib/auth";
 import { q, tx } from "../../../lib/db";
 import { fromCsv, fromJson, toExport } from "../../../lib/importers";
-import { ensureProfile, profile } from "../../../lib/progress";
+import { friends, organizations, profile, updateProfile } from "../../../lib/progress";
+import { filters, leaderboard } from "../../../lib/leaderboards";
 import { openSession, presets } from "../../../lib/games";
 import { log, newId } from "../../../lib/log";
 import { addMedia, deleteMedia, listMedia, MediaError, missingMedia } from "../../../lib/media";
@@ -302,11 +303,42 @@ async function route(req: Request, p: string[]): Promise<Response> {
   }
 
   if (area === "profile") {
-    if (!id && method === "GET") return json(await profile(user.id));
-    if (!id && method === "PUT") {
-      const body = z.object({ nickname: z.string().trim().min(1, "Enter a nickname").max(20), public: z.boolean(), avatar: z.number().int().min(0).max(AVATARS.length - 1) }).parse(await req.json());
-      await ensureProfile(user.id);
-      await q(`update player_profiles set nickname=$2, public=$3, avatar=$4 where user_id=$1`, [user.id, body.nickname, body.public, body.avatar]);
+    if (method === "GET") return json(await profile(user.id));
+    if (method === "PUT") {
+      const body = z.object({ nickname: z.string().trim().min(1).max(20).optional(), public: z.boolean().optional(), avatar: z.number().int().min(0).max(AVATARS.length - 1).optional(), frame: z.string().max(20).optional(), theme: z.string().max(20).optional() }).parse(await req.json());
+      const refused = await updateProfile(user.id, body);
+      return refused ? fail(403, refused) : json(await profile(user.id));
+    }
+  }
+
+  if (area === "leaderboard" && method === "GET") return json(await leaderboard(user.id, Object.fromEntries(new URL(req.url).searchParams)));
+  if (area === "leaderboard-filters" && method === "GET") return json(await filters(user.id));
+
+  if (area === "friends" && (method === "POST" || method === "DELETE")) {
+    if (limited(`friends:${user.id}`, 20)) return fail(429, "Too many attempts. Wait a minute.");
+    const { code } = z.object({ code: z.string().trim().max(12) }).parse(await req.json());
+    if (method === "DELETE") await friends.remove(user.id, code);
+    else {
+      const refused = await friends.add(user.id, code);
+      if (refused) return fail(404, refused);
+    }
+    return json({ ok: true });
+  }
+
+  if (area === "organization") {
+    if (method === "DELETE") {
+      await organizations.leave(user.id);
+      return json({ ok: true });
+    }
+    if (method === "POST") {
+      if (limited(`org:${user.id}`, 10)) return fail(429, "Too many attempts. Wait a minute.");
+      const body = z.object({ name: z.string().trim().min(2).max(80).optional(), code: z.string().trim().max(12).optional() }).parse(await req.json());
+      if (body.code) {
+        const refused = await organizations.join(user.id, body.code);
+        return refused ? fail(404, refused) : json({ ok: true });
+      }
+      if (!body.name) return fail(400, "Give a name or a code");
+      await organizations.create(user.id, body.name);
       return json({ ok: true });
     }
   }

@@ -1,6 +1,7 @@
 import type { Server, Socket } from "socket.io";
 import { userFromCookie } from "../lib/auth";
 import { AVATARS } from "../lib/avatars";
+import { BASE_AVATARS } from "../lib/cosmetics";
 import { q, tx } from "../lib/db";
 import { ALLOWED, statusOf, TERMINAL } from "../lib/lifecycle";
 import { correlationId, log, newId, traced } from "../lib/log";
@@ -704,7 +705,7 @@ export function attachEngine(io: Server) {
           if (g.phase !== "lobby" && !g.allowLate) throw new UserError("That game has already started");
           if (g.players.size >= Math.min(MAX_PLAYERS, g.snap.settings.maxPlayers ?? MAX_PLAYERS)) throw new UserError("This game is full");
           const token = newToken();
-          let face = Number.isInteger(avatar) && avatar >= 0 && avatar < AVATARS.length ? (avatar as number) : 0;
+          let face = Number.isInteger(avatar) && avatar >= 0 && avatar < BASE_AVATARS ? (avatar as number) : 0;
           let frame = "none";
           if (userId) {
             await ensureProfile(userId);

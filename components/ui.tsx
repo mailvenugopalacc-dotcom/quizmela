@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AVATARS } from "../lib/avatars";
+import { FRAMES } from "../lib/cosmetics";
 
 /** Original mark: a marigold pennant over a pink tent. */
 export function Logo({ size = "text-2xl", href = "/" }: { size?: string; href?: string }) {
@@ -19,11 +20,12 @@ export function Logo({ size = "text-2xl", href = "/" }: { size?: string; href?: 
 }
 
 /** Twelve faces drawn in code: a colour, an ear shape and an expression each. */
-export function Avatar({ id, size = 40 }: { id: number; size?: number }) {
+export function Avatar({ id, size = 40, frame }: { id: number; size?: number; frame?: string }) {
+  const ring = frame && frame !== "none" ? FRAMES.find((f) => f.id === frame)?.ring : undefined;
   const n = ((id % AVATARS.length) + AVATARS.length) % AVATARS.length;
   const { name, color } = AVATARS[n];
   return (
-    <svg viewBox="0 0 40 40" width={size} height={size} role="img" aria-label={`${name} avatar`} className="shrink-0">
+    <svg viewBox="0 0 40 40" width={size} height={size} role="img" aria-label={`${name} avatar`} className="shrink-0 rounded-full" style={ring ? { boxShadow: `0 0 0 ${Math.max(2, size / 14)}px ${ring}` } : undefined}>
       <circle cx="20" cy="20" r="20" fill={color} />
       {n % 3 === 0 && <><circle cx="9" cy="10" r="5" fill="#fff" opacity=".5" /><circle cx="31" cy="10" r="5" fill="#fff" opacity=".5" /></>}
       {n % 3 === 1 && <><path d="M7 16 9 5l9 6Z" fill="#fff" opacity=".5" /><path d="M33 16 31 5l-9 6Z" fill="#fff" opacity=".5" /></>}

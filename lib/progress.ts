@@ -1,6 +1,7 @@
 /** Turns finished games into history, XP and achievements. Only the server calls this, and calling it twice pays once. */
 import type pg from "pg";
 import { achievement, ACHIEVEMENTS, DAILY_XP_CAP, FAST_MS, levelOf, XP, type Facts } from "./achievements";
+import { AVATAR_NEEDS, BASE_AVATARS, FRAMES, owns, THEMES } from "./cosmetics";
 import { q, tx } from "./db";
 import { newToken } from "./security";
 import { rank } from "./scoring";
@@ -98,6 +99,52 @@ export async function settleGame(sessionId: string): Promise<Map<string, Reward>
   });
 }
 
+/** Changes how a player appears. Only looks they have unlocked can be put on. */
+export async function updateProfile(userId: string, v: { nickname?: string; public?: boolean; avatar?: number; frame?: string; theme?: string }) {
+  await ensureProfile(userId);
+  const [me] = await q(`select xp from player_profiles where user_id=$1`, [userId]);
+  const earned = (await q<{ code: string }>(`select code from user_achievements where user_id=$1`, [userId])).map((r) => r.code);
+  const level = levelOf(me.xp);
+  const ok = (need: Parameters<typeof owns>[0]) => owns(need, level, earned);
+  if (v.avatar !== undefined && !(v.avatar < BASE_AVATARS || ok(AVATAR_NEEDS[v.avatar] ?? { level: Infinity }))) return "That avatar is still locked";
+  for (const [value, set, what] of [[v.frame, FRAMES, "frame"], [v.theme, THEMES, "theme"]] as const) {
+    const look = value === undefined ? undefined : set.find((x) => x.id === value);
+    if (value !== undefined && (!look || !ok(look.need))) return `That ${what} is still locked`;
+  }
+  await q(`update player_profiles set nickname=coalesce($2,nickname), public=coalesce($3,public), avatar=coalesce($4,avatar), frame=coalesce($5,frame), theme=coalesce($6,theme) where user_id=$1`,
+    [userId, v.nickname ?? null, v.public ?? null, v.avatar ?? null, v.frame ?? null, v.theme ?? null]);
+  return null;
+}
+
+export const friends = {
+  async add(userId: string, code: string) {
+    await ensureProfile(userId);
+    const [other] = await q(`select user_id from player_profiles where friend_code=$1`, [code.toUpperCase()]);
+    if (!other || other.user_id === userId) return "No player has that code";
+    await q(`insert into friends(user_id,friend_id) values($1,$2),($2,$1) on conflict do nothing`, [userId, other.user_id]);
+    return null;
+  },
+  async remove(userId: string, code: string) {
+    await q(`delete from friends f using player_profiles p where p.friend_code=$2 and ((f.user_id=$1 and f.friend_id=p.user_id) or (f.friend_id=$1 and f.user_id=p.user_id))`, [userId, code.toUpperCase()]);
+  },
+};
+
+export const organizations = {
+  async create(userId: string, name: string) {
+    await ensureProfile(userId);
+    const [o] = await q(`insert into organizations(name,code,created_by) values($1,$2,$3) returning id`, [name, shareCode(), userId]);
+    await q(`update player_profiles set org_id=$2 where user_id=$1`, [userId, o.id]);
+  },
+  async join(userId: string, code: string) {
+    await ensureProfile(userId);
+    const [o] = await q(`select id from organizations where code=$1`, [code.toUpperCase()]);
+    if (!o) return "No school or organisation has that code";
+    await q(`update player_profiles set org_id=$2 where user_id=$1`, [userId, o.id]);
+    return null;
+  },
+  leave: (userId: string) => q(`update player_profiles set org_id=null where user_id=$1`, [userId]),
+};
+
 /** Everything on a player's own profile page. */
 export async function profile(userId: string) {
   await ensureProfile(userId);
@@ -112,7 +159,7 @@ export async function profile(userId: string) {
     from tournament_members m join tournament_participants e on e.id=m.participant_id join tournaments t on t.id=m.tournament_id where m.user_id=$1 order by t.created_at desc limit 20`, [userId]);
   const friends = await q(`select p.nickname,p.avatar,p.xp,p.friend_code code from friends f join player_profiles p on p.user_id=f.friend_id where f.user_id=$1 order by p.nickname`, [userId]);
   return {
-    ...me, level: levelOf(me.xp), stats: { ...stats, winRate: stats.games ? Math.round((100 * stats.wins) / stats.games) : null, accuracy: stats.graded ? Math.round((100 * stats.correct) / stats.graded) : null },
+    ...me, level: levelOf(me.xp), earned: earned.map((e) => e.code), stats: { ...stats, winRate: stats.games ? Math.round((100 * stats.wins) / stats.games) : null, accuracy: stats.graded ? Math.round((100 * stats.correct) / stats.graded) : null },
     achievements: ACHIEVEMENTS.map(({ unlocked: _u, ...a }) => ({ ...a, at: earned.find((e) => e.code === a.code)?.at ?? null })).filter((a) => achievement(a.code)),
     recent, tournaments, friends,
   };

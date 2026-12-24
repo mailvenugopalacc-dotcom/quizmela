@@ -32,7 +32,7 @@ export default function HostShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-function SignIn({ onDone }: { onDone: () => void }) {
+export function SignIn({ onDone, title = "Host sign in", newTitle = "Create a host account" }: { onDone: () => void; title?: string; newTitle?: string }) {
   const [isNew, setNew] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -49,7 +49,7 @@ function SignIn({ onDone }: { onDone: () => void }) {
     <main data-theme="light" className="screen grid place-content-center justify-items-center gap-4 p-6">
       <Logo />
       <form onSubmit={submit} className="card grid w-80 gap-3">
-        <h1 className="text-2xl font-black">{isNew ? "Create a host account" : "Host sign in"}</h1>
+        <h1 className="text-2xl font-black">{isNew ? newTitle : title}</h1>
         {isNew && <input className="input" name="name" aria-label="Your name" placeholder="Your name" required />}
         <input className="input" name="email" type="email" aria-label="Email" placeholder="Email" required autoComplete="email" />
         <input className="input" name="password" type="password" aria-label="Password" placeholder="Password (8+ characters)" required minLength={8} autoComplete={isNew ? "new-password" : "current-password"} />
