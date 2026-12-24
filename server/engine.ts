@@ -2,7 +2,7 @@ import type { Server, Socket } from "socket.io";
 import { userFromCookie } from "../lib/auth";
 import { AVATARS } from "../lib/avatars";
 import { q, tx } from "../lib/db";
-import { cleanAnswer, isCorrect, rank, score } from "../lib/scoring";
+import { cleanAnswer, credit, isCorrect, normalize, rank, score } from "../lib/scoring";
 import { limited, newToken, sha } from "../lib/security";
 import type { Answer, HostState, Phase, PlayerState, PublicQuestion, Snapshot } from "../lib/types";
 
@@ -18,7 +18,7 @@ type Game = {
   id: string; pin: string; hostId: string; quizId: string | null; snap: Snapshot; phase: Phase; index: number;
   endsAt: number | null; pausedMs: number | null; allowLate: boolean;
   players: Map<string, Player>;
-  answers: Map<string, { answer: Answer; ms: number; correct?: boolean | null; points?: number }>;
+  answers: Map<string, { answer: Answer; ms: number; correct?: boolean | null; points?: number; streakBefore?: number }>;
   timer?: NodeJS.Timeout; hostPush?: NodeJS.Timeout; lobbyPush?: NodeJS.Timeout;
   queue: Promise<unknown>;
 };
@@ -76,14 +76,16 @@ export function attachEngine(io: Server) {
     const x = g.index >= 0 ? g.snap.questions[g.index] : null;
     const shown = g.phase === "reveal";
     let question: PublicQuestion | null = null;
-    if (x && (g.phase === "question" || g.phase === "reveal")) {
+    // "answer after the video": the clip plays during the countdown, before answering opens
+    if (x && (g.phase === "question" || g.phase === "reveal" || (g.phase === "intro" && x.answerAfterVideo && x.videoUrl))) {
       const { correct: _c, explanation: _e, ...pub } = x;
       question = pub;
     }
     return {
       phase: g.phase, title: g.snap.title, theme: g.snap.theme, index: g.index, total: g.snap.questions.length,
       endsAt: g.endsAt, pausedMs: g.pausedMs, serverNow: Date.now(), question,
-      reveal: shown && x ? { correct: x.correct, explanation: x.explanation } : null,
+      reveal: shown && x ? { correct: x.correct, explanation: g.snap.settings.explanations === false ? "" : x.explanation } : null,
+      showRanks: g.snap.settings.leaderboard !== false, music: !!g.snap.settings.music,
       leaderboard: g.phase === "leaderboard" || g.phase === "finished" ? ranked.slice(0, g.phase === "finished" ? 10 : 5) : [],
     };
   }
@@ -98,7 +100,22 @@ export function attachEngine(io: Server) {
         for (const k of keys) distribution[k] = (distribution[k] ?? 0) + 1;
       }
     }
+    let voters: Record<string, string[]> | null = null;
+    let review: HostState["review"] = null;
+    if (g.phase === "reveal") {
+      const x = g.snap.questions[g.index];
+      if (x.type === "poll" && x.anonymous === false) {
+        voters = {};
+        for (const [pid, { answer }] of g.answers) for (const k of answer.optionIds ?? []) (voters[k] ??= []).push(g.players.get(pid)?.nickname ?? "");
+      }
+      if (x.type === "type" && x.manualReview) {
+        const counts = new Map<string, number>();
+        for (const { answer, correct } of g.answers.values()) if (!correct) counts.set(answer.text!, (counts.get(answer.text!) ?? 0) + 1);
+        review = [...counts].map(([text, count]) => ({ text, count }));
+      }
+    }
     return {
+      voters, review,
       ...base(g, standings(g)), role: "host", quizId: g.quizId, gameId: g.id, pin: g.pin, allowLateJoin: g.allowLate,
       answered: g.answers.size, distribution,
       players: [...g.players.values()].map((p) => ({ id: p.id, nickname: p.nickname, avatar: p.avatar, connected: p.sockets.size > 0 })),
@@ -176,7 +193,9 @@ export function attachEngine(io: Server) {
     if (g.index + 1 >= g.snap.questions.length) return finish(g);
     g.index++;
     g.answers.clear();
-    await enter(g, "intro", INTRO_MS);
+    const x = g.snap.questions[g.index];
+    const clip = x.answerAfterVideo && x.videoUrl ? Math.max(0, (x.videoEnd ?? 0) - (x.videoStart ?? 0)) * 1000 : 0;
+    await enter(g, "intro", clip || INTRO_MS);
     pushAll(g);
   }
 
@@ -193,11 +212,15 @@ export function attachEngine(io: Server) {
     for (const p of g.players.values()) {
       const a = g.answers.get(p.id);
       const correct = a ? isCorrect(x, a.answer) : x.type === "poll" ? null : false;
+      const before = p.streak;
       if (correct !== null) p.streak = correct ? p.streak + 1 : 0; // polls don't break a streak
       p.best = Math.max(p.best, p.streak);
       if (!a) continue;
       a.correct = correct;
-      a.points = score({ points: x.points, timeLimit: x.timeLimit, responseMs: a.ms, correct: correct === true, streak: p.streak, settings: g.snap.settings });
+      a.streakBefore = before;
+      // partial credit earns a share of the points, without a streak bonus
+      const share = correct === false ? credit(x, a.answer) : 0;
+      a.points = score({ points: share ? Math.round(x.points * share) : x.points, timeLimit: x.timeLimit, responseMs: a.ms, correct: correct === true || share > 0, streak: share ? 1 : p.streak, settings: g.snap.settings });
       p.score += a.points;
       if (correct && a.ms < fastestMs) [fastest, fastestMs] = [p.id, a.ms];
     }
@@ -241,6 +264,35 @@ export function attachEngine(io: Server) {
     pushAll(g);
   }
 
+  /** Host marks a typed answer as right after the question has closed. */
+  async function accept(g: Game, text: string) {
+    const x = g.snap.questions[g.index];
+    if (g.phase !== "reveal" || x.type !== "type" || !x.manualReview) return;
+    const changed: Player[] = [];
+    for (const [pid, a] of g.answers) {
+      const p = g.players.get(pid);
+      if (!p || a.correct || normalize(a.answer.text ?? "") !== normalize(text)) continue;
+      a.correct = true;
+      p.streak = (a.streakBefore ?? 0) + 1;
+      p.best = Math.max(p.best, p.streak);
+      a.points = score({ points: x.points, timeLimit: x.timeLimit, responseMs: a.ms, correct: true, streak: p.streak, settings: g.snap.settings });
+      p.score += a.points;
+      changed.push(p);
+    }
+    if (!changed.length) return;
+    const ranked = standings(g);
+    await tx(async (c) => {
+      for (const p of changed) {
+        await c.query(`update participants set score=$2,streak=$3,best_streak=$4 where id=$1`, [p.id, p.score, p.streak, p.best]);
+        await c.query(`update participant_answers set is_correct=true,points=$3 where participant_id=$1 and q_index=$2`, [p.id, g.index, g.answers.get(p.id)!.points]);
+      }
+      await c.query(`update scores s set score=v.score, rank=v.rank from unnest($1::uuid[],$2::int[],$3::int[]) v(id,score,rank)
+        where s.participant_id=v.id and s.q_index=$4`, [ranked.map((r) => r.id), ranked.map((r) => r.score), ranked.map((r) => r.rank), g.index]);
+    });
+    await announce(g, "ANSWER_ACCEPTED", { index: g.index, text });
+    pushAll(g);
+  }
+
   async function finish(g: Game) {
     if (g.phase === "finished") return;
     // Ending mid-question still scores the answers already in.
@@ -275,6 +327,7 @@ export function attachEngine(io: Server) {
       case "next":
         if (g.phase === "reveal") {
           if (g.index + 1 >= g.snap.questions.length) return finish(g);
+          if (g.snap.settings.leaderboard === false) return nextQuestion(g);
           await enter(g, "leaderboard", null);
           await announce(g, "LEADERBOARD_UPDATED");
           return pushAll(g);
@@ -282,7 +335,8 @@ export function attachEngine(io: Server) {
         if (g.phase === "leaderboard") return nextQuestion(g);
         return;
       case "skip":
-        if (g.phase === "question" && g.pausedMs === null) await closeQuestion(g);
+        if (g.phase === "intro" && g.pausedMs === null) await openQuestion(g);
+        else if (g.phase === "question" && g.pausedMs === null) await closeQuestion(g);
         return;
       case "pause":
         if ((g.phase !== "intro" && g.phase !== "question") || g.pausedMs !== null || g.endsAt === null) return;
@@ -300,6 +354,8 @@ export function attachEngine(io: Server) {
         arm(g);
         await announce(g, "GAME_RESUMED");
         return pushAll(g);
+      case "accept":
+        return accept(g, String(arg ?? ""));
       case "end":
         return finish(g);
       case "lateJoin":
@@ -374,7 +430,7 @@ export function attachEngine(io: Server) {
       return serial(g, async () => {
         if (g.phase === "finished") throw new UserError("That game has ended");
         if (g.phase !== "lobby" && !g.allowLate) throw new UserError("That game has already started");
-        if (g.players.size >= MAX_PLAYERS) throw new UserError("This game is full");
+        if (g.players.size >= Math.min(MAX_PLAYERS, g.snap.settings.maxPlayers ?? MAX_PLAYERS)) throw new UserError("This game is full");
         const token = newToken();
         const face = Number.isInteger(avatar) && avatar >= 0 && avatar < AVATARS.length ? (avatar as number) : 0;
         let row;

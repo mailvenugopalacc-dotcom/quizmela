@@ -2,8 +2,8 @@
 
 /* QuizMela design tokens. "Mela" = a fair: indigo night sky, rani pink, marigold. See DESIGN.md. */
 @theme {
-  --font-display: "Baloo 2 Variable", "Mukta", system-ui, sans-serif;
-  --font-sans: "Mukta", system-ui, sans-serif;
+  --font-display: "Baloo 2 Variable", "Mukta", "Noto Sans Kannada", "Noto Sans Telugu", "Noto Sans Tamil", system-ui, sans-serif;
+  --font-sans: "Mukta", "Noto Sans Kannada", "Noto Sans Telugu", "Noto Sans Tamil", system-ui, sans-serif;
   --color-rani: #c4165c; --color-rani-deep: #9d0f49;
   --color-marigold: #ffb000; --color-ink-night: #17102e;
   --color-good: #08744c; --color-bad: #b91c1c; --color-warn: #ffb000;

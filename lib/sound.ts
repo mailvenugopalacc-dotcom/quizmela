@@ -1,4 +1,5 @@
 "use client";
+import { useEffect } from "react";
 // Synthesised effects, so there are no audio files to license.
 let ctx: AudioContext | null = null;
 const TUNES = {
@@ -22,4 +23,28 @@ export function play(name: keyof typeof TUNES, muted = false) {
       osc.stop(at + 0.2);
     });
   } catch {}
+}
+
+// a gentle pentatonic loop for the lobby and questions, also synthesised
+const LOOP = [262, 330, 392, 440, 392, 330, 294, 392];
+export function useMusic(on: boolean) {
+  useEffect(() => {
+    if (!on) return;
+    let i = 0;
+    const id = setInterval(() => {
+      try {
+        ctx ??= new AudioContext();
+        void ctx.resume();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.frequency.value = LOOP[i++ % LOOP.length];
+        gain.gain.setValueAtTime(0.04, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.4);
+      } catch {}
+    }, 420);
+    return () => clearInterval(id);
+  }, [on]);
 }

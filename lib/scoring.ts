@@ -1,4 +1,4 @@
-import type { Answer, Settings, SnapQuestion } from "./types";
+import { SINGLE, type Answer, type Settings, type SnapQuestion } from "./types";
 
 export const normalize = (s: string) => s.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase();
 
@@ -13,14 +13,31 @@ export function cleanAnswer(q: SnapQuestion, a: unknown): Answer | null {
   const valid = new Set(q.options.map((o) => o.id));
   if (!ids.length || new Set(ids).size !== ids.length || !ids.every((i) => valid.has(i))) return null;
   if (q.type === "order" && ids.length !== q.options.length) return null;
-  if (["multiple", "truefalse", "poll"].includes(q.type) && ids.length !== 1) return null;
+  if ((SINGLE.includes(q.type) || q.type === "poll") && ids.length !== 1) return null;
   return { optionIds: ids };
 }
 
-/** null = not graded (poll). Multiple-select and ordering are all-or-nothing. */
+const typed = (q: SnapQuestion, s: string) => {
+  let out = s.normalize("NFC");
+  if (q.trimSpaces !== false) out = out.trim().replace(/\s+/g, " ");
+  return q.caseSensitive ? out : out.toLocaleLowerCase();
+};
+
+/** Share of the points (0 to 1) for a multiple-select answer under the question's partial-credit rule. */
+export function credit(q: SnapQuestion, a: Answer): number {
+  if (isCorrect(q, a)) return 1;
+  if (q.type !== "multiselect" || !q.partial || q.partial === "none") return 0;
+  const ids = a.optionIds ?? [];
+  const right = ids.filter((id) => q.correct.includes(id)).length;
+  const wrong = ids.length - right;
+  if (q.partial === "correct") return wrong ? 0 : right / q.correct.length;
+  return Math.max(0, right - wrong) / q.correct.length;
+}
+
+/** null = not graded (poll). Ordering is all-or-nothing; multiple-select is "correct" only when exact. */
 export function isCorrect(q: SnapQuestion, a: Answer): boolean | null {
   if (q.type === "poll") return null;
-  if (q.type === "type") return q.correct.some((c) => normalize(c) === normalize(a.text ?? ""));
+  if (q.type === "type") return q.correct.some((c) => typed(q, c) === typed(q, a.text ?? ""));
   const ids = a.optionIds ?? [];
   if (q.type === "order") return ids.length === q.correct.length && ids.every((id, i) => id === q.correct[i]);
   return ids.length === q.correct.length && ids.every((id) => q.correct.includes(id));
@@ -30,7 +47,7 @@ export const STREAK_STEP = 100;
 export const STREAK_CAP = 500;
 
 /** `streak` counts consecutive correct answers including this one. */
-export function score(opts: { points: number; timeLimit: number; responseMs: number; correct: boolean; streak: number; settings: Settings }) {
+export function score(opts: { points: number; timeLimit: number; responseMs: number; correct: boolean; streak: number; settings: Pick<Settings, "speedBonus" | "streakBonus"> }) {
   const { points, timeLimit, responseMs, correct, streak, settings } = opts;
   if (!correct || points === 0) return 0;
   const used = Math.min(1, Math.max(0, responseMs / (timeLimit * 1000)));

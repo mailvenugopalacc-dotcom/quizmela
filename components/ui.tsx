@@ -39,7 +39,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { if (!ref.current?.open) ref.current?.showModal(); }, []);
   return (
-    <dialog ref={ref} aria-label={title} onClose={onClose} className="card m-auto max-h-[85dvh] w-[min(36rem,92vw)] overflow-y-auto backdrop:bg-black/60">
+    <dialog ref={ref} aria-label={title} onClose={(e) => e.target === e.currentTarget && onClose()} className="card m-auto max-h-[85dvh] w-[min(36rem,92vw)] overflow-y-auto backdrop:bg-black/60">
       <div className="mb-3 flex items-center justify-between gap-4"><h2 className="text-xl font-extrabold">{title}</h2><button className="btn btn-icon" onClick={onClose} aria-label="Close"><X size={18} /></button></div>
       {children}
     </dialog>

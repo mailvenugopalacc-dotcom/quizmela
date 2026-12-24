@@ -43,6 +43,10 @@ Motion marks change (page fade, countdown ring, rank moves, score count-up, conf
 
 Navigation, question cards, progress bars and achievement badges are small enough to stay inside the screens that use them.
 
+## Quiz studio
+
+Three panels on wide screens (questions, editor, settings and live preview), two on medium, one column on phones. The preview renders the same `PlayerView` and `HostView` components as a live game, so it cannot drift from the real screens. Errors sit under the field they belong to; unfinished questions are marked in the list. Every drag action (reorder questions, puzzle answers, crop) also works with buttons or arrow keys.
+
 ## Review (December 2026)
 Checked in headless Chromium at 390×844, 768×1024, 1280×720 and 1920×1080, with axe-core (WCAG 2.1 A/AA).
 

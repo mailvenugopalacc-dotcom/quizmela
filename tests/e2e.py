@@ -15,7 +15,7 @@ def audit(page, name):
     findings.extend(f"{name}: {r}" for r in res)
     if page.evaluate("document.documentElement.scrollWidth > innerWidth + 1"): findings.append(f"{name}: scrolls sideways")
 def fits(page, name):
-    if page.evaluate("document.documentElement.scrollHeight > innerHeight + 2"): findings.append(f"{name}: needs vertical scroll on a projector")
+    if page.evaluate("document.documentElement.scrollHeight > innerHeight + 2"): findings.append(f"{name}: needs vertical scroll on a projector " + str(page.evaluate("[document.documentElement.scrollHeight - innerHeight, ...[...document.querySelectorAll('main > *, main > * > * > *')].map(e => e.tagName + ':' + Math.round(e.getBoundingClientRect().height))]")))
 def watch(page, who):
     page.on("pageerror", lambda e: errors.append(f"{who}: {e}"))
     page.on("console", lambda m: m.type == "error" and errors.append(f"{who}: {m.text}"))
@@ -35,27 +35,231 @@ with sync_playwright() as p:
     host.get_by_placeholder("Password (8+ characters)").fill("correct horse")
     host.get_by_role("button", name="Create account", exact=True).click()
 
-    # create a quiz by hand in the editor, with an image and a bank round trip
+    # ---- the studio: one question of each of the eight types, built through the UI ----
+    import base64, struct, zlib
+    def png(w, h, rgb):
+        def chunk(t, d): return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+        return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress((b"\0" + bytes(rgb) * w) * h)) + chunk(b"IEND", b"")
+    clip = None
+    try:
+        import subprocess
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=s=320x180:d=2", "-c:v", "libvpx", f"{OUT}/clip.webm"], check=True)
+        clip = f"{OUT}/clip.webm"
+    except Exception as e: print("no ffmpeg:", e)
+
+    editor = lambda: host.get_by_role("region", name="Question editor")
+    side = lambda: host.get_by_role("complementary", name="Question settings and preview")
+    nav = lambda: host.get_by_role("navigation", name="Questions")
+    dialog = lambda name: host.get_by_role("dialog", name=name)
+    saved = lambda: expect(host.get_by_role("status").filter(has_text="All changes saved")).to_be_visible(timeout=15000)
+    def upload(label, name, data, mime="image/png"):
+        editor().get_by_role("button", name=label).first.click()
+        d = host.get_by_role("dialog").last
+        d.locator("input[type=file]").set_input_files(files=[{"name": name, "mimeType": mime, "buffer": data}])
+        expect(host.locator("dialog[open]")).to_have_count(0, timeout=15000)
+    def add(type_label):
+        nav().get_by_text("Add question").click()
+        try: expect(nav().get_by_role("button", name=type_label, exact=True)).to_be_visible(timeout=4000)
+        except AssertionError:
+            print("PAGE ERRORS", errors[:4]); raise
+        nav().get_by_role("button", name=type_label, exact=True).click()
+    def question(text): editor().get_by_role("textbox", name="Question", exact=True).fill(text)
+    def answers(*values):
+        for i, v in enumerate(values, 1): editor().get_by_role("textbox", name=f"Answer {i} text").fill(v)
+    def correct(i): editor().get_by_label(f"Answer {i} is correct").check()
+    def seconds(n): side().get_by_label("Time limit (seconds)").fill(str(n))
+
     host.get_by_role("link", name="Create quiz").click()
-    host.get_by_placeholder("Quiz title").fill("Editor made quiz")
+    host.get_by_role("textbox", name="Quiz title").fill("हिन्दी प्रश्नोत्तरी")
     host.wait_for_url(re.compile(r"/host/quiz/[0-9a-f-]{36}"))  # autosave created the draft
-    host.get_by_placeholder("Question", exact=True).fill("2 + 2 = ?")
-    for i, v in enumerate(["4", "3", "5", "22"], 1): host.get_by_placeholder(f"Answer {i}").fill(v)
-    host.locator("input[type=file]").set_input_files(files=[{"name": "a.png", "mimeType": "image/png", "buffer": __import__("base64").b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")}])
-    expect(host.get_by_role("button", name="Remove image")).to_be_visible()
-    expect(host.get_by_text("All changes saved")).to_be_visible()
-    host.reload(); expect(host.get_by_placeholder("Question", exact=True)).to_have_value("2 + 2 = ?")  # survived a reload
+    studio_url = host.url
+    host.get_by_role("textbox", name="Description").fill("Studio acceptance quiz")
+    host.get_by_role("textbox", name="Category").fill("GK")
+
+    # 1 multiple choice (Hindi, formatting, image)
+    question("भारत की **राजधानी** क्या है?"); answers("नई दिल्ली", "मुंबई", "चेन्नई", "कोलकाता"); correct(1); seconds(30); side().get_by_label("Points").fill("1500")
+    upload("Question image", "नक्शा.png", png(320, 180, (10, 120, 200)))
+    # 2 true/false with explanation
+    add("True / False"); question("सूरज पूर्व में उगता है।"); correct(1); seconds(15)
+    editor().get_by_role("textbox", name=re.compile("Explanation")).fill("पृथ्वी पश्चिम से पूर्व घूमती है।")
+    # 3 multiple select
+    add("Multiple select"); question("Which are even?"); answers("2", "3", "4", "5"); correct(1); correct(3); editor().get_by_label("Partial credit").select_option("correct"); seconds(25)
+    # 4 type answer
+    add("Type the answer"); question("Capital of Japan?"); editor().get_by_role("textbox", name="Answer 1 text").fill("Tokyo"); seconds(45)
+    # 5 poll
+    add("Poll"); question("ನಿಮ್ಮ ನೆಚ್ಚಿನ ಹಣ್ಣು? తెలుగు தமிழ்"); answers("आम", "Apple", "Banana", "Grapes")
+    # 6 ordering
+    add("Puzzle / ordering"); question("छोटे से बड़ा"); answers("1", "2", "3", "4"); seconds(40)
+    # 7 image answers
+    add("Image choice"); question("Which one is red?"); answers("red", "green", "blue", "black")
+    for i, c in enumerate([(220, 30, 30), (30, 160, 60), (30, 60, 220), (0, 0, 0)], 1): upload(f"Answer {i} picture", f"c{i}.png", png(64, 64, c))
+    correct(1); seconds(20)
+    # 8 video
+    add("Video question"); question("What did you see? $x^2$")
+    if clip: upload("Upload video", "clip.webm", open(clip, "rb").read(), "video/webm")
+    else: editor().get_by_label("Video link").fill("https://youtu.be/dQw4w9WgXcQ")
+    answers("A test pattern", "A cat", "A car", "A tree"); correct(1); seconds(20)
+    saved()
+    expect(nav().get_by_text("incomplete")).to_have_count(0)
+    expect(nav().get_by_role("button", name=re.compile("^Delete question"))).to_have_count(8)
+    host.screenshot(path=f"{OUT}/studio.png", full_page=True); audit(host, "studio video")
+
+    # edit options, reorder, duplicate, delete
+    nav().get_by_role("button", name=re.compile(r"^3\. Which are even")).click()
+    editor().get_by_role("button", name=re.compile("Add (answer|option)")).click(); editor().get_by_role("textbox", name="Answer 5 text").fill("7")
+    host.screenshot(path=f"{OUT}/studio_multi.png"); audit(host, "studio multiselect")
+    nav().get_by_role("button", name="Move question 3 up").click()
+    expect(nav().get_by_role("button", name=re.compile(r"^2\. Which are even"))).to_be_visible()
+    nav().get_by_role("button", name="Move question 2 down").click()
+    nav().get_by_role("button", name="Duplicate question 2").click()
+    expect(nav().get_by_role("button", name=re.compile("^Delete question"))).to_have_count(9)
+    nav().get_by_role("button", name="Delete question 3").click()
+    expect(nav().get_by_role("button", name=re.compile("^Delete question"))).to_have_count(8)
+
+    # validation shows beside the field, and invalid content cannot be published
+    nav().get_by_role("button", name=re.compile(r"^1\. ")).click()
+    editor().get_by_role("textbox", name="Answer 2 text").fill("")
+    expect(nav().get_by_text("incomplete")).to_have_count(1)
+    host.get_by_role("button", name="Publish").click(); expect(host.get_by_role("status").filter(has_text="Not saved: Question 1")).to_be_visible()
+    editor().get_by_role("textbox", name="Answer 2 text").fill("मुंबई"); saved()
+
+    # reload: everything is still there, in any script
+    host.reload()
+    expect(host.get_by_role("textbox", name="Quiz title")).to_have_value("हिन्दी प्रश्नोत्तरी")
+    expect(editor().get_by_role("textbox", name="Question", exact=True)).to_have_value("भारत की **राजधानी** क्या है?")
+    expect(side().get_by_label("Time limit (seconds)")).to_have_value("30")
+    expect(nav().get_by_role("button", name=re.compile("^Delete question"))).to_have_count(8)
+
+    # preview: phone and big screen, using the real game screens
+    host.get_by_role("button", name="Preview", exact=True).click()
+    frame = host.frame_locator("dialog iframe")
+    frame.get_by_role("button", name=re.compile("नई दिल्ली")).click()
+    expect(frame.get_by_text("Correct!")).to_be_visible()
+    host.screenshot(path=f"{OUT}/preview_phone.png")
+    host.get_by_role("button", name="Big screen").click()
+    expect(frame.get_by_text("राजधानी")).to_be_visible(); time.sleep(1); host.screenshot(path=f"{OUT}/preview_host.png")
+    host.get_by_role("button", name="Next", exact=True).click()
+    host.get_by_role("button", name="Close preview").click()
+
+    # settings, history, bank
+    host.get_by_role("button", name="Settings", exact=True).click()
+    dialog("Quiz settings").get_by_label("Visibility").select_option("public")
+    dialog("Quiz settings").get_by_label("Allow late joining").check()
+    dialog("Quiz settings").get_by_role("button", name="Cover image").click()
+    host.get_by_role("dialog", name=re.compile("Cover image|Media")).last.locator("input[type=file]").set_input_files(files=[{"name": "cover.png", "mimeType": "image/png", "buffer": png(320, 180, (200, 80, 160))}])
+    expect(dialog("Quiz settings").get_by_role("img", name="Cover")).to_be_visible()
+    audit(host, "settings dialog")
+    dialog("Quiz settings").get_by_role("button", name="Close").click(); saved()
     host.get_by_role("button", name="Save to bank").click(); expect(host.get_by_text("Saved to question bank")).to_be_visible()
-    host.get_by_role("button", name="Add from bank").click()
-    host.get_by_role("dialog").get_by_role("button", name=re.compile("2 \\+ 2")).click()
-    host.get_by_role("button", name="Preview quiz").click()
-    host.get_by_role("dialog").get_by_role("button", name="4", exact=True).click()
-    expect(host.get_by_role("dialog").get_by_text("Correct!")).to_be_visible()
-    host.get_by_role("button", name="Close").click()
-    host.get_by_role("button", name="Publish").click(); expect(host.get_by_text("Published", exact=True).first).to_be_visible()
-    expect(host.get_by_placeholder("Quiz title")).to_have_value("Editor made quiz"); time.sleep(0.5)
-    host.screenshot(path=f"{OUT}/editor.png", full_page=True); audit(host, "editor")
-    host.set_viewport_size({"width": 390, "height": 844}); audit(host, "editor phone"); host.set_viewport_size({"width": 1280, "height": 720})
+
+    # export, then import both formats
+    with host.expect_download() as d: host.get_by_role("button", name="Export JSON").click()
+    exported = open(d.value.path(), encoding="utf-8").read()
+    assert "हिन्दी प्रश्नोत्तरी" in exported and "తెలుగు" in exported and len(json.loads(exported)["quiz"]["questions"]) == 8
+    host.get_by_role("button", name="History").click(); expect(dialog("Version history").get_by_role("button", name="Restore").first).to_be_visible(); dialog("Version history").get_by_role("button", name="Close").click()
+    host.get_by_role("button", name="Import CSV").click()
+    csv = "type,question,option1,option2,correct\nmultiple,मेरा प्रश्न,हाँ,नहीं,1\n"
+    dialog("Import questions").locator("input[type=file]").set_input_files(files=[{"name": "q.csv", "mimeType": "text/csv", "buffer": csv.encode("utf-8-sig")}])
+    expect(nav().get_by_role("button", name=re.compile("^Delete question"))).to_have_count(9)
+    nav().get_by_role("button", name="Delete question 9").click(); saved()
+
+    # publish, then check the phone layout
+    host.get_by_role("button", name="Publish").click(); expect(host.get_by_text("Published", exact=True).first).to_be_visible(); saved()
+    host.set_viewport_size({"width": 390, "height": 844}); audit(host, "studio phone"); host.screenshot(path=f"{OUT}/studio_phone.png", full_page=True)
+    host.set_viewport_size({"width": 1280, "height": 720})
+
+    # drag a question to a new place with the mouse
+    titles = lambda: nav().locator("button[aria-current], li button.min-w-0").all_inner_texts()
+    first = titles()[0]
+    host.evaluate("scrollTo(0, 0)"); nav().locator("ul, ol").first.evaluate("e => e.scrollTop = 0"); host.wait_for_timeout(500)
+    grip = nav().locator("li span.cursor-grab").first.bounding_box(); target = nav().locator("li").nth(1).bounding_box()
+    host.mouse.move(grip["x"] + 5, grip["y"] + 5); host.mouse.down()
+    for step in range(1, 13): host.mouse.move(grip["x"] + 5, grip["y"] + 5 + (target["height"] + 20) * step / 12); host.wait_for_timeout(30)
+    host.mouse.up(); host.wait_for_timeout(600)
+    assert titles()[0] != first, f"drag did not reorder: {titles()[:2]} {grip} {target} " + str(host.evaluate("([x,y]) => document.elementFromPoint(x,y)?.outerHTML.slice(0,150)", [grip["x"]+5, grip["y"]+5]))
+    nav().get_by_role("button", name=re.compile("Move question 2 up")).click(); saved()
+
+    # an invalid edit to a published quiz is not saved, and is offered back after a reload
+    host.get_by_role("textbox", name="Quiz title").fill("Changed but not saveable")
+    nav().get_by_role("button", name=re.compile(r"^1\. ")).click()
+    editor().get_by_role("textbox", name="Question", exact=True).fill("")
+    expect(host.get_by_role("status").filter(has_text="Not saved")).to_be_visible()
+    host.reload()
+    expect(host.get_by_role("textbox", name="Quiz title")).to_have_value("हिन्दी प्रश्नोत्तरी")  # the published copy is intact
+    host.get_by_role("button", name="Restore as draft").click()
+    expect(host.get_by_role("textbox", name="Quiz title")).to_have_value("Changed but not saveable"); saved()
+    host.get_by_role("textbox", name="Quiz title").fill("हिन्दी प्रश्नोत्तरी")
+    editor().get_by_role("textbox", name="Question", exact=True).fill("भारत की **राजधानी** क्या है?"); saved()
+    host.get_by_role("button", name="Publish").click(); expect(host.get_by_text("Published", exact=True).first).to_be_visible(); saved()
+
+    host.goto(URL + "/host")
+    host.get_by_role("button", name="Import", exact=True).click()
+    dialog("Import a quiz").locator("input[type=file]").set_input_files(files=[{"name": "bad.csv", "mimeType": "text/csv", "buffer": b"type,question,option1,correct\nessay,x,a,1\n"}])
+    expect(dialog("Import a quiz").get_by_role("alert")).to_contain_text("Row 2")
+    audit(host, "import dialog")
+    dialog("Import a quiz").locator("input[type=file]").set_input_files(files=[{"name": "q.json", "mimeType": "application/json", "buffer": exported.encode()}])
+    host.wait_for_url(re.compile(r"/host/quiz/[0-9a-f-]{36}"))
+    assert host.url != studio_url
+    expect(nav().get_by_role("button", name=re.compile("^Delete question"))).to_have_count(8)
+
+    # 100 questions: the editor stays responsive
+    rows = "".join(f"multiple,Question number {i},a,b,1\n" for i in range(1, 101))
+    r = host.evaluate("""async (text) => { const c = await (await fetch('/api/quizzes/import', {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({kind:'csv', text})})).json();
+      const s = await fetch('/api/quizzes', {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({title:'Hundred', description:'', category:'', tags:[], status:'draft', theme:'dark', settings:{}, questions:c.questions})}); return (await s.json()).id }""", "type,question,option1,option2,correct\n" + rows)
+    t0 = time.time(); host.goto(f"{URL}/host/quiz/{r}"); expect(nav().get_by_role("button", name=re.compile("^Delete question"))).to_have_count(100); load = time.time() - t0
+    t0 = time.time(); editor().get_by_role("textbox", name="Question", exact=True).press_sequentially(" typed into a long quiz", delay=0); typing = (time.time() - t0) / 23 * 1000
+    t0 = time.time(); nav().get_by_role("button", name=re.compile(r"^100\. ")).click(); expect(editor().get_by_role("textbox", name="Question", exact=True)).to_have_value("Question number 100"); switch = time.time() - t0
+    print(f"100 QUESTIONS: load {load:.2f}s, {typing:.0f}ms per keystroke, switch {switch:.2f}s"); saved()
+
+    # media library and bank pages
+    host.get_by_role("link", name="Media").click(); expect(host.get_by_text("cover.png")).to_be_visible(); audit(host, "media"); host.screenshot(path=f"{OUT}/media.png", full_page=True)
+    host.get_by_role("button", name=re.compile("Crop")).first.click()
+    d = host.get_by_role("dialog").last; host.screenshot(path=f"{OUT}/crop.png"); audit(host, "crop")
+    d.get_by_role("button", name=re.compile("1:1")).click(); d.get_by_role("button", name=re.compile("Save")).click(); expect(host.locator("dialog[open]")).to_have_count(0)
+    host.get_by_role("link", name="Question bank").click(); expect(host.get_by_role("button", name=re.compile("^Edit "))).to_have_count(1)
+    host.get_by_role("button", name=re.compile("^Duplicate ")).click(); expect(host.get_by_role("button", name=re.compile("^Edit "))).to_have_count(2)
+    host.get_by_role("button", name=re.compile("^Edit ")).first.click(); audit(host, "bank edit")
+    host.get_by_role("dialog").get_by_role("button", name="Save question").click(); expect(host.locator("dialog[open]")).to_have_count(0); audit(host, "bank")
+
+    # ---- host the studio quiz and play all eight types with two phones ----
+    host.goto(studio_url); host.get_by_role("button", name="Host live game").click()
+    host.wait_for_url(re.compile("/game/.*/host"))
+    spin = host.locator("p.pin").first; expect(spin).to_have_text(re.compile(r"^\d{6}$"))
+    duo = []
+    for name in ["आशा", "Kiran"]:
+        pg = b.new_context(viewport={"width": 390, "height": 800}, has_touch=True).new_page(); watch(pg, name); duo.append(pg)
+        pg.goto(URL + "/join"); pg.get_by_placeholder("Game PIN").fill(spin.inner_text()); pg.get_by_role("button", name="Join", exact=True).click()
+        pg.get_by_placeholder("Nickname").fill(name); pg.get_by_role("button", name="Join", exact=True).click(); expect(pg.get_by_text("You're in!")).to_be_visible()
+    host.get_by_role("button", name="Start", exact=True).click()
+    tap = lambda pg, t: pg.get_by_role("button", name=re.compile(t)).first.click()
+    send_btn = lambda pg: pg.get_by_role("button", name="Submit answer").click()
+    for i in range(8):
+        for pg in duo: expect(pg.get_by_text(f"Question {i+1} of 8")).to_be_visible(timeout=20000); expect(pg.locator("h1.text-2xl")).to_be_visible(timeout=20000)
+        if i in (0, 5, 6, 7): time.sleep(1); host.screenshot(path=f"{OUT}/live{i+1}.png"); duo[0].screenshot(path=f"{OUT}/live{i+1}_phone.png"); audit(duo[0], f"phone live {i+1}")
+        fits(host, f"studio live question {i+1}")
+        for pg in duo:
+            if i == 0: tap(pg, "नई दिल्ली")
+            elif i == 1: pg.get_by_role("button", name="True", exact=True).click()
+            elif i == 2: tap(pg, "^2"); tap(pg, "^4"); send_btn(pg)
+            elif i == 3: pg.get_by_placeholder("Type your answer").fill("tokyo"); send_btn(pg)
+            elif i == 4: tap(pg, "आम")
+            elif i == 5:
+                for target, want in enumerate(["1", "2", "3", "4"]):
+                    while True:
+                        order = [x.split("Move ")[1].rsplit(" up", 1)[0] for x in pg.eval_on_selector_all("button[aria-label^='Move '][aria-label$=' up']", "els => els.map(e => e.getAttribute('aria-label'))")]
+                        if order.index(want) == target: break
+                        pg.get_by_role("button", name=f"Move {want} up", exact=True).click()
+                send_btn(pg)
+            else: tap(pg, "red" if i == 6 else "A test pattern")
+        expect(host.get_by_role("button", name="Next")).to_be_visible(); time.sleep(1.2); fits(host, f"studio live reveal {i+1}")
+        if i == 6: host.screenshot(path=f"{OUT}/live7_reveal.png")
+        if i != 4: expect(duo[0].get_by_text("Correct!")).to_be_visible(timeout=15000)
+        else: expect(duo[0].get_by_text("Thanks for voting")).to_be_visible(timeout=15000)
+        host.get_by_role("button", name="Next").click()
+        if i < 7:
+            expect(host.get_by_role("heading", name="Leaderboard")).to_be_visible(); host.get_by_role("button", name="Next").click()
+    expect(host.get_by_role("heading", name="Game over!")).to_be_visible()
+    host.get_by_role("link", name="View report").click(); expect(host.get_by_text("Participants", exact=True)).to_be_visible()
 
     host.get_by_role("link", name="Dashboard").click()
     host.get_by_role("button", name=re.compile("Around the world")).click()
@@ -94,7 +298,11 @@ with sync_playwright() as p:
         elif i == 2: btn(pg, "Whale").click(); btn(pg, "Bat").click(); btn(pg, "Submit answer").click()
         elif i == 3: pg.get_by_placeholder("Type your answer").fill("tokyo"); btn(pg, "Submit answer").click()
         elif i == 4:
-            for t in ["Ant", "Cat", "Horse", "Elephant"]: pg.get_by_role("button", name=re.compile(f"^{t}")).click()
+            for target, want in enumerate(["Ant", "Cat", "Horse", "Elephant"]):
+                while True:
+                    order = [x[5:-3] for x in pg.eval_on_selector_all("button[aria-label^='Move '][aria-label$=' up']", "els => els.map(e => e.getAttribute('aria-label'))")]
+                    if order.index(want) == target: break
+                    pg.get_by_role("button", name=f"Move {want} up", exact=True).click()
             btn(pg, "Submit answer").click()
         else: btn(pg, "Art").click()
 
@@ -134,7 +342,7 @@ with sync_playwright() as p:
 
     # leaving a brand-new quiz mid-edit saves it once and doesn't touch the next page's address
     host.goto(URL + "/host"); host.get_by_role("link", name="Create quiz").click()
-    host.get_by_placeholder("Quiz title").fill("Left in a hurry")
+    host.get_by_role("textbox", name="Quiz title").fill("Left in a hurry")
     host.get_by_role("link", name="Dashboard").click()
     expect(host).to_have_url(URL + "/host"); host.wait_for_timeout(2500)
     assert host.url == URL + "/host", host.url
@@ -160,7 +368,7 @@ with sync_playwright() as p:
     expect(hp.get_by_role("alert").filter(has_text="No game")).to_be_visible()
     b.close()
 
-# the deliberate bad PIN logs a 404 in the browser console
-errors = [e for e in errors if "404" not in e and "401" not in e]
+# the deliberate bad PIN (404) and bad CSV (400) are logged in the browser console
+errors = [e for e in errors if "404" not in e and "401" not in e and "400" not in e]
 print("AUDIT:", len(findings), "finding(s)"); print("\n".join(findings))
 print("BROWSER FLOW PASSED" if not errors else "ERRORS:\n" + "\n".join(errors))

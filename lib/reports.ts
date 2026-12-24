@@ -10,8 +10,8 @@ export async function buildReport(gameId: string, hostId: string) {
     `select p.avatar,p.id,p.nickname,p.score,p.best_streak,
        coalesce((select array_agg(code order by code) from achievements a where a.participant_id=p.id),'{}') badges
      from participants p where session_id=$1 and not kicked`, [gameId]);
-  const answers = await q<{ participant_id: string; q_index: number; response_ms: number; is_correct: boolean | null; points: number }>(
-    `select a.participant_id,a.q_index,a.response_ms,a.is_correct,a.points from participant_answers a
+  const answers = await q<{ participant_id: string; q_index: number; response: { optionIds?: string[] }; response_ms: number; is_correct: boolean | null; points: number }>(
+    `select a.participant_id,a.q_index,a.response,a.response_ms,a.is_correct,a.points from participant_answers a
      join participants p on p.id=a.participant_id where a.session_id=$1 and not p.kicked`, [gameId]);
   const history = await q<{ q_index: number; rank: number; score: number; nickname: string }>(
     `select s.q_index,s.rank,s.score,p.nickname from scores s join participants p on p.id=s.participant_id
@@ -29,6 +29,10 @@ export async function buildReport(gameId: string, hostId: string) {
       // unanswered counts as wrong
       accuracy: graded && players.length ? Math.round((100 * correct) / players.length) : null,
       avgResponseMs: avg(mine.map((a) => a.response_ms)),
+      // only identified polls list who voted for what
+      votes: x.type === "poll" && x.anonymous === false
+        ? x.options.map((o) => ({ option: o.text, names: mine.filter((a) => a.response.optionIds?.includes(o.id)).map((a) => players.find((p) => p.id === a.participant_id)!.nickname) }))
+        : null,
     };
   });
   const graded = questions.filter((x) => x.accuracy !== null);

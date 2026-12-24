@@ -1,10 +1,11 @@
 "use client";
-import { BarChart3, Copy, Gamepad2, Library, Pencil, Play, Plus, Search, Sparkles, Trash2, Users } from "lucide-react";
+import { BarChart3, Copy, Download, FileUp, Gamepad2, Library, Pencil, Play, Plus, Search, Sparkles, Trash2, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import HostShell from "../../components/HostShell";
 import { useToast } from "../../components/Providers";
+import { ImportDialog } from "../../components/studio/dialogs";
 import { Confirm, Modal, Skeletons } from "../../components/ui";
 import { api } from "../../lib/client";
 
@@ -74,19 +75,22 @@ function Dashboard() {
   const [category, setCategory] = useState("");
   const [status, setStatus] = useState("");
   const [ai, setAi] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [shared, setShared] = useState<{ id: string; title: string; author: string; questions: number }[]>([]);
   const [deleting, setDeleting] = useState<Card | null>(null);
 
   const load = useCallback(async () => {
     try {
       const [a, b, c, me] = await Promise.all([api<Card[]>("quizzes"), api<Game[]>("games"), api("samples"), api("me")]);
       setQuizzes(a); setGames(b); setSamples(c); setName(me.name);
+      setShared(await api("public"));
     } catch (e) { toast((e as Error).message, true); }
   }, [toast]);
   useEffect(() => { void load(); }, [load]);
   const run = async (fn: () => Promise<unknown>, done?: string) => {
     try { await fn(); if (done) toast(done); } catch (e) { toast((e as Error).message, true); }
   };
-  const hostGame = (quizId: string) => run(async () => { const { gameId } = await api("games", "POST", { quizId, allowLateJoin: false }); router.push(`/game/${gameId}/host`); });
+  const hostGame = (quizId: string) => run(async () => { const { gameId } = await api("games", "POST", { quizId }); router.push(`/game/${gameId}/host`); });
 
   const all = quizzes ?? [];
   const categories = [...new Set(all.map((x) => x.category).filter(Boolean))].sort();
@@ -104,6 +108,7 @@ function Dashboard() {
         <div><h1 className="text-3xl font-extrabold">Namaste, {name || "host"}!</h1><p className="text-muted">Ready for the next round?</p></div>
         <div className="flex flex-wrap gap-3">
           <Link className="btn btn-go btn-big" href="/host/quiz/new"><Plus aria-hidden /> Create quiz</Link>
+          <button className="btn btn-big" onClick={() => setImporting(true)}><FileUp aria-hidden /> Import</button>
           <button className="btn btn-main btn-big" onClick={() => setAi(true)}><Sparkles aria-hidden /> AI quiz generator</button>
         </div>
       </header>
@@ -146,6 +151,7 @@ function Dashboard() {
                 <button className="btn btn-go grow" onClick={() => hostGame(x.id)}><Play size={16} aria-hidden /> Host</button>
                 <Link className="btn btn-icon" href={`/host/quiz/${x.id}`} aria-label={`Edit ${x.title}`}><Pencil size={16} /></Link>
                 <button className="btn btn-icon" aria-label={`Duplicate ${x.title}`} onClick={() => run(async () => { await api(`quizzes/${x.id}/duplicate`, "POST", {}); await load(); }, "Quiz duplicated")}><Copy size={16} /></button>
+                <a className="btn btn-icon" href={`/api/quizzes/${x.id}/export`} download aria-label={`Export ${x.title}`}><Download size={16} /></a>
                 <button className="btn btn-icon" aria-label={`Delete ${x.title}`} onClick={() => setDeleting(x)}><Trash2 size={16} /></button>
               </div>
             </article>
@@ -159,6 +165,15 @@ function Dashboard() {
           {samples.map((s, i) => <button key={s.title} className="btn" onClick={() => run(async () => { await api(`samples/${i}`, "POST", {}); await load(); }, "Sample added")}><Plus size={16} aria-hidden /> {s.title} ({s.questions})</button>)}
         </div>
       </section>
+
+      {shared.length > 0 && (
+        <section aria-labelledby="public" className="grid gap-3">
+          <h2 id="public" className="text-2xl font-extrabold">Public quizzes from other hosts</h2>
+          <div className="flex flex-wrap gap-3">
+            {shared.map((x) => <button key={x.id} className="btn" onClick={() => run(async () => { await api(`public/${x.id}`, "POST", {}); await load(); }, "Copied to your library")}><Copy size={16} aria-hidden /> {x.title} · {x.author} ({x.questions})</button>)}
+          </div>
+        </section>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section aria-labelledby="activity" className="grid content-start gap-2">
@@ -180,6 +195,14 @@ function Dashboard() {
       </div>
 
       {ai && <AiDialog onClose={() => setAi(false)} />}
+      {importing && <ImportDialog into="new" onClose={() => setImporting(false)} onDone={async (r) => {
+        setImporting(false);
+        try {
+          // a CSV arrives as questions, so wrap them in a new draft
+          const id = r.id ?? (await api("quizzes", "POST", { title: "Imported quiz", description: "", category: "", tags: [], status: "draft", theme: "dark", settings: {}, questions: r.questions })).id;
+          router.push(`/host/quiz/${id}`);
+        } catch (e) { toast((e as Error).message, true); }
+      }} />}
       {deleting && <Confirm title="Delete quiz?" text={`“${deleting.title}” will be permanently deleted. Past game reports are kept.`} action="Delete" onClose={() => setDeleting(null)}
         onYes={() => run(async () => { await api(`quizzes/${deleting.id}`, "DELETE"); await load(); }, "Quiz deleted")} />}
     </div>

@@ -1,25 +1,55 @@
-export const QUESTION_TYPES = ["multiple", "truefalse", "multiselect", "poll", "type", "order"] as const;
+export const QUESTION_TYPES = ["multiple", "truefalse", "multiselect", "type", "poll", "order", "image", "video"] as const;
 export type QuestionType = (typeof QUESTION_TYPES)[number];
 export const TYPE_LABEL: Record<QuestionType, string> = {
-  multiple: "Multiple choice", truefalse: "True / False", multiselect: "Multiple select",
-  poll: "Poll", type: "Type the answer", order: "Puzzle / ordering",
+  multiple: "Multiple choice", truefalse: "True / False", multiselect: "Multiple select", type: "Type the answer",
+  poll: "Poll", order: "Puzzle / ordering", image: "Image choice", video: "Video question",
 };
+/** Types where exactly one option is right. */
+export const SINGLE: QuestionType[] = ["multiple", "truefalse", "image", "video"];
 
-export type Option = { id?: string; text: string; correct: boolean };
-export type Question = {
+/** How a multiple-select question awards part of the points. */
+export const PARTIAL_RULES = { none: "All or nothing", correct: "Share per right pick (a wrong pick scores 0)", minus: "Right picks minus wrong picks" } as const;
+
+export type Option = { id?: string; text: string; correct: boolean; imageUrl?: string };
+/** Per-type settings; absent means the default noted here. */
+export type Extras = {
+  partial?: keyof typeof PARTIAL_RULES; // none
+  caseSensitive?: boolean; // false
+  trimSpaces?: boolean; // true
+  manualReview?: boolean; // false: host may accept typed answers at reveal
+  anonymous?: boolean; // true (polls)
+  videoStart?: number; videoEnd?: number; // seconds
+  autoplay?: boolean; // true
+  answerAfterVideo?: boolean; // false
+};
+export type Difficulty = "easy" | "medium" | "hard";
+export type Question = Extras & {
   id?: string; type: QuestionType; text: string; imageUrl: string; videoUrl: string;
-  timeLimit: number; points: number; explanation: string; difficulty: "easy" | "medium" | "hard";
+  /** null = use the quiz default */
+  timeLimit: number | null; points: number | null; shuffle?: boolean | null;
+  explanation: string; difficulty: Difficulty; category?: string;
   options: Option[];
 };
-export type Settings = { speedBonus: boolean; streakBonus: boolean };
+export type Settings = {
+  speedBonus: boolean; streakBonus: boolean;
+  defaultTime: number; defaultPoints: number;
+  randomizeQuestions: boolean; randomizeAnswers: boolean;
+  leaderboard: boolean; music: boolean; explanations: boolean; lateJoin: boolean; maxPlayers: number;
+};
+export const DEFAULT_SETTINGS: Settings = {
+  speedBonus: true, streakBonus: true, defaultTime: 20, defaultPoints: 1000, randomizeQuestions: false, randomizeAnswers: false,
+  leaderboard: true, music: false, explanations: true, lateJoin: false, maxPlayers: 200,
+};
 export type Quiz = {
   id?: string; title: string; description: string; category: string; tags: string[];
   status: "draft" | "published"; theme: "dark" | "light"; settings: Settings; questions: Question[];
+  coverUrl: string; difficulty: Difficulty; visibility: "private" | "public"; updatedAt?: string;
 };
 
+export type SnapOption = { id: string; text: string; imageUrl?: string };
 /** Frozen copy used by a live game. Option ids are fresh so they never hint at the answer. */
-export type SnapQuestion = Omit<Question, "options" | "id"> & {
-  options: { id: string; text: string }[];
+export type SnapQuestion = Omit<Question, "options" | "id" | "timeLimit" | "points"> & {
+  timeLimit: number; points: number; options: SnapOption[];
   correct: string[]; // option ids (in order for "order"), or accepted texts for "type"
 };
 export type Snapshot = { title: string; theme: "dark" | "light"; settings: Settings; questions: SnapQuestion[] };
@@ -35,10 +65,15 @@ type Base = {
   phase: Phase; title: string; theme: "dark" | "light"; index: number; total: number;
   endsAt: number | null; pausedMs: number | null; serverNow: number;
   question: PublicQuestion | null; reveal: Reveal | null; leaderboard: Rank[];
+  showRanks: boolean; music: boolean;
 };
 export type HostState = Base & {
   role: "host"; gameId: string; pin: string; allowLateJoin: boolean; answered: number;
   quizId: string | null; distribution: Record<string, number> | null;
+  /** Names per option, only for polls with identified voting. */
+  voters: Record<string, string[]> | null;
+  /** Typed answers marked wrong that the host may accept. */
+  review: { text: string; count: number }[] | null;
   players: { id: string; nickname: string; avatar: number; connected: boolean }[];
 };
 export type PlayerState = Base & {

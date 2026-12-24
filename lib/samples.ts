@@ -1,4 +1,4 @@
-import type { Question, QuestionType, Quiz } from "./types";
+import { DEFAULT_SETTINGS, type Question, type QuestionType, type Quiz } from "./types";
 
 // options: "*" marks a correct answer. For "order", list items in the right order.
 const Q = (type: QuestionType, text: string, options: string[], explanation = "", timeLimit = 20): Question => ({
@@ -8,7 +8,7 @@ const Q = (type: QuestionType, text: string, options: string[], explanation = ""
 });
 const quiz = (title: string, category: string, tags: string[], questions: Question[]): Quiz => ({
   title, category, tags, description: "Sample quiz", status: "published", theme: "dark",
-  settings: { speedBonus: true, streakBonus: true }, questions,
+  settings: DEFAULT_SETTINGS, coverUrl: "", difficulty: "easy", visibility: "private", questions,
 });
 
 export const SAMPLES: Quiz[] = [

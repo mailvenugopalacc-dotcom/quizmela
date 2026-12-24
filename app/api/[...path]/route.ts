@@ -1,13 +1,14 @@
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { z } from "zod";
 import { AiError, aiEnabled, aiRequest, generateQuiz } from "../../../lib/ai";
 import { COOKIE, createSession, readCookie, sessionCookie, userFromCookie, type User } from "../../../lib/auth";
 import { q, tx } from "../../../lib/db";
-import { getBank, getQuiz, insertQuestion, saveQuiz, snapshot } from "../../../lib/quizzes";
+import { fromCsv, fromJson, toExport } from "../../../lib/importers";
+import { addMedia, deleteMedia, listMedia, MediaError, missingMedia } from "../../../lib/media";
+import { getBank, getQuiz, insertQuestions, saveQuiz, snapshot } from "../../../lib/quizzes";
 import { buildReport, toCsv } from "../../../lib/reports";
 import { SAMPLES } from "../../../lib/samples";
 import { blocked, checkPassword, hashPassword, limited, newPin, newToken, sha } from "../../../lib/security";
+import type { Quiz } from "../../../lib/types";
 import { questionSchema, quizProblems, quizSchema } from "../../../lib/validate";
 
 const json = (data: unknown, status = 200, headers?: Record<string, string>) => Response.json(data, { status, headers });
@@ -15,10 +16,6 @@ const fail = (status: number, error: string) => json({ error }, status);
 const uuid = (s?: string) => !!s && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
 
 const credentials = z.object({ email: z.string().trim().toLowerCase().email().max(200), password: z.string().min(8, "Password needs at least 8 characters").max(200) });
-
-const IMAGE_TYPES: [string, number[], number][] = [
-  ["png", [0x89, 0x50, 0x4e, 0x47], 0], ["jpg", [0xff, 0xd8, 0xff], 0], ["gif", [0x47, 0x49, 0x46, 0x38], 0], ["webp", [0x57, 0x45, 0x42, 0x50], 8],
-];
 
 async function auth(req: Request, p: string[], ip: string) {
   const body = await req.json();
@@ -44,32 +41,32 @@ async function auth(req: Request, p: string[], ip: string) {
   return fail(404, "Not found");
 }
 
-async function createGame(user: User, quizId: string, allowLateJoin: boolean) {
+async function createGame(user: User, quizId: string, allowLateJoin?: boolean) {
   const quiz = await getQuiz(quizId, user.id);
   if (!quiz) return fail(404, "Quiz not found");
-  const issues = quizProblems(quiz);
-  if (issues.length) return fail(400, issues[0]);
+  const issue = quizProblems(quiz)[0] ?? (await missingMedia(quiz));
+  if (issue) return fail(400, issue);
   const snap = JSON.stringify(snapshot(quiz));
   for (let attempt = 0; attempt < 20; attempt++) {
     const [g] = await q(`insert into game_sessions(pin,host_id,quiz_id,snapshot,allow_late_join) values($1,$2,$3,$4,$5)
-      on conflict (pin) where phase <> 'finished' do nothing returning id`, [newPin(), user.id, quiz.id, snap, allowLateJoin]);
+      on conflict (pin) where phase <> 'finished' do nothing returning id`, [newPin(), user.id, quiz.id, snap, allowLateJoin ?? quiz.settings.lateJoin]);
     if (g) return json({ gameId: g.id });
   }
   return fail(503, "Could not allocate a PIN. Try again.");
 }
 
-async function upload(req: Request) {
-  const file = (await req.formData()).get("file");
+async function upload(req: Request, ownerId: string) {
+  const form = await req.formData();
+  const file = form.get("file");
   if (!(file instanceof File)) return fail(400, "No file");
-  if (file.size > 3 * 1024 * 1024) return fail(413, "Images must be 3 MB or smaller");
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const type = IMAGE_TYPES.find(([, sig, at]) => sig.every((b, i) => bytes[at + i] === b));
-  if (!type) return fail(415, "Use a PNG, JPG, GIF or WebP image");
-  const dir = process.env.UPLOAD_DIR ?? "./uploads";
-  await mkdir(dir, { recursive: true });
-  const name = `${newToken().slice(0, 24)}.${type[0]}`;
-  await writeFile(path.join(dir, name), bytes);
-  return json({ url: `/uploads/${name}` });
+  const n = (k: string) => Number(form.get(k)) || undefined;
+  return json(await addMedia(ownerId, file, { width: n("width"), height: n("height"), duration: n("duration") }));
+}
+
+/** A published quiz must be playable, with all its files present. */
+async function blockers(quiz: Quiz) {
+  if (quiz.status !== "published") return null;
+  return quizProblems(quiz)[0] ?? (await missingMedia(quiz));
 }
 
 async function route(req: Request, p: string[]): Promise<Response> {
@@ -104,34 +101,94 @@ async function route(req: Request, p: string[]): Promise<Response> {
   if (!user) return fail(401, "Sign in");
   const [area, id, sub] = p;
 
-  if (area === "upload" && method === "POST") return upload(req);
+  if (area === "upload" && method === "POST") return upload(req, user.id);
+
+  if (area === "media") {
+    if (!id && method === "GET") return json(await listMedia(user.id));
+    if (uuid(id) && method === "DELETE") {
+      await deleteMedia(user.id, id);
+      return json({ ok: true });
+    }
+  }
+
+  // published public quizzes from every host; copying makes an independent private draft
+  if (area === "public") {
+    if (!id && method === "GET")
+      return json(await q(`select z.id,z.title,z.category,z.difficulty,z.cover_url as image,u.name as author,count(x.id)::int questions
+        from quizzes z join users u on u.id=z.owner_id left join questions x on x.quiz_id=z.id
+        where z.visibility='public' and z.status='published' and z.owner_id<>$1 group by z.id,u.name order by z.updated_at desc limit 30`, [user.id]));
+    if (uuid(id) && method === "POST") {
+      const [row] = await q(`select owner_id from quizzes where id=$1 and visibility='public' and status='published'`, [id]);
+      const quiz = row && (await getQuiz(id, row.owner_id));
+      if (!quiz) return fail(404, "Quiz not found");
+      return json({ id: await saveQuiz(user.id, null, { ...quiz, status: "draft", visibility: "private" }, "Copied from the public library") });
+    }
+  }
 
   if (area === "quizzes") {
     if (!id && method === "GET")
-      return json(await q(`select z.id,z.title,z.description,z.category,z.tags,z.status,z.updated_at,
-          count(x.id)::int questions, coalesce((array_agg(x.image_url order by x.position) filter (where x.image_url<>''))[1],'') image, coalesce(sum(x.time_limit),0)::int seconds
+      return json(await q(`select z.id,z.title,z.description,z.category,z.tags,z.status,z.visibility,z.updated_at,
+          count(x.id)::int questions, coalesce(nullif(z.cover_url,''), (array_agg(x.image_url order by x.position) filter (where x.image_url<>''))[1], '') image
         from quizzes z left join questions x on x.quiz_id=z.id where z.owner_id=$1 group by z.id order by z.updated_at desc`, [user.id]));
     if (!id && method === "POST") {
       const quiz = quizSchema.parse(await req.json());
-      const issues = quiz.status === "published" ? quizProblems(quiz) : [];
-      if (issues.length) return fail(400, issues[0]);
-      return json({ id: await saveQuiz(user.id, null, quiz) });
+      const issue = await blockers(quiz);
+      if (issue) return fail(400, issue);
+      return json({ id: await saveQuiz(user.id, null, quiz, "Created") });
+    }
+    if (id === "import" && method === "POST") {
+      const body = z.object({ kind: z.enum(["json", "csv"]), text: z.string().max(2_000_000, "That file is too large"), title: z.string().max(150).optional() }).parse(await req.json());
+      if (body.kind === "json") {
+        let data: unknown;
+        try { data = JSON.parse(body.text.replace(/^\uFEFF/, "")); } catch { return json({ error: "The file isn't valid JSON", errors: ["The file isn't valid JSON"] }, 400); }
+        const out = fromJson(data);
+        if (!out.value) return json({ error: out.errors[0], errors: out.errors }, 400);
+        return json({ id: await saveQuiz(user.id, null, out.value, "Imported") });
+      }
+      const out = fromCsv(body.text);
+      if (!out.value) return json({ error: out.errors[0], errors: out.errors }, 400);
+      return json({ questions: out.value });
     }
     if (!uuid(id)) return fail(404, "Not found");
     if (sub === "duplicate" && method === "POST") {
       const quiz = await getQuiz(id, user.id);
       if (!quiz) return fail(404, "Quiz not found");
-      return json({ id: await saveQuiz(user.id, null, { ...quiz, title: `${quiz.title} (copy)`.slice(0, 150), status: "draft" }) });
+      return json({ id: await saveQuiz(user.id, null, { ...quiz, title: `${quiz.title} (copy)`.slice(0, 150), status: "draft", visibility: "private" }, "Duplicated") });
+    }
+    if (sub === "export" && method === "GET") {
+      const quiz = await getQuiz(id, user.id);
+      if (!quiz) return fail(404, "Quiz not found");
+      return new Response(JSON.stringify(toExport(quiz), null, 2), {
+        headers: { "content-type": "application/json; charset=utf-8", "content-disposition": `attachment; filename="quiz-${id.slice(0, 8)}.json"` },
+      });
+    }
+    if (sub === "versions") {
+      const [own] = await q(`select 1 from quizzes where id=$1 and owner_id=$2`, [id, user.id]);
+      if (!own) return fail(404, "Quiz not found");
+      if (method === "GET")
+        return json(await q(`select id::int, label, at, data->>'title' title, jsonb_array_length(data->'questions') questions from quiz_versions where quiz_id=$1 order by id desc`, [id]));
+      if (method === "POST") {
+        const { versionId } = z.object({ versionId: z.number().int() }).parse(await req.json());
+        const [v] = await q(`select data from quiz_versions where id=$1 and quiz_id=$2`, [versionId, id]);
+        if (!v) return fail(404, "Version not found");
+        // keep what is being replaced, then restore as a draft
+        const current = await getQuiz(id, user.id);
+        await saveQuiz(user.id, id, current!, "Before restore");
+        await saveQuiz(user.id, id, quizSchema.parse({ ...v.data, status: "draft" }), "Restored");
+        return json({ ok: true });
+      }
     }
     if (method === "GET") {
       const quiz = await getQuiz(id, user.id);
       return quiz ? json(quiz) : fail(404, "Quiz not found");
     }
     if (method === "PUT") {
-      const quiz = quizSchema.parse(await req.json());
-      const issues = quiz.status === "published" ? quizProblems(quiz) : [];
-      if (issues.length) return fail(400, issues[0]);
-      const saved = await saveQuiz(user.id, id, quiz);
+      const body = await req.json();
+      const quiz = quizSchema.parse(body);
+      const issue = await blockers(quiz);
+      if (issue) return fail(400, issue);
+      const label = body.manual ? (quiz.status === "published" ? "Published" : "Saved draft") : undefined;
+      const saved = await saveQuiz(user.id, id, quiz, label);
       return saved ? json({ id: saved }) : fail(404, "Quiz not found");
     }
     if (method === "DELETE") {
@@ -147,7 +204,7 @@ async function route(req: Request, p: string[]): Promise<Response> {
       const input = aiRequest.parse(await req.json());
       if (limited(`ai:${user.id}`, 10, 3_600_000)) return fail(429, "AI limit reached. Try again in an hour.");
       try {
-        return json({ id: await saveQuiz(user.id, null, await generateQuiz(input)) });
+        return json({ id: await saveQuiz(user.id, null, await generateQuiz(input), "AI draft") });
       } catch (e) {
         if (e instanceof AiError) return fail(502, e.message);
         throw e;
@@ -158,16 +215,26 @@ async function route(req: Request, p: string[]): Promise<Response> {
   if (area === "samples") {
     if (method === "GET") return json(SAMPLES.map((s) => ({ title: s.title, category: s.category, questions: s.questions.length })));
     const sample = SAMPLES[Number(id)];
-    return sample ? json({ id: await saveQuiz(user.id, null, sample) }) : fail(404, "Not found");
+    return sample ? json({ id: await saveQuiz(user.id, null, sample, "Created") }) : fail(404, "Not found");
   }
 
   if (area === "bank") {
     if (method === "GET") return json(await getBank(user.id));
-    if (method === "POST") {
+    if (method === "POST" && !id) {
       const question = questionSchema.parse(await req.json());
       if (!question.text.trim()) return fail(400, "Write the question first");
-      await tx((c) => insertQuestion(c, user.id, null, 0, question));
-      return json({ ok: true });
+      const [newId] = await tx((c) => insertQuestions(c, user.id, null, [question]));
+      return json({ id: newId });
+    }
+    // the bank holds its own copies, so editing one never changes a quiz that used it
+    if (method === "PUT" && uuid(id)) {
+      const question = questionSchema.parse(await req.json());
+      if (!question.text.trim()) return fail(400, "Write the question first");
+      const newId = await tx(async (c) => {
+        const gone = await c.query(`delete from questions where id=$1 and owner_id=$2 and quiz_id is null`, [id, user.id]);
+        return gone.rowCount ? (await insertQuestions(c, user.id, null, [question]))[0] : null;
+      });
+      return newId ? json({ id: newId }) : fail(404, "Question not found");
     }
     if (method === "DELETE" && uuid(id)) {
       await q(`delete from questions where id=$1 and owner_id=$2 and quiz_id is null`, [id, user.id]);
@@ -177,7 +244,7 @@ async function route(req: Request, p: string[]): Promise<Response> {
 
   if (area === "games") {
     if (!id && method === "POST") {
-      const body = z.object({ quizId: z.string().uuid(), allowLateJoin: z.boolean() }).parse(await req.json());
+      const body = z.object({ quizId: z.string().uuid(), allowLateJoin: z.boolean().optional() }).parse(await req.json());
       return createGame(user, body.quizId, body.allowLateJoin);
     }
     if (!id && method === "GET")
@@ -202,6 +269,7 @@ async function handle(req: Request, ctx: { params: Promise<{ path: string[] }> }
     return await route(req, (await ctx.params).path);
   } catch (e) {
     if (e instanceof z.ZodError) return fail(400, e.issues[0]?.message ?? "Invalid input");
+    if (e instanceof MediaError) return fail(e.status, e.message);
     if (e instanceof SyntaxError) return fail(400, "Invalid request");
     console.error(e);
     return fail(500, "Something went wrong");

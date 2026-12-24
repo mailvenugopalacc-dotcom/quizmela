@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Question, Quiz } from "./types";
+import { DEFAULT_SETTINGS, type Question, type Quiz } from "./types";
 import { problems, questionSchema } from "./validate";
 
 export class AiError extends Error {}
@@ -62,6 +62,6 @@ export async function generateQuiz(input: z.infer<typeof aiRequest>): Promise<Qu
   if (!questions.length) throw new AiError("No usable questions came back. Try a clearer topic.");
   return {
     title: parsed.data.title.slice(0, 150) || input.topic.slice(0, 150), description: "AI draft: check every answer before publishing",
-    category: "AI draft", tags: ["ai"], status: "draft", theme: "dark", settings: { speedBonus: true, streakBonus: true }, questions,
+    category: "AI draft", tags: ["ai"], status: "draft", theme: "dark", settings: DEFAULT_SETTINGS, coverUrl: "", difficulty: input.difficulty, visibility: "private", questions,
   };
 }

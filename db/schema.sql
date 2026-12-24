@@ -54,3 +54,25 @@ create index if not exists events_session on game_events(session_id, id);
 create table if not exists achievements(
   participant_id uuid not null references participants on delete cascade, code text not null, primary key(participant_id, code));
 alter table participants add column if not exists avatar smallint not null default 0;
+
+-- Phase 3
+alter table quizzes add column if not exists cover_url text not null default '';
+alter table quizzes add column if not exists difficulty text not null default 'medium';
+alter table quizzes add column if not exists visibility text not null default 'private';
+create index if not exists quizzes_public on quizzes(updated_at desc) where visibility='public' and status='published';
+-- null time/points = use the quiz default
+alter table questions alter column time_limit drop not null;
+alter table questions alter column points drop not null;
+alter table questions add column if not exists shuffle boolean;
+alter table questions add column if not exists category text not null default '';
+alter table questions add column if not exists extras jsonb not null default '{}';
+alter table answer_options add column if not exists image_url text not null default '';
+create table if not exists media_assets(
+  id uuid primary key default gen_random_uuid(), owner_id uuid not null references users on delete cascade,
+  name text not null, file text not null unique, kind text not null check(kind in ('image','video')),
+  mime text not null, size int not null, width int, height int, duration real, created_at timestamptz not null default now());
+create index if not exists media_owner on media_assets(owner_id, created_at desc);
+create table if not exists quiz_versions(
+  id bigserial primary key, quiz_id uuid not null references quizzes on delete cascade,
+  label text not null, data jsonb not null, at timestamptz not null default now());
+create index if not exists versions_quiz on quiz_versions(quiz_id, id desc);

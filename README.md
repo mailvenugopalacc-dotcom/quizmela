@@ -27,7 +27,9 @@ On the dashboard, add a quiz from the **Sample library** to try a game at once.
 | `PORT` | `3000` | Web server port |
 | `TRUST_PROXY` | `0` | `1` behind a reverse proxy, to read the client IP from `X-Forwarded-For` |
 | `COOKIE_SECURE` | `0` | `1` when served over HTTPS |
-| `UPLOAD_DIR` | `./uploads` | Where question images are stored |
+| `UPLOAD_DIR` | `./uploads` | Where uploaded images and videos are stored when `S3_BUCKET` is empty |
+| `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT` | empty | Store media in an S3-compatible bucket (AWS S3, Cloudflare R2, Supabase Storage, MinIO). Set `S3_ENDPOINT` for non-AWS services |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | empty | Keys for the bucket |
 | `INTRO_MS` | `3000` | Countdown before each question |
 | `ANTHROPIC_API_KEY` | empty | Turns on the AI quiz generator (usage is billed to that key) |
 | `AI_MODEL` | `claude-sonnet-5-6` | Model used for AI drafts |
@@ -51,11 +53,38 @@ One Node process: Next.js (pages and REST API) plus Socket.IO (live play), with 
 
 Design tokens, components and the design review are in [DESIGN.md](DESIGN.md).
 
+## Quiz studio
+
+- **Question types:** multiple choice, true/false, multiple select, type the answer, poll (anonymous or identified), puzzle/ordering, image choice, video. Up to 100 questions a quiz.
+- **Saving:** autosave after a short pause, plus Save draft and Publish. Drafts may be incomplete. A published quiz is only overwritten by content that is still playable; other edits are kept in the browser and offered back on the next visit.
+- **Editing a published quiz** updates it for the next game. A game already running keeps its own copy. History keeps the last 30 versions, including each publish.
+- **Visibility:** *Public* and published means other signed-in hosts on this server can copy the quiz. Their copy is independent.
+- **Question bank:** quizzes take a copy of a bank question, so editing the bank never changes a quiz.
+- **Media:** PNG, JPG, GIF, WebP up to 5 MB; MP4, WebM up to 50 MB. A file in use can't be deleted. Cropping saves a new copy (a cropped GIF loses its animation). Media links are unguessable but anyone who has a link can open it, so players can load it without an account.
+- **Text:** `**bold**`, `*italic*`, lines starting `- ` or `1. ` for lists, `$x^2$` for maths. Any Unicode script.
+
+## Import and export
+
+Export gives a JSON file of one quiz. Importing it creates a new private draft. Media stays as links to the server it came from.
+
+CSV (download the template from the Import dialog; save as **CSV UTF-8**). One question per row, up to 100 rows:
+
+| Column | Meaning |
+|---|---|
+| `type` | `multiple`, `truefalse`, `multiselect`, `type`, `poll`, `order` (image and video questions need the studio) |
+| `question` | Question text |
+| `option1` … `option8` | Answers. For `type`, every option is accepted. For `order`, list them in the right order |
+| `correct` | Option numbers: `2`, or `1;3` for multiple select. Empty for `type`, `poll`, `order` |
+| `time`, `points`, `explanation`, `difficulty` | Optional |
+
+Errors name the row and the reason, and nothing is imported until the file is clean.
+
 ## Scoring
 
 Correct answer: the question's points, falling to half at the deadline (speed bonus, optional).
 Streak bonus (optional): +100 per consecutive correct answer after the first, up to +500.
-Multiple-select and ordering are all-or-nothing. Polls score nothing.
+Multiple-select can give partial credit (per question: none, share of correct picks, or minus wrong picks); partial answers get no streak bonus. Ordering is all-or-nothing. Polls score nothing.
+For typed answers with manual review on, the host can accept an answer during the reveal and the points are added then.
 
 ## Deploying
 
@@ -64,14 +93,15 @@ Serverless hosting such as Vercel cannot run the live server.
 
 1. Set `DATABASE_URL`, `COOKIE_SECURE=1`, `TRUST_PROXY=1`.
 2. Build: `npm ci && npm run build`. Release: `npm run db:push`. Start: `npm start`.
-3. Give `UPLOAD_DIR` a persistent disk, or uploaded images are lost on redeploy.
+3. Set `S3_BUCKET` (keep the bucket private), or give `UPLOAD_DIR` a persistent disk. Otherwise uploads are lost on redeploy.
 4. Run **one instance**.
 
 ## Tests
 
 ```bash
 createdb quizmela_test    # the tests WIPE this database (role quiz / password quiz)
-npm test                  # rules, API, and full games with 100 socket players
+npm test                  # rules, API, studio features and full games with 100 socket players
+                          # the S3 test needs: pip install 'moto[server]' boto3
 python tests/e2e.py http://localhost:3000   # browser flow; needs Playwright and a running server
 ```
 
@@ -80,7 +110,7 @@ python tests/e2e.py http://localhost:3000   # browser flow; needs Playwright and
 - AI generation is tested against a stubbed reply, not the real API.
 - Landing-page testimonials and paid plans are labelled placeholders. There is no billing.
 - Single server. Scaling out needs the Socket.IO Redis adapter, one owner per game, and shared rate limits.
-- Image storage is local disk, not object storage.
+- Media goes to local disk unless a bucket is configured. The S3 path is tested against a local stand-in (moto), not a real cloud account.
 - No password reset or email verification.
 - No nickname profanity filter (the host can remove players).
 - Participant data (nicknames, answers) is kept until deleted from the database. If children will play, decide a retention period and review privacy law first.

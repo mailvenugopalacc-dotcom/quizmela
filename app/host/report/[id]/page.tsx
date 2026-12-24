@@ -72,6 +72,12 @@ function Report() {
         rows={r.questions.map((x) => [x.number, x.text,
           x.accuracy === null ? "Poll" : <div className="flex items-center gap-2"><div className="h-2 w-24 rounded bg-line"><div className="h-2 rounded bg-good" style={{ width: `${x.accuracy}%` }} /></div>{x.accuracy}%</div>,
           x.correct ?? "–", x.incorrect ?? "–", x.noAnswer, secs(x.avgResponseMs)])} />
+      {r.questions.filter((x) => x.votes).map((x) => (
+        <section key={x.number} className="grid gap-2">
+          <h2 className="text-2xl font-extrabold">Who voted what: Q{x.number}. {x.text}</h2>
+          <Table head={["Option", "Voters"]} rows={x.votes!.map((v) => [v.option, v.names.join(", ") || "–"])} />
+        </section>
+      ))}
       <h2 className="text-2xl font-extrabold">Players</h2>
       <Table head={["Rank", "Nickname", "Score", "Correct", "Incorrect", "Answered", "Avg time", "Best streak"]}
         rows={r.players.map((p) => [p.rank, <span key="n" className="flex items-center gap-2"><Avatar id={p.avatar} size={28} />{p.nickname}</span>, p.score, p.correct, p.incorrect, p.answered, secs(p.avgResponseMs), p.best_streak])} />
