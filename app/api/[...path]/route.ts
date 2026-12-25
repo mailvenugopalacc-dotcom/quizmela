@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { AiError, aiEnabled, aiRequest, generateQuiz } from "../../../lib/ai";
 import { setup } from "../../../lib/gen/llm";
+import { allow, Refused } from "../../../lib/gen/store";
 import { AVATARS } from "../../../lib/avatars";
 import { COOKIE, createSession, readCookie, sessionCookie, userFromCookie, type User } from "../../../lib/auth";
 import { q, tx } from "../../../lib/db";
@@ -8,12 +9,13 @@ import { fromCsv, fromJson, toExport } from "../../../lib/importers";
 import { friends, organizations, profile, updateProfile } from "../../../lib/progress";
 import { filters, leaderboard } from "../../../lib/leaderboards";
 import { openSession, presets } from "../../../lib/games";
-import { log, newId } from "../../../lib/log";
+import { sameOrigin } from "../../../lib/http";
+import { log, newId, traced } from "../../../lib/log";
 import { addMedia, deleteMedia, listMedia, MediaError, missingMedia } from "../../../lib/media";
 import { getBank, getQuiz, insertQuestions, saveQuiz } from "../../../lib/quizzes";
 import { buildReport, toCsv } from "../../../lib/reports";
 import { SAMPLES } from "../../../lib/samples";
-import { blocked, checkPassword, hashPassword, limited, sha } from "../../../lib/security";
+import { blocked, checkPassword, hashPassword, limited, newToken, sha } from "../../../lib/security";
 import { rulesSchema, type Rules } from "../../../lib/rules";
 import * as cup from "../../../lib/tournaments";
 import type { Quiz } from "../../../lib/types";
@@ -25,6 +27,9 @@ const uuid = (s?: string) => !!s && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-
 
 const credentials = z.object({ email: z.string().trim().toLowerCase().email().max(200), password: z.string().min(8, "Password needs at least 8 characters").max(200) });
 
+const FAILED_LOGINS = 50;
+let decoy: string | undefined;
+
 async function auth(req: Request, p: string[], ip: string) {
   const body = await req.json();
   if (p[1] === "logout") {
@@ -33,9 +38,10 @@ async function auth(req: Request, p: string[], ip: string) {
     return json({ ok: true }, 200, { "set-cookie": sessionCookie("", 0) });
   }
   const { email, password } = credentials.parse(body);
-  if (limited(`auth:${ip}:${email}`, 10)) return fail(429, "Too many attempts. Wait a minute.");
+  if (limited(`auth:${ip}:${email}`, 10) || blocked(`authfail:${ip}`, FAILED_LOGINS)) return fail(429, "Too many attempts. Wait a minute.");
   if (p[1] === "register") {
     const name = z.string().trim().min(1, "Enter your name").max(80).parse(body.name);
+    if (limited(`register:${ip}`, Number(process.env.REGISTER_LIMIT) || 60, 3_600_000)) return fail(429, "Too many new accounts from this network. Try again later.");
     const [u] = await q(`insert into users(email,name,password_hash) values($1,$2,$3) on conflict(email) do nothing returning id`,
       [email, name, await hashPassword(password)]);
     if (!u) return fail(409, "That email already has an account");
@@ -43,7 +49,12 @@ async function auth(req: Request, p: string[], ip: string) {
   }
   if (p[1] === "login") {
     const [u] = await q(`select id,password_hash from users where email=$1`, [email]);
-    if (!u || !(await checkPassword(password, u.password_hash))) return fail(401, "Wrong email or password");
+    // an unknown email costs the same time as a wrong password
+    const right = await checkPassword(password, u?.password_hash ?? (decoy ??= await hashPassword(newToken())));
+    if (!u || !right) {
+      limited(`authfail:${ip}`, FAILED_LOGINS, 15 * 60_000); // only failures count, so a shared address isn't locked out by sign-ins
+      return fail(401, "Wrong email or password");
+    }
     return json({ ok: true }, 200, { "set-cookie": await createSession(u.id) });
   }
   return fail(404, "Not found");
@@ -130,8 +141,7 @@ async function route(req: Request, p: string[]): Promise<Response> {
 
   if (method !== "GET") {
     // CSRF: browsers send Origin on cross-site writes
-    const origin = req.headers.get("origin");
-    if (origin && new URL(origin).host !== req.headers.get("host")) return fail(403, "Cross-site request refused");
+    if (!sameOrigin(req.headers.get("origin"), req.headers.get("host"))) return fail(403, "Cross-site request refused");
   }
 
   if (p[0] === "auth" && method === "POST") return auth(req, p, ip);
@@ -265,9 +275,13 @@ async function route(req: Request, p: string[]): Promise<Response> {
       const input = aiRequest.parse(await req.json());
       if (limited(`ai:${user.id}`, 10, 3_600_000)) return fail(429, "AI limit reached. Try again in an hour.");
       try {
-        return json({ id: await saveQuiz(user.id, null, await generateQuiz(input), "AI draft") });
+        await allow(user.id, input.count * 700); // the same daily token budget as the AI generator
+        const quiz = await generateQuiz(input, (u) => q(`insert into ai_usage(owner_id,operation,provider,model,input_tokens,output_tokens) values($1,'quick',$2,$3,$4,$5)`,
+          [user.id, u.provider, u.model, u.input, u.output]));
+        return json({ id: await saveQuiz(user.id, null, quiz, "AI draft") });
       } catch (e) {
         if (e instanceof AiError) return fail(502, e.message);
+        if (e instanceof Refused) return fail(e.status, e.message);
         throw e;
       }
     }
@@ -379,7 +393,8 @@ async function route(req: Request, p: string[]): Promise<Response> {
   return fail(404, "Not found");
 }
 
-async function handle(req: Request, ctx: { params: Promise<{ path: string[] }> }) {
+const handle = (req: Request, ctx: { params: Promise<{ path: string[] }> }) => traced(() => respond(req, ctx));
+async function respond(req: Request, ctx: { params: Promise<{ path: string[] }> }) {
   try {
     return await route(req, (await ctx.params).path);
   } catch (e) {

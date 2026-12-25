@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { DEFAULT_SETTINGS, type Question, type Quiz } from "./types";
-import { AiError, ask, setup } from "./gen/llm";
+import { AiError, ask, setup, type Usage } from "./gen/llm";
 import { problems, questionSchema } from "./validate";
 
 export { AiError };
@@ -19,11 +19,12 @@ const reply = z.object({
 });
 
 /** Returns an unpublished quiz, so a person checks the facts before anyone plays it. */
-export async function generateQuiz(input: z.infer<typeof aiRequest>): Promise<Quiz> {
+export async function generateQuiz(input: z.infer<typeof aiRequest>, onUsage?: (u: Usage) => unknown): Promise<Quiz> {
   const data = await ask({
     system: "You write accurate, age-appropriate quiz questions.",
     user: `Write ${input.count} ${input.difficulty} multiple-choice or true/false questions in ${input.language}. Topic: ${input.topic}`,
     schema: reply,
+    onUsage,
   });
 
   const questions: Question[] = data.questions.slice(0, input.count).flatMap((x) => {

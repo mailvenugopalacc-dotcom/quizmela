@@ -1,5 +1,4 @@
 /** Analytics timing on made-up volume. Wipes the database it is given; use a scratch one. */
-import { readFileSync } from "node:fs";
 
 const url = process.env.VOLUME_DATABASE_URL;
 if (!url) throw new Error("Set VOLUME_DATABASE_URL to a scratch database (it is wiped)");
@@ -11,7 +10,7 @@ async function main() {
   const data = await import("../lib/analytics/query");
   const { reads, ensureFacts } = await import("../lib/analytics/facts");
   await pool.query("drop schema public cascade; create schema public");
-  await pool.query(readFileSync("db/schema.sql", "utf8"));
+  await (await import("../db/migrate")).migrate(pool);
   const [u] = await q(`insert into users(email,name,password_hash) values('v@test.dev','V','x') returning id`);
   const snap = { title: "Volume", questions: Array.from({ length: QUESTIONS }, (_, i) => ({ type: "multiple", text: `Question ${i}`, difficulty: "medium", timeLimit: 20, category: `Topic ${i % 4}`, options: ["a", "b", "c", "d"].map((id) => ({ id, text: id })), correct: ["a"] })) };
   await q(`insert into game_sessions(host_id,pin,snapshot,phase,ended_at) select $1, lpad(n::text,6,'0'), $2, 'finished', now() - make_interval(hours => n) from generate_series(1,$3) n`, [u.id, JSON.stringify(snap), GAMES]);

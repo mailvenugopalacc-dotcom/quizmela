@@ -1,5 +1,4 @@
 import { execFileSync, spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import type { AddressInfo } from "node:net";
 import { io as connect, type Socket } from "socket.io-client";
@@ -60,7 +59,7 @@ async function until(s: Socket, test: (v: any) => boolean) {
 
 beforeAll(async () => {
   await pool.query("drop schema public cascade; create schema public");
-  await pool.query(readFileSync("db/schema.sql", "utf8"));
+  await (await import("../db/migrate")).migrate(pool);
   cookie = await register("studio@test.dev");
   other = await register("studio2@test.dev");
   app = createApp((_req, res) => res.writeHead(404).end());

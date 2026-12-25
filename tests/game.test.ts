@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { io as connect, type Socket } from "socket.io-client";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -60,7 +59,7 @@ async function stop() {
 
 beforeAll(async () => {
   await pool.query("drop schema public cascade; create schema public");
-  await pool.query(readFileSync("db/schema.sql", "utf8"));
+  await (await import("../db/migrate")).migrate(pool);
   cookie = await register("host@test.dev");
   await start();
 });

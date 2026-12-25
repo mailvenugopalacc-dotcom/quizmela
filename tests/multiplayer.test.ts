@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { io as connect, type Socket } from "socket.io-client";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -63,7 +62,7 @@ async function join(pin: string, nickname: string) {
 
 beforeAll(async () => {
   await pool.query("drop schema public cascade; create schema public");
-  await pool.query(readFileSync("db/schema.sql", "utf8"));
+  await (await import("../db/migrate")).migrate(pool);
   const req = await call("POST", "auth/register", { email: "mp@test.dev", password: "correct horse", name: "Host" });
   cookie = req.headers.get("set-cookie")!.split(";")[0];
   app = createApp((_req, res) => res.writeHead(404).end());

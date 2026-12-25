@@ -4,6 +4,7 @@ import { userFromCookie } from "../../../../lib/auth";
 import { MAX_FILE, OCR_LANGUAGES } from "../../../../lib/gen/extract";
 import * as gen from "../../../../lib/gen/store";
 import { retryJob } from "../../../../lib/gen/jobs";
+import { sameOrigin } from "../../../../lib/http";
 import { log, newId } from "../../../../lib/log";
 import { MediaError } from "../../../../lib/media";
 import { limited } from "../../../../lib/security";
@@ -39,8 +40,7 @@ async function addSource(req: Request, owner: string) {
 async function route(req: Request, p: string[]): Promise<Response> {
   const method = req.method;
   if (method !== "GET") {
-    const origin = req.headers.get("origin");
-    if (origin && new URL(origin).host !== req.headers.get("host")) return fail(403, "Cross-site request refused");
+    if (!sameOrigin(req.headers.get("origin"), req.headers.get("host"))) return fail(403, "Cross-site request refused");
   }
   const user = await userFromCookie(req.headers.get("cookie"));
   if (!user) return fail(401, "Please sign in");

@@ -1,5 +1,6 @@
 /** Turns finished games into analytics rows. Reads only what the game recorded; never runs during play. */
 import pg from "pg";
+import { log } from "../log";
 
 // A small pool of its own, so a heavy report can't take the connections live games need.
 const g = globalThis as unknown as { __reads?: pg.Pool };
@@ -7,6 +8,7 @@ export const reads = (g.__reads ??= new pg.Pool({
   connectionString: process.env.DATABASE_URL ?? "postgres://quiz:quiz@localhost:5432/quizmela",
   max: 3, statement_timeout: 20_000,
 }));
+if (!reads.listenerCount("error")) reads.on("error", (e) => log("db_connection_lost", { pool: "reports", message: e.message }, "error"));
 export async function rq<T = any>(sql: string, params: unknown[] = []): Promise<T[]> {
   return (await reads.query(sql, params)).rows as T[];
 }

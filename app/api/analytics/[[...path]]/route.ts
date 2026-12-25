@@ -10,6 +10,7 @@ import { revisionQuiz } from "../../../../lib/analytics/revision";
 import { userFromCookie } from "../../../../lib/auth";
 import { q } from "../../../../lib/db";
 import { AiError, setup } from "../../../../lib/gen/llm";
+import { sameOrigin } from "../../../../lib/http";
 import { log, newId } from "../../../../lib/log";
 import { limited } from "../../../../lib/security";
 
@@ -25,8 +26,7 @@ const threshold = z.object({ gap: z.coerce.number().min(1).max(99).default(THRES
 async function route(req: Request, p: string[]): Promise<Response> {
   const method = req.method;
   if (method !== "GET") {
-    const origin = req.headers.get("origin");
-    if (origin && new URL(origin).host !== req.headers.get("host")) return fail(403, "Cross-site request refused");
+    if (!sameOrigin(req.headers.get("origin"), req.headers.get("host"))) return fail(403, "Cross-site request refused");
   }
   const user = await userFromCookie(req.headers.get("cookie"));
   if (!user) return fail(401, "Please sign in");

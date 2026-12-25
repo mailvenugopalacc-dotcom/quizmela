@@ -1,5 +1,8 @@
+import { randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { Server } from "socket.io";
+import { pool } from "../lib/db";
+import { bodyLimit, MB, sameOrigin } from "../lib/http";
 import { getFile } from "../lib/storage";
 import { attachEngine } from "./engine";
 
@@ -30,12 +33,46 @@ async function serveUpload(req: IncomingMessage, res: ServerResponse) {
   (await file.open(range)).on("error", () => res.destroy()).pipe(res);
 }
 
+// Next's inline bootstrap scripts need 'unsafe-inline'; its dev server also needs eval
+const CSP = ["default-src 'self'", `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"}`,
+  "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob: https:", "media-src 'self' blob: https:", "font-src 'self' data:",
+  "connect-src 'self'", "frame-src 'self' https://www.youtube-nocookie.com", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'self'"].join("; ");
+const MAX_UPLOADS = Number(process.env.UPLOAD_CONCURRENCY) || 4;
+
 export function createApp(handle: (req: IncomingMessage, res: ServerResponse) => unknown) {
+  let uploading = 0;
+  const refuse = (req: IncomingMessage, res: ServerResponse, status: number, error: string) => {
+    res.writeHead(status, { "content-type": "application/json", connection: "close" }).end(JSON.stringify({ error }));
+    req.resume(); // discard what is still arriving
+  };
   const http = createServer((req, res) => {
     req.headers["x-client-ip"] = clientIp(req); // overwrite anything the client sent
     res.setHeader("x-content-type-options", "nosniff");
     res.setHeader("x-frame-options", "SAMEORIGIN"); // the editor previews screens in a frame
     res.setHeader("referrer-policy", "same-origin");
+    res.setHeader("content-security-policy", CSP);
+    res.setHeader("permissions-policy", "camera=(), microphone=(), geolocation=()");
+    if (process.env.COOKIE_SECURE === "1") res.setHeader("strict-transport-security", "max-age=31536000; includeSubDomains");
+    const requestId = randomUUID().slice(0, 8);
+    req.headers["x-request-id"] = requestId;
+    res.setHeader("x-request-id", requestId);
+    const path = (req.url ?? "/").split("?")[0];
+    // health checks: "is the process up" and "can it do its job"; neither says anything more
+    if (path === "/api/health") return void res.writeHead(200, { "content-type": "application/json" }).end('{"ok":true}');
+    if (path === "/api/ready") return void pool.query("select 1").then(
+      () => res.writeHead(200, { "content-type": "application/json" }).end('{"ok":true}'),
+      () => res.writeHead(503, { "content-type": "application/json" }).end('{"ok":false}'));
+    // body limits are enforced before anything reads the body
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      if (req.headers["transfer-encoding"]) return refuse(req, res, 411, "Send a Content-Length");
+      const length = Number(req.headers["content-length"] ?? 0), limit = bodyLimit(path);
+      if (length > limit) return refuse(req, res, 413, "That request is too large");
+      if (length > 5 * MB) {
+        if (uploading >= MAX_UPLOADS) return refuse(req, res, 503, "The server is busy with other uploads. Try again in a moment.");
+        uploading++;
+        res.once("close", () => uploading--);
+      }
+    }
     if (req.url?.startsWith("/uploads/")) return void serveUpload(req, res).catch(() => res.destroy());
     handle(req, res);
   });
@@ -43,8 +80,7 @@ export function createApp(handle: (req: IncomingMessage, res: ServerResponse) =>
     maxHttpBufferSize: 10_000,
     // same-origin only
     allowRequest: (req, done) => {
-      const origin = req.headers.origin;
-      done(null, !origin || new URL(origin).host === req.headers.host);
+      done(null, sameOrigin(req.headers.origin, req.headers.host));
     },
   });
   io.use((socket, next) => {

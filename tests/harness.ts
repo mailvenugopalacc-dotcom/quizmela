@@ -1,5 +1,4 @@
 /** A real server on a random port with a wiped test database, plus socket clients. Import before anything that reads env. */
-import { readFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { io as connect, type Socket } from "socket.io-client";
 import { expect } from "vitest";
@@ -13,7 +12,7 @@ export async function harness() {
   const api = await import("../app/api/[...path]/route");
   const { createApp } = await import("../server/create");
   await pool.query("drop schema public cascade; create schema public");
-  await pool.query(readFileSync("db/schema.sql", "utf8"));
+  await (await import("../db/migrate")).migrate(pool);
   const app = createApp((_req, res) => res.writeHead(404).end());
   await new Promise<void>((r) => app.http.listen(0, r));
   const url = `http://localhost:${(app.http.address() as AddressInfo).port}`;

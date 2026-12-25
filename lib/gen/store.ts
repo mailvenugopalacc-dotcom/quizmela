@@ -38,7 +38,7 @@ export async function usedToday(owner: string) {
   const [r] = await q(`select coalesce(sum(input_tokens+output_tokens),0)::int n from ai_usage where owner_id=$1 and at > now() - interval '24 hours'`, [owner]);
   return r.n as number;
 }
-async function allow(owner: string, extra: number) {
+export async function allow(owner: string, extra: number) {
   const s = setup();
   if (!s.ready) throw new Refused(s.problem, 503);
   if ((await usedToday(owner)) + extra > dailyLimit()) throw new Refused("That would pass today's AI limit for your account. Try fewer questions or come back tomorrow.", 429);

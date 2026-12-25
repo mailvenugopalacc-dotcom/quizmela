@@ -3,7 +3,7 @@ import { anonymiseOld } from "../lib/analytics/facts";
 import { userFromCookie } from "../lib/auth";
 import { AVATARS } from "../lib/avatars";
 import { BASE_AVATARS } from "../lib/cosmetics";
-import { q, tx } from "../lib/db";
+import { q, retry, tx } from "../lib/db";
 import { ALLOWED, statusOf, TERMINAL } from "../lib/lifecycle";
 import { correlationId, log, newId, traced } from "../lib/log";
 import { DEFAULT_RULES, earn, risky, scoreQuestion, teamTable, wagerLimit } from "../lib/rules";
@@ -243,7 +243,7 @@ export function attachEngine(io: Server) {
   /** An event that also goes in the session's history. */
   async function announce(g: Game, type: string, data: object = {}, to?: string | string[]) {
     emit(g, type, data, to);
-    await q(`insert into game_events(session_id,type,payload) values($1,$2,$3)`, [g.id, type, JSON.stringify({ ...data, correlationId: correlationId() })]);
+    await retry(() => q(`insert into game_events(session_id,type,payload) values($1,$2,$3)`, [g.id, type, JSON.stringify({ ...data, correlationId: correlationId() })]));
   }
   const timer = (g: Game) => emit(g, "QUESTION_TIMER_UPDATED", { index: g.index, endsAt: g.endsAt, pausedMs: g.pausedMs, serverNow: Date.now() });
   function beat(g: Game) {
@@ -270,9 +270,9 @@ export function attachEngine(io: Server) {
   const failure = (g: Game | null, e: unknown) => log("error", { sessionId: g?.id, message: (e as Error).message, stack: (e as Error).stack }, "error");
 
   const persist = (g: Game) =>
-    q(`update game_sessions set phase=$2,q_index=$3,phase_ends_at=$4,paused_ms=$5,last_activity=now(),
+    retry(() => q(`update game_sessions set phase=$2,q_index=$3,phase_ends_at=$4,paused_ms=$5,last_activity=now(),
        ended_at=case when $2 in ('finished','cancelled') then now() else ended_at end where id=$1`,
-      [g.id, g.phase, g.index, g.endsAt === null ? null : new Date(g.endsAt), g.pausedMs]);
+      [g.id, g.phase, g.index, g.endsAt === null ? null : new Date(g.endsAt), g.pausedMs]));
 
   async function enter(g: Game, phase: Phase, durationMs: number | null) {
     clearTimeout(g.timer);
@@ -365,7 +365,7 @@ export function attachEngine(io: Server) {
     clearTimeout(g.timer);
     clearInterval(g.heartbeat);
     // One transaction: either the whole question is scored or none of it is.
-    await tx(async (c) => {
+    await retry(() => tx(async (c) => {
       await c.query(`update participants p set score=v.score, streak=v.streak, best_streak=v.best, lives=v.lives, out_at=v.out_at
         from unnest($1::uuid[],$2::int[],$3::int[],$4::int[],$5::int[],$6::int[]) v(id,score,streak,best,lives,out_at) where p.id=v.id`,
         [players.map((p) => p.id), players.map((p) => p.score), players.map((p) => p.streak), players.map((p) => p.best), players.map((p) => p.lives), players.map((p) => p.outAt)]);
@@ -379,7 +379,7 @@ export function attachEngine(io: Server) {
       await c.query(`insert into achievements(participant_id,code) select * from unnest($1::uuid[],$2::text[]) on conflict do nothing`,
         [awards.map((a) => a[0]), awards.map((a) => a[1])]);
       await c.query(`update game_sessions set phase='reveal', phase_ends_at=null, paused_ms=null, last_activity=now() where id=$1`, [g.id]);
-    });
+    }));
     log("scored", { sessionId: g.id, index: g.index, answers: answered.length, players: players.length, ms: Math.round(performance.now() - started) });
     await announce(g, "ANSWER_EVALUATED", { index: g.index });
     await announce(g, "QUESTION_ENDED", { index: g.index });
@@ -620,6 +620,8 @@ export function attachEngine(io: Server) {
       nextCleanUp = Date.now() + 3_600_000;
       await anonymiseOld(RETENTION_DAYS);
     }
+    await q(`delete from auth_sessions where expires_at < now()`);
+    await q(`delete from email_tokens where expires_at < now()`);
     for (const { id } of await q<{ id: string }>(`select id from game_sessions where (phase='finished' and settled_at is null)
       or (phase in ('finished','cancelled') and id in (select session_id from tournament_matches where status='live')) order by ended_at limit 50`)) await settle(id);
     const idle = await q<{ id: string }>(`select id from game_sessions where phase not in ('finished','cancelled') and last_activity < now() - make_interval(secs => $1)`, [TTL_MS / 1000]);

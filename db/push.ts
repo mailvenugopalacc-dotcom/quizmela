@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
 import { pool } from "../lib/db";
-await pool.query(readFileSync(new URL("./schema.sql", import.meta.url), "utf8"));
-console.log("Schema applied");
+import { migrate } from "./migrate";
+const applied = await migrate(pool);
+console.log(applied.length ? `Schema up to date. Applied: ${applied.join(", ")}` : "Schema up to date");
 await pool.end();
