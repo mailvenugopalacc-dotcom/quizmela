@@ -20,9 +20,13 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        tts = new TextToSpeech(this, status -> {
-            ready = status == TextToSpeech.SUCCESS;
-            if (ready && waiting != null) say(waiting[0], waiting[1], Float.parseFloat(waiting[2]));
+        // no lambdas in this file: the dex tool turns them into calls Android does not have
+        tts = new TextToSpeech(this, new TextToSpeech.OnInitListener() {
+            @Override
+            public void onInit(int status) {
+                ready = status == TextToSpeech.SUCCESS;
+                if (ready && waiting != null) say(waiting[0], waiting[1], Float.parseFloat(waiting[2]));
+            }
         });
         web = new WebView(this);
         WebSettings s = web.getSettings();

@@ -37,6 +37,7 @@ aapt2 compile --dir "$T/res" -o "$T/res.zip"
 aapt2 link -I $JAR --manifest android/AndroidManifest.xml --warn-manifest-validation -A "$T/assets" -o "$T/unsigned.apk" "$T/res.zip"
 javac -nowarn -source 8 -target 8 -classpath $JAR -d "$T/classes" android/src/com/quizmela/hindi/MainActivity.java
 dalvik-exchange --dex --min-sdk-version=26 --output="$T/classes.dex" "$T/classes"
+if grep -q LambdaMetafactory "$T/classes.dex"; then echo "lambda in Java code: the app would crash on start" >&2; exit 1; fi
 (cd "$T" && zip -qj unsigned.apk classes.dex)
 zipalign -f -p 4 "$T/unsigned.apk" "$T/aligned.apk"
 apksigner sign --ks "$KEY" --ks-pass env:KEYPASS --out "$OUT" "$T/aligned.apk"
