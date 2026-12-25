@@ -62,7 +62,7 @@ export function assignSpecials(questions: SnapQuestion[], specials: Special[], r
   // "last player standing" covers the closing third of the game
   const tail = specials.includes("standing") ? Math.max(1, Math.ceil(n / 3)) : 0;
   for (let i = n - tail; i < n; i++) out[i].special = "standing";
-  const free = out.map((x, i) => i).filter((i) => i > 0 && i < n - tail && out[i].type !== "poll");
+  const free = out.map((_, i) => i).filter((i) => i > 0 && i < n - tail && out[i].type !== "poll");
   const order: Special[] = ["comeback", "sudden", "double", "lightning", "mystery", "bonus"];
   for (const s of order.filter((s) => specials.includes(s))) {
     if (!free.length) break;

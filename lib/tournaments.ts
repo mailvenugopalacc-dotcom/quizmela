@@ -147,7 +147,7 @@ export const start = (tid: string, userId: string, order?: string[]) => owned(ti
   await audit(c, tid, `organizer:${userId}`, "started", { seeds: seeded });
 });
 
-export function label(t: Pick<Tournament, "format">, all: Match[], m: Match) {
+export function label(_t: Pick<Tournament, "format">, all: Match[], m: Match) {
   const last = Math.max(...all.filter((x) => x.bracket === m.bracket).map((x) => x.round));
   return `${roundName(m.bracket, m.round, last)}${all.filter((x) => x.bracket === m.bracket && x.round === m.round).length > 1 ? `, match ${m.slot + 1}` : ""}`;
 }

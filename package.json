@@ -11,7 +11,8 @@
     "admin": "tsx scripts/admin.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --no-file-parallelism",
-    "load": "tsx tests/load.ts"
+    "load": "tsx tests/load.ts",
+    "lint": "biome lint"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1197.0",
@@ -36,6 +37,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/katex": "^0.16.8",
     "@types/node": "^26.6.12",

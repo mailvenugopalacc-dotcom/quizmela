@@ -7,7 +7,7 @@ import GameSetup from "../../components/GameSetup";
 import HostShell from "../../components/HostShell";
 import { useToast } from "../../components/Providers";
 import { ImportDialog } from "../../components/studio/dialogs";
-import { Confirm, Modal, Skeletons } from "../../components/ui";
+import { Confirm, Skeletons } from "../../components/ui";
 import { api } from "../../lib/client";
 
 type Card = { id: string; title: string; description: string; category: string; tags: string[]; status: string; questions: number; seconds: number; image: string; updated_at: string };

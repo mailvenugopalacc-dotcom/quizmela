@@ -1,0 +1,32 @@
+# One server: the app, its database and HTTPS. Set DOMAIN and POSTGRES_PASSWORD in .env first (see docs/DEPLOYMENT.md).
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment: { POSTGRES_USER: quiz, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?set it in .env}", POSTGRES_DB: quizmela }
+    volumes: [dbdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U quiz -d quizmela"], interval: 5s, retries: 12 }
+  migrate:
+    build: .
+    command: ["node", "--import", "tsx", "db/push.ts"]
+    environment: &db { DATABASE_URL: "postgres://quiz:${POSTGRES_PASSWORD}@db:5432/quizmela" }
+    depends_on: { db: { condition: service_healthy } }
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      <<: *db
+      TRUST_PROXY: "1"
+      COOKIE_SECURE: "1"
+      UPLOAD_DIR: /app/uploads
+    volumes: [uploads:/app/uploads]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+  web:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    command: ["caddy", "reverse-proxy", "--from", "${DOMAIN:?set it in .env}", "--to", "app:3000"]
+    volumes: [caddydata:/data]
+    depends_on: [app]
+volumes: { dbdata: {}, uploads: {}, caddydata: {} }

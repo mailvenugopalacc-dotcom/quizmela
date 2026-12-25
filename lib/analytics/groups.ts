@@ -1,5 +1,5 @@
 /** Classes: a teacher's own list of players and the quizzes set for them. */
-import { q, tx } from "../db";
+import { q } from "../db";
 import { ensureFacts, rq } from "./facts";
 import { pct, verdict } from "./insights";
 import { overview, people, PERSON, scope, topics, type Filters } from "./query";

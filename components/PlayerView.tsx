@@ -48,7 +48,7 @@ export default function PlayerView({ s, t, left, tip = 0, busy = false, online =
               <span className="chip shrink-0">{t.score}: <CountUp value={s.score} /></span>
             </div>
             {s.match && <p className="chip mx-auto">🏆 {s.match.label}</p>}
-            {s.phase === "lobby" && <p className="text-center text-sm text-muted">{s.account ? t.signedIn : <>{t.guest} <a className="underline" href="/profile" target="_blank">{t.signIn}</a></>}</p>}
+            {s.phase === "lobby" && <p className="text-center text-sm text-muted">{s.account ? t.signedIn : <>{t.guest} <a className="underline" href="/profile" target="_blank" rel="noopener">{t.signIn}</a></>}</p>}
             {s.teams.length > 0 && s.phase !== "finished" && (
               <div className="flex flex-wrap items-center justify-center gap-2 font-bold">
                 <span className="chip text-base" style={{ borderColor: team?.color, borderWidth: 3 }}>{team ? <><Avatar id={team.avatar} size={22} /> {team.name}{s.captain && <> · 👑 {t.captain}</>}</> : t.noTeam}</span>

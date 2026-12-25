@@ -18,7 +18,7 @@ export async function harness() {
   const url = `http://localhost:${(app.http.address() as AddressInfo).port}`;
 
   async function call(method: "GET" | "POST" | "PUT" | "DELETE", path: string, body?: unknown, cookie = "") {
-    const [route, query] = path.split("?");
+    const [route] = path.split("?");
     const req = new Request(`http://test/api/${path}`, { method, headers: { cookie, "x-client-ip": "9.9.9.9", "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
     const res = await api[method](req, { params: Promise.resolve({ path: route.split("/") }) });
     return { status: res.status, headers: res.headers, data: res.headers.get("content-type")?.includes("json") ? await res.json() : await res.text() };

@@ -1,0 +1,51 @@
+{
+  "files": {
+    "includes": [
+      "app/**",
+      "components/**",
+      "lib/**",
+      "server/**",
+      "server.ts",
+      "db/**",
+      "scripts/**",
+      "tests/**/*.ts"
+    ]
+  },
+  "formatter": {
+    "enabled": false
+  },
+  "assist": {
+    "enabled": false
+  },
+  "css": {
+    "linter": {
+      "enabled": false
+    }
+  },
+  "linter": {
+    "rules": {
+      "correctness": {
+        "useExhaustiveDependencies": "off",
+        "useHookAtTopLevel": "off",
+        "useJsxKeyInIterable": "off"
+      },
+      "suspicious": {
+        "noExplicitAny": "off",
+        "noControlCharactersInRegex": "off",
+        "noAssignInExpressions": "off",
+        "useIterableCallbackReturn": "off",
+        "noArrayIndexKey": "off",
+        "noFocusedTests": "off"
+      },
+      "security": {
+        "noDangerouslySetInnerHtml": "off"
+      },
+      "preset": "recommended",
+      "a11y": "off",
+      "complexity": "off",
+      "performance": "off",
+      "style": "off",
+      "nursery": "off"
+    }
+  }
+}

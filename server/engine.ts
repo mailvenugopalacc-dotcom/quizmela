@@ -1,7 +1,6 @@
 import type { Server, Socket } from "socket.io";
 import { anonymiseOld } from "../lib/analytics/facts";
 import { userFromCookie } from "../lib/auth";
-import { AVATARS } from "../lib/avatars";
 import { BASE_AVATARS } from "../lib/cosmetics";
 import { q, retry, tx } from "../lib/db";
 import { ALLOWED, statusOf, TERMINAL } from "../lib/lifecycle";
@@ -732,7 +731,7 @@ export function attachEngine(io: Server) {
             // with manual assignment the host places them; someone joining late can't wait for that
             if (rulesOf(g).teams?.assign !== "manual" || g.phase !== "lobby") team = free.id;
           }
-          let row;
+          let row: { id: string };
           try {
             [row] = await q(`with touched as (update game_sessions set last_activity=now() where id=$1)
               insert into participants(session_id,nickname,token_hash,avatar,user_id,frame,team_id,member_id) values($1,$2,$3,$4,$5,$6,$7,$8) returning id`, [g.id, shown, sha(token), face, userId, frame, team, ticket?.memberId ?? null]);
