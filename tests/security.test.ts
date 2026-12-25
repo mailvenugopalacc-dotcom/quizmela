@@ -86,3 +86,29 @@ describe("scoring survives a database outage", () => {
     expect(failures).toBeLessThanOrEqual(0);
   });
 });
+
+describe("operator dashboard", () => {
+  it("is visible to admins only", async () => {
+    const cookie = await h.account("Ops");
+    expect((await h.call("GET", "admin/system", undefined, cookie)).status).toBe(404);
+    await h.q(`update users set role='admin' where id=(select user_id from auth_sessions order by expires_at desc limit 1)`);
+    const r = await h.call("GET", "admin/system", undefined, cookie);
+    expect(r.status).toBe(200);
+    expect(r.data).toMatchObject({ database: { ok: true }, activeGames: expect.any(Number) });
+  });
+  it("sends an alert when errors pile up", async () => {
+    const got: string[] = [];
+    const { createServer } = await import("node:http");
+    const hook = createServer((req, res) => { let b = ""; req.on("data", (d) => (b += d)).on("end", () => { got.push(b); res.end(); }); });
+    await new Promise<void>((r) => hook.listen(0, r));
+    process.env.ALERT_WEBHOOK_URL = `http://localhost:${(hook.address() as any).port}`;
+    const { log } = await import("../lib/log");
+    const { checkAlerts } = await import("../lib/system");
+    for (let i = 0; i < 12; i++) log("error", {}, "error");
+    expect(await checkAlerts()).toContain("errors");
+    await checkAlerts(); // the same problem is not sent twice
+    expect(got).toHaveLength(1);
+    expect(got[0]).toContain("errors in the last minute");
+    hook.close();
+  });
+});

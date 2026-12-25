@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { deleteAccount, exportData, passwordMatches, requestReset, resetPassword, sendVerification, setPassword, signOutEverywhere, verifyEmail } from "../../../lib/account";
+import { systemHealth } from "../../../lib/system";
 import { mailReady } from "../../../lib/mail";
 import { AiError, aiEnabled, aiRequest, generateQuiz } from "../../../lib/ai";
 import { setup } from "../../../lib/gen/llm";
@@ -223,6 +224,8 @@ async function route(req: Request, p: string[]): Promise<Response> {
   const [area, id, sub] = p;
 
   if (area === "account") return account(req, user, id);
+  // operators only; hosts and players never see internals
+  if (area === "admin") return user.role === "admin" && id === "system" && method === "GET" ? json(await systemHealth()) : fail(404, "Not found");
   if (area === "tournaments") return organizer(req, user, id, sub);
 
   if (area === "upload" && method === "POST") return upload(req, user.id);

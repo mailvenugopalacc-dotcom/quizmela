@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { Server } from "socket.io";
 import { pool } from "../lib/db";
 import { bodyLimit, MB, sameOrigin } from "../lib/http";
+import { countRequest, store } from "../lib/metrics";
 import { getFile } from "../lib/storage";
 import { attachEngine } from "./engine";
 
@@ -46,6 +47,8 @@ export function createApp(handle: (req: IncomingMessage, res: ServerResponse) =>
     req.resume(); // discard what is still arriving
   };
   const http = createServer((req, res) => {
+    const started = performance.now();
+    res.once("finish", () => countRequest(performance.now() - started, res.statusCode));
     req.headers["x-client-ip"] = clientIp(req); // overwrite anything the client sent
     res.setHeader("x-content-type-options", "nosniff");
     res.setHeader("x-frame-options", "SAMEORIGIN"); // the editor previews screens in a frame
@@ -88,5 +91,6 @@ export function createApp(handle: (req: IncomingMessage, res: ServerResponse) =>
     next();
   });
   const engine = attachEngine(io);
+  store.sockets = () => io.engine.clientsCount;
   return { http, io, engine };
 }
