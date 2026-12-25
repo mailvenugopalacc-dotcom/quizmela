@@ -10,7 +10,7 @@ export default function Page() {
   const [done, setDone] = useState("");
   const [error, setError] = useState("");
   useEffect(() => {
-    const read = () => setToken(location.hash.slice(1));
+    const read = () => { setToken(location.hash.slice(1)); setDone(""); setError(""); };
     read();
     addEventListener("hashchange", read);
     return () => removeEventListener("hashchange", read);

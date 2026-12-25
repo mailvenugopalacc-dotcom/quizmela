@@ -22,6 +22,7 @@ def stop_server(proc):
 errors, findings = [], []
 def watch(page, who):
     page.on("pageerror", lambda e: errors.append(f"{who}: {e}"))
+    page.on("console", lambda m: "Content Security Policy" in m.text and errors.append(f"{who} console: {m.text}"))
     return page
 def audit(page, name):
     time.sleep(1.2); page.add_script_tag(path=AXE)
