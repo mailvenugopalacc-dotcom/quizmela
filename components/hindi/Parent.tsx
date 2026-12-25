@@ -68,10 +68,12 @@ export default function Parent({ p, update }: { p: Progress; update: Update }) {
         {Object.entries(p.times).map(([kind, t]) => <p key={kind} className="flex justify-between capitalize"><span>{kind}</span><b>{Math.round(t.seconds / t.n)} s</b></p>)}
       </section>
       <section className="card grid gap-2"><h2 className="text-xl font-extrabold">Play together (live, with a PIN)</h2>
+        {(window as any).HindiAndroid ? <p className="text-muted">Making a family quiz needs the website version. Players can still join one with a PIN from the Game Show.</p> : <>
         <p className="text-muted">Makes a quiz from one world in your QuizMela host account. Host it, and family join on their own phones.</p>
         <select className="input" aria-label="World" value={world} onChange={(e) => { setWorld(e.target.value); setNote(""); }}>{WORLDS.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select>
         <button className="btn btn-main" onClick={host}>Make family quiz</button>
         {note === "ready" ? <p role="status">Done. <a className="text-link underline" href="/host">Open your dashboard</a> and press Host.</p> : note && <p role="status">{note} <a className="text-link underline" href="/host">Sign in as host</a></p>}
+        </>}
       </section>
       <section className="card grid gap-3"><h2 className="text-xl font-extrabold">Settings</h2>
         <label className="flex gap-3"><input type="checkbox" checked={p.english} onChange={(e) => update((x) => ({ ...x, english: e.target.checked }))} />Show English meanings</label>
