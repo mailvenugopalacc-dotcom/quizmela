@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { deleteAccount, exportData, passwordMatches, requestReset, resetPassword, sendVerification, setPassword, signOutEverywhere, verifyEmail } from "../../../lib/account";
+import { mailReady } from "../../../lib/mail";
 import { AiError, aiEnabled, aiRequest, generateQuiz } from "../../../lib/ai";
 import { setup } from "../../../lib/gen/llm";
 import { allow, Refused } from "../../../lib/gen/store";
@@ -37,6 +39,19 @@ async function auth(req: Request, p: string[], ip: string) {
     if (token) await q(`delete from auth_sessions where token_hash=$1`, [sha(token)]);
     return json({ ok: true }, 200, { "set-cookie": sessionCookie("", 0) });
   }
+  if (p[1] === "forgot") {
+    const email = credentials.shape.email.parse(body.email);
+    if (limited(`forgot:${ip}`, 10, 3_600_000) || limited(`forgot:${email}`, 3, 3_600_000)) return fail(429, "Too many requests. Try again later.");
+    if (!mailReady()) return fail(503, "Email isn't set up on this server. Ask the administrator to reset your password.");
+    void requestReset(email);
+    return json({ ok: true });
+  }
+  if (p[1] === "reset" || p[1] === "verify") {
+    if (limited(`token:${ip}`, 30)) return fail(429, "Too many attempts. Wait a minute.");
+    const token = z.string().max(100).parse(body.token);
+    const ok = p[1] === "reset" ? await resetPassword(token, credentials.shape.password.parse(body.password)) : await verifyEmail(token);
+    return ok ? json({ ok: true }) : fail(400, "That link has expired or was already used. Ask for a new one.");
+  }
   const { email, password } = credentials.parse(body);
   if (limited(`auth:${ip}:${email}`, 10) || blocked(`authfail:${ip}`, FAILED_LOGINS)) return fail(429, "Too many attempts. Wait a minute.");
   if (p[1] === "register") {
@@ -45,6 +60,7 @@ async function auth(req: Request, p: string[], ip: string) {
     const [u] = await q(`insert into users(email,name,password_hash) values($1,$2,$3) on conflict(email) do nothing returning id`,
       [email, name, await hashPassword(password)]);
     if (!u) return fail(409, "That email already has an account");
+    if (mailReady()) void sendVerification(u.id, email);
     return json({ ok: true }, 200, { "set-cookie": await createSession(u.id) });
   }
   if (p[1] === "login") {
@@ -56,6 +72,42 @@ async function auth(req: Request, p: string[], ip: string) {
       return fail(401, "Wrong email or password");
     }
     return json({ ok: true }, 200, { "set-cookie": await createSession(u.id) });
+  }
+  return fail(404, "Not found");
+}
+
+async function account(req: Request, user: User, action?: string) {
+  if (req.method === "GET" && !action) {
+    const [u] = await q(`select email,name,role,email_verified_at is not null as verified from users where id=$1`, [user.id]);
+    return json({ ...u, mail: mailReady() });
+  }
+  if (req.method === "GET" && action === "export") {
+    if (limited(`export:${user.id}`, 5, 3_600_000)) return fail(429, "Too many exports. Try again later.");
+    return new Response(JSON.stringify(await exportData(user.id), null, 2), {
+      headers: { "content-type": "application/json; charset=utf-8", "content-disposition": `attachment; filename="quizmela-data.json"` },
+    });
+  }
+  if (action === "verify" && req.method === "POST") {
+    if (!mailReady()) return fail(503, "Email isn't set up on this server");
+    if (limited(`verify:${user.id}`, 3, 3_600_000)) return fail(429, "Too many emails. Try again later.");
+    await sendVerification(user.id, user.email);
+    return json({ ok: true });
+  }
+  if (action === "sessions" && req.method === "DELETE") {
+    await signOutEverywhere(user.id);
+    return json({ ok: true }, 200, { "set-cookie": sessionCookie("", 0) });
+  }
+  // the two changes below need the current password, so a borrowed browser isn't enough
+  if ((action === "password" && req.method === "PUT") || (!action && req.method === "DELETE")) {
+    if (limited(`account:${user.id}`, 10)) return fail(429, "Too many attempts. Wait a minute.");
+    const body = await req.json();
+    if (!(await passwordMatches(user.id, String(body.password ?? "")))) return fail(403, "That password isn't right");
+    if (action === "password") {
+      await setPassword(user.id, credentials.shape.password.parse(body.newPassword));
+      return json({ ok: true }, 200, { "set-cookie": await createSession(user.id) });
+    }
+    const refused = await deleteAccount(user.id);
+    return refused ? fail(409, refused) : json({ ok: true }, 200, { "set-cookie": sessionCookie("", 0) });
   }
   return fail(404, "Not found");
 }
@@ -170,6 +222,7 @@ async function route(req: Request, p: string[]): Promise<Response> {
   if (!user) return fail(401, "Sign in");
   const [area, id, sub] = p;
 
+  if (area === "account") return account(req, user, id);
   if (area === "tournaments") return organizer(req, user, id, sub);
 
   if (area === "upload" && method === "POST") return upload(req, user.id);

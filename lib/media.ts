@@ -30,6 +30,9 @@ export async function addMedia(ownerId: string, file: File, meta: { width?: numb
   const type = sniff(bytes);
   if (!type) throw new MediaError("Use a PNG, JPG, GIF or WebP image, or an MP4 or WebM video", 415);
   if (type.kind === "image" && bytes.length > MAX_IMAGE) throw new MediaError("Images must be 5 MB or smaller", 413);
+  const quota = (Number(process.env.MEDIA_QUOTA_MB) || 500) * 1024 * 1024;
+  const [held] = await q(`select coalesce(sum(size),0)::bigint n from media_assets where owner_id=$1`, [ownerId]);
+  if (Number(held.n) + bytes.length > quota) throw new MediaError("Your media library is full. Delete files you no longer use.", 413);
   const stored = `${newToken().slice(0, 24)}.${type.ext}`;
   await putFile(stored, bytes, type.mime);
   const num = (n?: number) => (Number.isFinite(n) && n! > 0 && n! < 100_000 ? n! : null);

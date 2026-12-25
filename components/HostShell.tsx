@@ -1,5 +1,5 @@
 "use client";
-import { ChartColumn, Images, LayoutDashboard, Library, LogOut, Sparkles, Trophy } from "lucide-react";
+import { ChartColumn, CircleUser, Images, LayoutDashboard, Library, LogOut, Sparkles, Trophy } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo, Skeletons } from "./ui";
@@ -24,7 +24,7 @@ export default function HostShell({ children }: { children: React.ReactNode }) {
         {([["/host", "Dashboard", LayoutDashboard], ["/host/bank", "Question bank", Library], ["/host/media", "Media", Images], ["/host/tournaments", "Tournaments", Trophy], ["/host/ai-generator", "AI generator", Sparkles], ["/host/analytics", "Analytics", ChartColumn]] as const).map(([href, label, Icon]) => (
           <Link key={href} href={href} aria-current={path === href ? "page" : undefined} className={`flex min-h-11 items-center gap-2 rounded-2xl px-3 font-semibold ${path === href ? "bg-rani text-white" : ""}`}><Icon size={18} aria-hidden /><span className="max-sm:sr-only">{label}</span></Link>
         ))}
-        <span className="ml-auto text-muted max-sm:sr-only">{user.name}</span>
+        <Link href="/account" aria-current={path === "/account" ? "page" : undefined} className="ml-auto flex min-h-11 items-center gap-2 text-muted underline"><CircleUser size={18} aria-hidden /><span className="max-sm:sr-only">{user.name}</span></Link>
         <button className="btn max-sm:ml-auto" onClick={async () => { await api("auth/logout", "POST", {}); setUser(null); }}><LogOut size={16} aria-hidden /> Sign out</button>
       </nav>
       <main className="mx-auto max-w-7xl p-4 sm:p-6">{children}</main>
@@ -56,6 +56,8 @@ export function SignIn({ onDone, title = "Host sign in", newTitle = "Create a ho
         {error && <p role="alert" className="font-semibold text-bad">{error}</p>}
         <button className="btn btn-main" disabled={busy}>{isNew ? "Create account" : "Sign in"}</button>
         <button type="button" className="text-sm text-muted underline" onClick={() => { setNew(!isNew); setError(""); }}>{isNew ? "I already have an account" : "Create an account"}</button>
+        {isNew ? <p className="text-sm text-muted">By creating an account you accept the <a className="underline" href="/legal/terms">terms</a> and <a className="underline" href="/legal/privacy">privacy policy</a>.</p>
+          : <a className="justify-self-center text-sm text-muted underline" href="/reset">Forgot your password?</a>}
       </form>
     </main>
   );

@@ -118,7 +118,7 @@ export default function Home() {
         </section>
       </main>
       <footer className="border-t border-line px-4 py-8">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3"><Logo size="text-lg" /><nav aria-label="Footer" className="flex gap-4 font-semibold"><Link href="/join">Join a game</Link><Link href="/host">Host a quiz</Link><a href="#how">How it works</a></nav><p className="text-muted">QuizMela · preview</p></div>
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3"><Logo size="text-lg" /><nav aria-label="Footer" className="flex flex-wrap gap-4 font-semibold"><Link href="/join">Join a game</Link><Link href="/host">Host a quiz</Link><a href="#how">How it works</a><Link href="/support">Help</Link><Link href="/legal/privacy">Privacy</Link><Link href="/legal/terms">Terms</Link></nav><p className="text-muted">QuizMela · preview</p></div>
       </footer>
     </div>
   );

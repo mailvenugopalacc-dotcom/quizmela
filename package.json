@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "NODE_ENV=production tsx server.ts",
     "db:push": "tsx db/push.ts",
+    "admin": "tsx scripts/admin.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --no-file-parallelism",
     "load": "tsx tests/load.ts"
@@ -24,6 +25,7 @@
     "katex": "^0.19.1",
     "lucide-react": "^1.96.0",
     "next": "^16.5.3",
+    "nodemailer": "^11.1.0",
     "pg": "^8.23.1",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
@@ -37,6 +39,7 @@
     "@tailwindcss/postcss": "^4.3.5",
     "@types/katex": "^0.16.8",
     "@types/node": "^26.6.12",
+    "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.4",
