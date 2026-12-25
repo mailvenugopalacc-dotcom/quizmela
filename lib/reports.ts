@@ -6,8 +6,8 @@ export async function buildReport(gameId: string, hostId: string) {
   const [game] = await q<{ pin: string; snapshot: Snapshot; phase: string; q_index: number; created_at: Date }>(
     `select pin,snapshot,phase,q_index,created_at from game_sessions where id=$1 and host_id=$2`, [gameId, hostId]);
   if (!game) return null;
-  const players = await q<{ id: string; nickname: string; avatar: number; score: number; best_streak: number; badges: string[] }>(
-    `select p.avatar,p.id,p.nickname,p.score,p.best_streak,
+  const players = await q<{ id: string; nickname: string; avatar: number; score: number; best_streak: number; joined_at: Date; badges: string[] }>(
+    `select p.avatar,p.id,p.nickname,p.score,p.best_streak,p.joined_at,
        coalesce((select array_agg(code order by code) from achievements a where a.participant_id=p.id),'{}') badges
      from participants p where session_id=$1 and not kicked`, [gameId]);
   const answers = await q<{ participant_id: string; q_index: number; response: { optionIds?: string[] }; response_ms: number; is_correct: boolean | null; points: number }>(
@@ -17,18 +17,22 @@ export async function buildReport(gameId: string, hostId: string) {
     `select s.q_index,s.rank,s.score,p.nickname from scores s join participants p on p.id=s.participant_id
      where s.session_id=$1 and s.rank<=5 and not p.kicked order by s.q_index,s.rank,p.nickname`, [gameId]);
 
+  // someone who joined late wasn't asked the earlier questions
+  const opened = new Map((await q<{ i: number; at: Date }>(`select (payload->>'index')::int i, min(at) at from game_events where session_id=$1 and type='QUESTION_STARTED' group by 1`, [gameId])).map((r) => [r.i, r.at]));
+  const present = (i: number) => players.filter((p) => !opened.has(i) || p.joined_at <= opened.get(i)! || answers.some((a) => a.participant_id === p.id && a.q_index === i)).length;
   const avg = (a: number[]) => (a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : 0);
   const asked = game.phase === "finished" || game.phase === "reveal" || game.phase === "leaderboard" ? game.q_index + 1 : game.q_index;
   const questions = game.snapshot.questions.slice(0, Math.max(0, asked)).map((x, i) => {
     const mine = answers.filter((a) => a.q_index === i);
     const skipped = !!x.skipped;
+    const here = present(i);
     const correct = mine.filter((a) => a.is_correct === true).length;
     const graded = x.type !== "poll" && !skipped;
     return {
       number: i + 1, text: x.text, type: x.type, skipped, answered: mine.length, correct: graded ? correct : null,
-      incorrect: graded ? mine.length - correct : null, noAnswer: skipped ? 0 : players.length - mine.length,
+      incorrect: graded ? mine.length - correct : null, noAnswer: skipped ? 0 : here - mine.length,
       // unanswered counts as wrong
-      accuracy: graded && players.length ? Math.round((100 * correct) / players.length) : null,
+      accuracy: graded && here ? Math.round((100 * correct) / here) : null,
       avgResponseMs: avg(mine.map((a) => a.response_ms)),
       // only identified polls list who voted for what
       votes: x.type === "poll" && x.anonymous === false

@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { Lock } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import Mine from "../../components/analytics/Mine";
 import PlayerShell from "../../components/PlayerShell";
 import { useToast } from "../../components/Providers";
 import { Avatar, Skeletons } from "../../components/ui";
@@ -146,6 +147,7 @@ function Profile() {
           </div>
         )}
       </section>
+      <Mine />
     </>
   );
 }

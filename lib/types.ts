@@ -55,6 +55,7 @@ export type SnapOption = { id: string; text: string; imageUrl?: string };
 /** Frozen copy used by a live game. Option ids are fresh so they never hint at the answer. */
 export type SnapQuestion = Omit<Question, "options" | "id" | "timeLimit" | "points"> & {
   timeLimit: number; points: number; options: SnapOption[];
+  topic?: string;
   correct: string[]; // option ids (in order for "order"), or accepted texts for "type"
   skipped?: boolean; // the host dropped it during the game
   special?: import("./rules").Special;

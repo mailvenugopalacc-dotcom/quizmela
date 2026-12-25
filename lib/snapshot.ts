@@ -14,9 +14,10 @@ export function shuffle<T>(a: T[], rand: Rand = plain): T[] {
 }
 
 /** One question as a live game sees it: defaults resolved, answers shuffled, key separated. Used by the server and the preview. */
-export function snapQuestion({ id: _id, options, ai: _private, ...rest }: Question, settings: Settings, rand: Rand = plain): SnapQuestion {
+export function snapQuestion({ id: _id, options, ai, ...rest }: Question, settings: Settings, rand: Rand = plain): SnapQuestion {
   const base = {
     ...rest,
+    topic: ai?.topic, // for analytics; the server never sends it to players
     timeLimit: rest.timeLimit ?? settings.defaultTime,
     points: rest.type === "poll" ? 0 : rest.points ?? settings.defaultPoints,
     // prompts belong to ordering questions only

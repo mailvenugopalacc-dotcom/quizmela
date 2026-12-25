@@ -203,3 +203,26 @@ create table if not exists ai_usage(
   id bigserial primary key, owner_id uuid not null references users on delete cascade, job_id uuid, operation text not null,
   provider text not null, model text not null, input_tokens int not null, output_tokens int not null, at timestamptz not null default now());
 create index if not exists ai_usage_owner on ai_usage(owner_id, at);
+
+-- Phase 7: analytics. One row per question put to one player, built from a finished game's records.
+alter table quizzes add column if not exists created_at timestamptz; -- unknown for quizzes made before this
+alter table quizzes alter column created_at set default now();
+alter table game_sessions add column if not exists analyzed_at timestamptz;
+create table if not exists analytics_responses(
+  session_id uuid not null references game_sessions on delete cascade, participant_id uuid not null references participants on delete cascade,
+  q_index int not null, host_id uuid not null, quiz_id uuid, ended_at timestamptz not null, category text not null,
+  qkey text not null, topic text not null, subtopic text not null default '', difficulty text not null, type text not null, time_limit int not null,
+  answered boolean not null, correct boolean, response_ms int, points int not null default 0, picked text[] not null default '{}',
+  primary key(participant_id, q_index));
+create index if not exists analytics_host on analytics_responses(host_id, ended_at);
+create index if not exists analytics_quiz on analytics_responses(host_id, quiz_id);
+create index if not exists analytics_session on analytics_responses(session_id);
+create table if not exists class_groups(
+  id uuid primary key default gen_random_uuid(), owner_id uuid not null references users on delete cascade,
+  name text not null, created_at timestamptz not null default now(), unique(owner_id, name));
+-- person: 'u:<account id>' or 'n:<nickname in lower case>', the same key analytics groups players by
+create table if not exists class_members(
+  group_id uuid not null references class_groups on delete cascade, person text not null, name text not null, primary key(group_id, person));
+create table if not exists class_assignments(
+  group_id uuid not null references class_groups on delete cascade, quiz_id uuid not null references quizzes on delete cascade,
+  due date, primary key(group_id, quiz_id));

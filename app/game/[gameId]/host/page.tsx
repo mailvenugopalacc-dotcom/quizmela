@@ -1,9 +1,10 @@
 "use client";
-import { BarChart3, FastForward, Languages, Maximize, Minimize, Moon, Pause, Play, RotateCcw, SkipForward, Square, Sun, Volume2, VolumeX } from "lucide-react";
+import { Activity, BarChart3, FastForward, Languages, Maximize, Minimize, Moon, Pause, Play, RotateCcw, SkipForward, Square, Sun, Volume2, VolumeX } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import HostView from "../../../../components/HostView";
+import LiveStats from "../../../../components/LiveStats";
 import { Confirm, Logo } from "../../../../components/ui";
 import { api } from "../../../../lib/client";
 import { useWords } from "../../../../lib/i18n";
@@ -18,6 +19,7 @@ export default function Presentation() {
   const [error, setError] = useState("");
   const [muted, setMuted] = useState(false);
   const [ending, setEnding] = useState(false);
+  const [stats, setStats] = useState(false);
   const [theme, setTheme] = useState<"dark" | "light" | null>(null);
   const [origin, setOrigin] = useState("");
   const { state: s, online, send, offset } = useGame<HostState>(async (sock) => {
@@ -74,6 +76,7 @@ export default function Presentation() {
         <div className="flex flex-wrap items-center gap-3">
           {s.phase !== "lobby" && <span className="chip text-2xl">{t.pin} <b className="pin text-accent">{s.pin}</b></span>}
           <span className="chip text-2xl">{s.players.length} {t.players}</span>
+          {s.phase !== "lobby" && <button className="btn btn-icon" onClick={() => setStats(!stats)} aria-pressed={stats} aria-label="Live statistics"><Activity size={18} /></button>}
           <button className="btn btn-icon" onClick={toggle} aria-label="Switch language"><Languages size={18} /></button>
           <button className="btn btn-icon" onClick={() => setTheme(look === "dark" ? "light" : "dark")} aria-label="Switch theme">{look === "dark" ? <Sun size={18} /> : <Moon size={18} />}</button>
           <button className="btn btn-icon" onClick={() => setMuted(!muted)} aria-label={muted ? "Turn sound on" : "Mute"}>{muted ? <VolumeX size={18} /> : <Volume2 size={18} />}</button>
@@ -82,6 +85,8 @@ export default function Presentation() {
       </header>
 
       <HostView s={s} t={t} left={left} origin={origin} onKick={(id) => command("kick", id)} onAccept={(text) => command("accept", text)} onCommand={command} />
+
+      {stats && s.phase !== "lobby" && <LiveStats gameId={s.gameId} connected={s.players.filter((p) => p.connected).length} />}
 
       {error && <p role="alert" className="text-center font-semibold text-link">{error}</p>}
       <footer className="flex flex-wrap items-center justify-center gap-3">

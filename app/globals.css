@@ -37,3 +37,15 @@
 }
 @keyframes drift { to { transform: translateY(-110vh) rotate(200deg); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+/* Printed reports (Save as PDF) */
+@media print {
+  nav, .no-print { display: none !important; }
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  html, body, .screen { background: #fff; min-height: 0; }
+  .report { font-size: 10.5pt; }
+  .report .card { box-shadow: none; break-inside: avoid; }
+  .report .scroll { overflow: visible; }
+  .report tr { break-inside: avoid; }
+  .report thead { display: table-header-group; }
+  .report h2 { break-after: avoid; }
+}

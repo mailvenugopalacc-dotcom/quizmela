@@ -90,12 +90,18 @@ function reply(kind: string, user: string, mode: Stub["mode"]) {
       add: Number(/add (\d+)/i.exec(text)?.[1] ?? 0), addInstruction: "", addRefs: [], translateTo: /translate into (\w+)/i.exec(text)?.[1] ?? "", reply: "Done as asked.",
     };
   }
+  if (kind === "analytics") {
+    const data = JSON.parse(/Data:\n([\s\S]*?)\n\nQuestion:/.exec(user)![1]);
+    const invented = /invent/i.test(user.split("Question:").pop()!) ? " The average was 97.3 percent." : "";
+    return { answer: `Player 1 did best. Overall accuracy is ${data.overall.accuracyPercent} percent.${invented}`, figures: [`${data.overall.gradedAnswers} graded answers`], cautions: ["Small sample."] };
+  }
   if (kind === "wrong") return { wrong: ["Fresh wrong one", "Fresh wrong two", "Fresh wrong three"] };
   return { title: "Stub quiz", questions: [{ text: "Is water wet?", options: ["True", "False"], correctIndex: 0, explanation: "" }] };
 }
 
 const kindOf = (props: Record<string, any>) =>
   "topics" in props ? "outline" : "results" in props ? "check" : "items" in props ? "translate" : "remove" in props ? "plan" : "wrong" in props ? "wrong"
+    : "cautions" in props ? "analytics"
     : props.questions?.items?.properties?.format ? "write" : "legacy";
 
 export async function aiStub(): Promise<Stub> {

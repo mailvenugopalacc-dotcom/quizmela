@@ -43,6 +43,7 @@ On the dashboard, add a quiz from the **Sample library** to try a game at once.
 | `AI_CHECK_PROVIDER`, `AI_CHECK_MODEL` | same as above | Model for the second, blind check |
 | `AI_PRICE_INPUT`, `AI_PRICE_OUTPUT` | empty | Price per million tokens; without them only tokens are shown |
 | `AI_DAILY_TOKENS` | `2000000` | Token limit per host over 24 hours |
+| `RETENTION_DAYS` | empty (keep) | Replace guest nicknames in games older than this with numbers |
 | `AI_TIMEOUT_MS`, `AI_WORKERS` | `180000`, `2` | Request timeout and jobs run at once |
 
 ## Architecture
@@ -124,6 +125,22 @@ It needs these system programs for PDF files (Debian/Ubuntu): `apt install poppl
 - Web pages: public addresses only; local and private networks are refused, redirects are rechecked, `robots.txt` is respected, pages are limited to 2 MB and scripts are dropped.
 - Limits: 25 MB per file, 8 sources per quiz, 500 PDF pages (OCR for 100), 100 questions per draft. Text in pictures on normal pages is not read, and tables and columns in unusual layouts can come out in the wrong order: check the preview.
 
+## Analytics and reports
+
+Hosts open **Analytics** in the navigation. Every figure comes from the answers saved by finished games; a game in progress only shows in the host's live panel (the pulse button on the game screen).
+
+- A finished game is turned into one row per player per question (`analytics_responses`) the first time analytics is opened after it. Players removed by the host, eliminated players, skipped questions and questions asked before a late joiner arrived are left out.
+- Accuracy counts an unanswered question as wrong. Polls are never graded.
+- A question is judged easy/medium/hard after 10 attempts. A topic is judged after 10 answers, 3 different questions and 2 games. Set a question's category as `Topic > Subtopic` to split topics; without one, the AI topic or the quiz category is used.
+- Guests are matched across games by nickname, signed-in players by account. Editing a question's wording starts new statistics for it.
+- **Reports:** quiz, participant, class, question, tournament and monthly. Excel and CSV download directly. For PDF, open the report and use the browser's "Save as PDF" (this keeps Indian scripts shaped correctly).
+- **Ask:** needs the AI settings below. Player names are replaced with "Player 1", "Player 2"… before sending; question wording and quiz titles are sent. Numbers in a reply that are not in the data are flagged, but check answers before acting on them.
+- **Classes** are your own lists. Assigning a quiz only tracks who has played it.
+- Organisation creators see totals on their profile page, without names, once three members have played.
+- `RETENTION_DAYS` (optional) replaces guest nicknames in games older than that with numbers. Class lists you typed are not changed.
+
+Timing on a 2-core machine with 200 games of 100 players (200,000 answers): about 9 s to prepare the rows once, then 0.1–0.6 s per view (`tests/volume.ts`).
+
 ## Scoring
 
 Correct answer: the question's points, falling to half at the deadline (speed bonus, optional).
@@ -189,6 +206,8 @@ Serverless hosting such as Vercel cannot run the live server.
 4. Run **one instance**.
 
 ## Tests
+
+`tests/analytics.test.ts` checks the figures against a dataset worked out by hand; `tests/phase7_e2e.py` walks the analytics screens in a browser.
 
 ```bash
 createdb quizmela_test    # the tests WIPE this database (role quiz / password quiz)

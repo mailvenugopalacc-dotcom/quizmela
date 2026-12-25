@@ -1,4 +1,5 @@
 import type { Server, Socket } from "socket.io";
+import { anonymiseOld } from "../lib/analytics/facts";
 import { userFromCookie } from "../lib/auth";
 import { AVATARS } from "../lib/avatars";
 import { BASE_AVATARS } from "../lib/cosmetics";
@@ -17,6 +18,8 @@ export const MAX_PLAYERS = 1000;
 const GRACE_MS = 300; // network allowance after the deadline
 const TIMER_SYNC_MS = 5000; // how often the deadline is re-sent while a question is open
 const TTL_MS = Number(process.env.GAME_TTL_MINUTES ?? 120) * 60_000;
+const RETENTION_DAYS = Number(process.env.RETENTION_DAYS) || 0;
+let nextCleanUp = 0;
 const JOIN_LIMIT = Number(process.env.JOIN_LIMIT ?? 1200); // per network per minute; a whole hall can share one address
 
 type Player = {
@@ -148,7 +151,7 @@ export function attachEngine(io: Server) {
     let question: PublicQuestion | null = null;
     // "answer after the video": the clip plays during the countdown, before answering opens
     if (x && (g.phase === "question" || g.phase === "reveal" || (g.phase === "intro" && x.answerAfterVideo && x.videoUrl))) {
-      const { correct: _c, explanation: _e, mystery: _m, ...pub } = x;
+      const { correct: _c, explanation: _e, mystery: _m, topic: _t, ...pub } = x;
       question = pub;
     }
     return {
@@ -612,6 +615,11 @@ export function attachEngine(io: Server) {
 
   /** Cancel or close games nobody has touched for a long time. */
   async function expire() {
+    // optional retention: guest nicknames in old games become "Player N"
+    if (RETENTION_DAYS && Date.now() > nextCleanUp) {
+      nextCleanUp = Date.now() + 3_600_000;
+      await anonymiseOld(RETENTION_DAYS);
+    }
     for (const { id } of await q<{ id: string }>(`select id from game_sessions where (phase='finished' and settled_at is null)
       or (phase in ('finished','cancelled') and id in (select session_id from tournament_matches where status='live')) order by ended_at limit 50`)) await settle(id);
     const idle = await q<{ id: string }>(`select id from game_sessions where phase not in ('finished','cancelled') and last_activity < now() - make_interval(secs => $1)`, [TTL_MS / 1000]);
