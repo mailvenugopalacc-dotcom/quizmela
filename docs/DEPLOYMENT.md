@@ -20,6 +20,18 @@ One Linux server with 2 CPUs and 4 GB, running `docker-compose.yml`: PostgreSQL,
 5. Check `https://<domain>/api/ready`, register, then `docker compose exec app node --import tsx scripts/admin.ts make-admin you@example.com` to see `/admin/system`.
 6. Point an outside uptime monitor at `/api/ready`. Alerts from inside the app cannot fire if the server is down.
 
+## Free test hosting and phone install
+
+For trying it out only; not yet run.
+
+1. Push the code to a private GitHub repository.
+2. Create a free PostgreSQL database at Neon and copy its connection string.
+3. On Render, choose New > Blueprint, pick the repository (`render.yaml`) and paste the string as `DATABASE_URL`.
+
+Limits: the service sleeps after 15 minutes without traffic and takes about a minute to wake; it has 512 MB and a small share of a CPU; uploaded pictures are lost on restart unless `S3_BUCKET` is set; the load test results do not apply to it.
+
+**Phone:** open the site, then Chrome menu > Add to Home screen (Android), or Safari Share > Add to Home Screen (iPhone). It needs a connection; there is no offline mode and no app-store listing.
+
 ## Environments
 
 | Environment | Database | Notes |
