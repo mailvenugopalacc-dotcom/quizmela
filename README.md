@@ -21,30 +21,9 @@ The QR code on the lobby screen points at whatever address the host page was ope
 If you are upgrading an existing copy, back up the database, then run `npm run db:push` again. It only adds tables and columns.
 On the dashboard, add a quiz from the **Sample library** to try a game at once.
 
-## Environment variables
+## Documentation
 
-| Name | Default | Meaning |
-|---|---|---|
-| `DATABASE_URL` | `postgres://quiz:quiz@localhost:5432/quizmela` | PostgreSQL connection |
-| `PORT` | `3000` | Web server port |
-| `TRUST_PROXY` | `0` | `1` behind a reverse proxy, to read the client IP from `X-Forwarded-For` |
-| `COOKIE_SECURE` | `0` | `1` when served over HTTPS |
-| `UPLOAD_DIR` | `./uploads` | Where uploaded images and videos are stored when `S3_BUCKET` is empty |
-| `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT` | empty | Store media in an S3-compatible bucket (AWS S3, Cloudflare R2, Supabase Storage, MinIO). Set `S3_ENDPOINT` for non-AWS services |
-| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | empty | Keys for the bucket |
-| `INTRO_MS` | `3000` | Countdown before each question |
-| `JOIN_LIMIT` | `1200` | Joins allowed per minute from one network address (a whole hall can share one) |
-| `GAME_TTL_MINUTES` | `120` | Idle time after which an abandoned game is closed and its PIN freed |
-| `LOG_LEVEL` | empty | `silent` turns off the JSON logs |
-| `AI_PROVIDER` | `anthropic` | `anthropic`, `openai` (or compatible) or `gemini` |
-| `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` | empty | The key for that provider turns on the AI generator (billed to the key) |
-| `ANTHROPIC_BASE_URL`, `OPENAI_BASE_URL`, `GEMINI_BASE_URL` | provider's own | For compatible services or a proxy |
-| `AI_MODEL` | `claude-sonnet-5-6` for anthropic | Required for `openai` and `gemini` |
-| `AI_CHECK_PROVIDER`, `AI_CHECK_MODEL` | same as above | Model for the second, blind check |
-| `AI_PRICE_INPUT`, `AI_PRICE_OUTPUT` | empty | Price per million tokens; without them only tokens are shown |
-| `AI_DAILY_TOKENS` | `2000000` | Token limit per host over 24 hours |
-| `RETENTION_DAYS` | empty (keep) | Replace guest nicknames in games older than this with numbers |
-| `AI_TIMEOUT_MS`, `AI_WORKERS` | `180000`, `2` | Request timeout and jobs run at once |
+[Architecture](docs/ARCHITECTURE.md) · [Database](docs/DATABASE.md) · [API](docs/API_DOCUMENTATION.md) · [Environment variables](docs/ENVIRONMENT_VARIABLES.md) · [Deployment and backups](docs/DEPLOYMENT.md) · [Security](docs/SECURITY.md) · [Testing](docs/TESTING.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Production checklist](docs/PRODUCTION_CHECKLIST.md) · [Production readiness report](docs/FINAL_REPORT.md)
 
 ## Architecture
 
@@ -197,13 +176,7 @@ One instance handled 1,000 players in the test above, so there is no Redis. A se
 
 ## Deploying
 
-Use a host that runs a long-lived Node server with WebSockets (for example Render, Railway, Fly.io or a VPS) and a managed PostgreSQL.
-Serverless hosting such as Vercel cannot run the live server.
-
-1. Set `DATABASE_URL`, `COOKIE_SECURE=1`, `TRUST_PROXY=1`.
-2. Build: `npm ci && npm run build`. Release: `npm run db:push`. Start: `npm start`.
-3. Set `S3_BUCKET` (keep the bucket private), or give `UPLOAD_DIR` a persistent disk. Otherwise uploads are lost on redeploy.
-4. Run **one instance**.
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Run **one instance**.
 
 ## Tests
 
@@ -229,7 +202,7 @@ npm run db:push && npm run build && python tests/phase6_e2e.py   # documents to 
 - Rankings reward playing often; a host and friends can still arrange easy games, limited by the daily XP cap.
 - Single server (see above). A game in progress survives a restart, but players are cut off until the server is back.
 - Media goes to local disk unless a bucket is configured. The S3 path is tested against a local stand-in (moto), not a real cloud account.
-- No password reset or email verification.
+- Password reset and email confirmation need an email provider; none has been tried.
 - No nickname profanity filter (the host can remove players).
 - Participant data (nicknames, answers) is kept until deleted from the database. If children will play, decide a retention period and review privacy law first.
 - Hindi/English covers the player and projector screens (buttons on the projector controls stay English); the host dashboard is English.
