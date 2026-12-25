@@ -59,6 +59,7 @@ export default function Home() {
               <div className="flex flex-wrap gap-3">
                 <Link className="btn btn-go btn-big" href="/join"><Gamepad2 /> Join a game</Link>
                 <Link className="btn btn-main btn-big" href="/host"><Presentation /> Create a quiz</Link>
+                <Link className="btn btn-big" href="/hindi">🦚 Learn Hindi (kids)</Link>
               </div>
             </div>
             <Demo />

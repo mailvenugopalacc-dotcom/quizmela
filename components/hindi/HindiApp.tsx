@@ -1,0 +1,302 @@
+"use client";
+import { motion } from "framer-motion";
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Confetti from "../Confetti";
+import { STORY, WORLDS, type Guide, type World } from "../../lib/hindi/content";
+import { NODES, nextNode, plan, unlocked, type Exercise, type NodeKey } from "../../lib/hindi/lesson";
+import { award, BADGES, bump, DAILY_GOAL, dayKey, dueWords, EMPTY, finish, level, review, streak, timed, today, weak, type Progress } from "../../lib/hindi/progress";
+import { hindiVoice, speak } from "../../lib/hindi/speech";
+import { play } from "../../lib/sound";
+import Buddy, { NAMES } from "./Buddy";
+import dynamic from "next/dynamic";
+import * as arcade from "./games";
+import Library from "./Library";
+import Parent from "./Parent";
+import * as puzzles from "./puzzles";
+import * as quest from "./quest";
+import type { GameProps } from "./shared";
+
+const KEY = "quizmela-hindi";
+// the 3D library is large, so it only loads when the village is opened
+const Village = dynamic(() => import("./Village"), { ssr: false, loading: () => <p className="card">🏘️ Building the village…</p> });
+const AVATARS: Guide[] = ["mor", "elephant", "monkey", "parrot", "tiger", "robot"];
+const GAMES: Record<Exercise["kind"], (p: GameProps) => React.ReactNode> = {
+  intro: puzzles.Intro, listen: arcade.Listen, match: puzzles.Match, memory: puzzles.Memory, build: puzzles.Build, missing: puzzles.Missing, read: arcade.Read,
+  sentence: puzzles.Sentence, speak: puzzles.Speak, chat: puzzles.Chat, speed: arcade.Speed, bubbles: arcade.Bubbles, catch: arcade.Catch, monster: arcade.Feed,
+  race: arcade.Race, simon: arcade.Simon, treasure: arcade.Treasure, count: arcade.Count, adventure: quest.Adventure, puzzle: quest.Puzzle, detective: quest.Detective,
+};
+const FACES = ["🧒", "👧", "👦", "👧🏽", "👦🏽", "👶"];
+// each friend has a way of talking
+const SAYS: Record<Guide, [string, string]> = {
+  mor: ["नमस्ते! चलो खेलें।", "Shall we dance through it?"], robot: ["बीप बीप! नमस्ते!", "Beep! I love counting."], elephant: ["आओ, मेरे दोस्त।", "Slowly and surely, friend."],
+  parrot: ["मिट्ठू बोलो!", "Say it after me! After me!"], tiger: ["शाबाश, बहादुर!", "Be brave. Roar!"], monkey: ["चलो, मज़े करें!", "Hee hee! Let's be silly."],
+};
+const SHOP = { hat: ["🎩", "👑", "🎀", "🧢", "🕶️"], scene: ["🌅", "🌌", "🏝️"] };
+const SCENES: Record<string, string> = { "🌅": "linear-gradient(#ffd9a8,#fdf8f1 60%)", "🌌": "linear-gradient(#d9d2ff,#fdf8f1 60%)", "🏝️": "linear-gradient(#bfeaf5,#fdf8f1 60%)" };
+
+export type Update = (fn: (p: Progress) => Progress) => void;
+type Lesson = { world: World; node: NodeKey; exercises: Exercise[] };
+type Result = { stars: number; xp: number; coins: number; goalNow: boolean; node: NodeKey; world: World };
+
+export default function HindiApp() {
+  const [p, setP] = useState<Progress | null>(null);
+  const [tab, setTab] = useState<"path" | "world" | "games" | "today" | "rewards" | "parent">("path");
+  const [lesson, setLesson] = useState<Lesson | null>(null);
+  const [result, setResult] = useState<Result | null>(null);
+  const [voice, setVoice] = useState(true);
+  const [game, setGame] = useState("");
+
+  useEffect(() => {
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(KEY) ?? "{}"); } catch {}
+    setP({ ...EMPTY, ...saved });
+    // voices arrive late in some browsers
+    const check = () => setVoice(!!hindiVoice());
+    const t = setTimeout(check, 1200);
+    window.speechSynthesis?.addEventListener("voiceschanged", check);
+    return () => { clearTimeout(t); window.speechSynthesis?.removeEventListener("voiceschanged", check); };
+  }, []);
+  const update: Update = useCallback((fn) => setP((old) => {
+    const next = award(fn(old!));
+    try { localStorage.setItem(KEY, JSON.stringify(next)); } catch {}
+    return next;
+  }), []);
+
+  if (!p) return <div data-theme="light" className="screen grid place-items-center"><p className="text-2xl">🦚 Loading…</p></div>;
+  const me = AVATARS[p.avatar] ?? "mor";
+  // time to rest: a gentle stop, and only grown-ups can change it
+  const resting = p.limit > 0 && today(p).seconds >= p.limit * 60 && !lesson && !result;
+  const open = (world: World, node: NodeKey) => { setResult(null); setLesson({ world, node, exercises: plan(world, node, p) }); speak(world.hi); };
+
+  return (
+    <div data-theme="light" lang="en" className="screen select-none" style={{ backgroundImage: SCENES[p.scene] }}>
+      <div className="mx-auto grid max-w-xl gap-4 px-4 pt-3 pb-20">
+        {!voice && <p role="status" className="card border-warn! p-3 text-base">🔇 This device has no Hindi voice yet, so you may hear nothing. Add Hindi under your device's text-to-speech or spoken-content settings, then reopen this page.</p>}
+        {!p.started ? <Welcome p={p} update={update} />
+          : resting && tab !== "parent" ? <div className="grid justify-items-center gap-4 pt-10 text-center"><Buddy who="mor" size={150} /><h1 className="text-3xl font-extrabold">फिर मिलेंगे! See you tomorrow!</h1><p className="text-xl">You played a lot today. Time to rest your eyes.</p><button className="btn" onClick={() => setTab("parent")}>👪 Grown-ups</button></div>
+          : result ? <Done result={result} p={p} onNext={() => { const [w, n] = nextNode(p).split(":"); open(WORLDS.find((x) => x.id === w)!, n as NodeKey); }} onMap={() => setResult(null)} />
+          : lesson ? <Player key={`${lesson.world.id}${lesson.node}`} lesson={lesson} p={p} update={update} onQuit={() => setLesson(null)} onFinish={(r) => { setLesson(null); setResult(r); }} />
+          : <>
+              <Header p={p} me={me} />
+              {tab === "path" && <Path p={p} onOpen={open} />}
+              {tab === "world" && <Village p={p} update={update} onGame={(id) => { setGame(id); setTab("games"); }} />}
+              {tab === "games" && <Library p={p} update={update} first={game} />}
+              {tab === "today" && <Today p={p} />}
+              {tab === "rewards" && <Rewards p={p} me={me} update={update} />}
+              {tab === "parent" && <Parent p={p} update={update} />}
+              <nav aria-label="Sections" className="fixed inset-x-0 bottom-0 flex justify-center gap-1 border-t border-line bg-card p-2">
+                {([["path", "🗺️", "Journey"], ["world", "🏘️", "World"], ["games", "🎮", "Games"], ["today", "🔥", "Today"], ["rewards", "🏆", "Rewards"], ["parent", "👪", "Grown-ups"]] as const).map(([id, icon, name]) => (
+                  <button key={id} className={`btn min-w-0 flex-1 flex-col gap-0 px-0 text-xs ${tab === id ? "border-rani!" : "border-transparent!"}`} aria-current={tab === id} onClick={() => { setGame(""); setTab(id); }}><span className="text-2xl">{icon}</span>{name}</button>
+                ))}
+              </nav>
+            </>}
+      </div>
+    </div>
+  );
+}
+
+function Welcome({ p, update }: { p: Progress; update: Update }) {
+  return (
+    <div className="grid gap-4 pt-6 text-center">
+      <Buddy who="mor" size={150} mood="cheer" />
+      <h1 className="text-4xl font-extrabold">नमस्ते! I am Mayura.</h1>
+      <p className="text-xl">This is you. Pick your face!</p>
+      <div className="flex flex-wrap justify-center gap-2">{FACES.map((f, i) => <button key={f} aria-label={`Face ${i + 1}`} aria-pressed={p.face === f} onClick={() => { play("tick"); update((x) => ({ ...x, face: f })); }} className={`card cursor-pointer p-2 text-4xl ${p.face === f ? "border-4 border-rani!" : ""}`}>{f}</button>)}</div>
+      <p className="text-xl">Who will travel with you?</p>
+      <div className="grid grid-cols-3 gap-3">
+        {AVATARS.map((a, i) => (
+          <button key={a} aria-pressed={p.avatar === i} aria-label={NAMES[a]} onClick={() => { play("join"); update((x) => ({ ...x, avatar: i })); }} className={`card grid cursor-pointer place-items-center p-2 ${p.avatar === i ? "border-4 border-rani!" : ""}`}><Buddy who={a} size={72} /><b>{NAMES[a]}</b></button>
+        ))}
+      </div>
+      {/* the first tap also lets phones play sound */}
+      <button className="btn btn-go btn-big" onClick={() => { speak("नमस्ते! चलो खेलें।"); play("go"); update((x) => ({ ...x, started: true })); }}>▶ Play</button>
+      <Link href="/" className="text-link underline">Back to QuizMela</Link>
+    </div>
+  );
+}
+
+function Header({ p, me }: { p: Progress; me: Guide }) {
+  const l = level(p.xp), goal = Math.min(today(p).xp, DAILY_GOAL);
+  return (
+    <header className="card flex items-center gap-3 p-3">
+      <span className="text-4xl" aria-label="You">{p.face}</span><Buddy who={me} size={54} hat={p.hat} />
+      <div className="grid flex-1 gap-1">
+        <div className="flex justify-between text-base font-bold"><span>Level {l.level}</span><span>🔥 {streak(p)}</span><span>🪙 {p.coins}</span><span>⭐ {Object.values(p.nodes).reduce((a, b) => a + b, 0)}</span></div>
+        <div className="h-3 overflow-hidden rounded-full bg-line" aria-label={`Today's goal: ${goal} of ${DAILY_GOAL} points`} role="img"><div className="h-full bg-marigold" style={{ width: `${(goal / DAILY_GOAL) * 100}%` }} /></div>
+        <p className="text-sm text-muted">{goal >= DAILY_GOAL ? "Today's goal done! 🎉" : `Today's goal: ${goal}/${DAILY_GOAL} XP`}</p>
+      </div>
+    </header>
+  );
+}
+
+function Path({ p, onOpen }: { p: Progress; onOpen: (w: World, n: NodeKey) => void }) {
+  const next = nextNode(p);
+  const here = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (!next.startsWith(WORLDS[0].id)) here.current?.scrollIntoView({ block: "center" }); }, []);
+  return (
+    <div className="grid gap-6">
+      <details className="card p-3"><summary className="cursor-pointer text-lg font-bold">🌍 All worlds</summary>
+        <div className="mt-3 grid grid-cols-3 gap-2">{WORLDS.map((w, k) => {
+          const done = NODES.filter((n) => p.nodes[`${w.id}:${n.key}`]).length;
+          return <button key={w.id} className="btn flex-col gap-0 p-2 text-sm" onClick={(e) => { e.currentTarget.closest("details")!.open = false; document.getElementById(w.id)?.scrollIntoView({ behavior: "smooth" }); }}><b>{k + 1}. {w.name}</b><span>{unlocked(p, `${w.id}:learn`) ? `${done}/${NODES.length}` : "🔒"}</span></button>;
+        })}</div>
+      </details>
+      {WORLDS.map((w, k) => (
+        <section id={w.id} key={w.id} aria-label={w.name} className="grid justify-items-center gap-3">
+          <div className="flex w-full items-center gap-3 rounded-3xl p-3 text-white" style={{ background: w.color }}>
+            <Buddy who={w.guide} size={56} />
+            <h2 className="text-xl font-extrabold">World {k + 1}: {w.name}<span className="block text-base font-semibold">{w.hi}</span></h2>
+          </div>
+          <p className="text-center text-muted">{STORY[w.id]}</p>
+          {NODES.map((n, i) => {
+            const id = `${w.id}:${n.key}`, stars = p.nodes[id] ?? 0, open = unlocked(p, id), current = id === next;
+            const revise = n.key === "review" && open && weak(p).some((x) => w.words.some((y) => y.id === x));
+            return (
+              <div key={n.key} className="grid justify-items-center" style={{ transform: `translateX(${[0, 56, 72, 40, 0, -56, -72, -40][i]}px)` }}>
+                {current && <span className="chip border-rani! bg-card">Start here!</span>}
+                <motion.button ref={current ? here : undefined} data-node={id} disabled={!open} aria-label={`${w.name}: ${n.name}${!open ? " (locked)" : stars === 3 ? ", perfect" : stars ? `, ${stars} stars` : ""}${revise ? ", needs revision" : ""}`} onClick={() => onOpen(w, n.key)}
+                  animate={current ? { scale: [1, 1.12, 1] } : {}} transition={{ repeat: Infinity, duration: 1.6 }}
+                  className={`grid size-20 cursor-pointer place-items-center rounded-full border-b-8 border-black/25 text-4xl text-white disabled:cursor-default disabled:grayscale disabled:opacity-40 ${stars === 3 ? "ring-8 ring-marigold" : revise ? "ring-8 ring-rani" : ""}`} style={{ background: w.color }}>
+                  {open ? n.icon : "🔒"}
+                </motion.button>
+                <span className="text-sm font-bold">{n.name} {"⭐".repeat(stars)}{stars === 3 && " Perfect!"}{revise && " · Revise"}</span>
+              </div>
+            );
+          })}
+        </section>
+      ))}
+    </div>
+  );
+}
+
+const HELLO: Record<NodeKey, string> = { learn: "Let's meet some new words!", words: "Now find them!", build: "Let's build!", play: "Game time!", listen: "Open your ears.", speak: "Your turn to talk!", review: "Let's remember our old friends.", boss: "Beat the boss with all your words!" };
+
+function Player({ lesson, p, update, onQuit, onFinish }: { lesson: Lesson; p: Progress; update: Update; onQuit: () => void; onFinish: (r: Result) => void }) {
+  const { world, node, exercises } = lesson;
+  const [step, setStep] = useState(-1);
+  const [oops, setOops] = useState(false);
+  const mistakes = useRef(0);
+  const started = useRef(Date.now());
+  const boss = node === "boss";
+  const ex = exercises[step];
+  const Game = ex && GAMES[ex.kind];
+  // time counts even if the child leaves half way
+  useEffect(() => () => { const seconds = Math.min(1800, Math.round((Date.now() - started.current) / 1000)); update((x) => bump(x, { seconds })); }, []);
+
+  const finished = useRef(-1);
+  const since = useRef(Date.now());
+  function done() {
+    if (finished.current === step) return;
+    finished.current = step;
+    const took = Math.round((Date.now() - since.current) / 1000);
+    since.current = Date.now();
+    update((x) => timed(x, ex.kind, took));
+    if (step + 1 < exercises.length) return setStep(step + 1);
+    const { progress, ...r } = finish(p, `${world.id}:${node}`, mistakes.current);
+    // apply the reward on top of what the last answer just saved
+    update((x) => finish(x, `${world.id}:${node}`, mistakes.current).progress);
+    play("win");
+    onFinish({ ...r, node, world });
+  }
+  return (
+    <div className="grid gap-4">
+      <div className="flex items-center gap-3">
+        <button className="btn btn-icon" aria-label="Leave lesson" onClick={onQuit}>✕</button>
+        <div className="h-4 flex-1 overflow-hidden rounded-full bg-line" role="progressbar" aria-label="Lesson progress" aria-valuenow={Math.max(0, step)} aria-valuemax={exercises.length}>
+          <motion.div className={`h-full ${boss ? "bg-rani" : "bg-good"}`} animate={{ width: `${boss ? 100 - (Math.max(0, step) / exercises.length) * 100 : (Math.max(0, step) / exercises.length) * 100}%` }} />
+        </div>
+        <span className="font-bold">{boss ? "Boss 💪" : `${Math.max(0, step) + 1}/${exercises.length}`}</span>
+      </div>
+      {boss && step >= 0 && <motion.div key={step} className="flex justify-center" animate={{ x: [0, -14, 14, -8, 0], rotate: [0, -8, 8, 0] }}><Buddy who={world.guide} hat="👹" size={84} mood="oops" /></motion.div>}
+      {!ex ? (
+        <div className="grid justify-items-center gap-4 pt-8 text-center">
+          <Buddy who={boss ? world.guide : "mor"} hat={boss ? "👹" : ""} size={150} mood="cheer" />
+          <p className="card text-2xl font-bold">{boss ? `The naughty ${NAMES[world.guide]} mask is here! ` : ""}{node === "learn" ? STORY[world.id] : HELLO[node]}</p>
+          <button className="card text-xl font-bold" onClick={() => speak(SAYS[world.guide][0])}>{NAMES[world.guide]}: {SAYS[world.guide][0]} 🔊<span className="block text-base font-normal text-muted">{SAYS[world.guide][1]}</span></button>
+          <button className="btn btn-go btn-big" onClick={() => { play("go"); since.current = Date.now(); setStep(0); }}>Let's go ▶</button>
+        </div>
+      ) : (
+        <>
+          <Game key={step} ex={ex} english={p.english} mic={p.mic} box={(id) => p.words[id]?.box ?? 0}
+            onAnswer={(id, ok, listening) => update((x) => review(x, id, ok, listening))}
+            onMiss={() => { mistakes.current++; setOops(true); setTimeout(() => setOops(false), 1600); }}
+            onSpoken={() => update((x) => bump(x, { spoken: 1 }))}
+            onSentence={() => update((x) => ({ ...x, sentences: x.sentences + 1 }))}
+            onDone={done} />
+          <div className="flex min-h-20 items-center justify-center gap-2" aria-live="polite">{oops && <><Buddy who="mor" size={64} mood="oops" /><p className="card p-3 text-lg font-bold">Almost! Listen again.</p></>}</div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Done({ result: r, p, onNext, onMap }: { result: Result; p: Progress; onNext: () => void; onMap: () => void }) {
+  return (
+    <div className="grid justify-items-center gap-4 pt-8 text-center">
+      <Confetti />
+      <Buddy who={r.node === "boss" ? r.world.guide : "mor"} size={150} mood="cheer" hat={p.hat} />
+      <h1 className="text-4xl font-extrabold">{r.node === "boss" ? "Boss beaten! " : ""}शाबाश!</h1>
+      <p className="text-5xl" aria-label={`${r.stars} stars`}>{"⭐".repeat(r.stars)}</p>
+      <p className="card text-2xl font-bold">+{r.xp} XP · +{r.coins} 🪙{r.goalNow && <span className="block text-good">Daily goal reached! 🎉</span>}</p>
+      <button className="btn btn-go btn-big z-10" onClick={onNext}>Next lesson ➜</button>
+      <button className="btn btn-big z-10" onClick={onMap}>🗺️ My journey</button>
+    </div>
+  );
+}
+
+function Today({ p }: { p: Progress }) {
+  const d = today(p), due = dueWords(p).length;
+  const missions: [string, number, number][] = [["Finish 2 lessons", d.lessons, 2], ["Get 10 answers right", d.right, 10], ["Say 3 words out loud", d.spoken, 3]];
+  const now = new Date();
+  const first = new Date(now.getFullYear(), now.getMonth(), 1).getDay();
+  const length = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  return (
+    <div className="grid gap-4">
+      <section className="card grid gap-3"><h2 className="text-2xl font-extrabold">Today's missions</h2>
+        {missions.map(([name, n, of]) => <p key={name} className="flex justify-between font-bold"><span>{n >= of ? "✅" : "⬜"} {name}</span><span>{Math.min(n, of)}/{of}</span></p>)}
+        {due > 0 && <p className="text-muted">🔁 {due} word{due > 1 ? "s are" : " is"} waiting to be remembered. A Review lesson brings them back.</p>}
+      </section>
+      <section className="card grid gap-2"><h2 className="text-2xl font-extrabold">🔥 {streak(p)} day{streak(p) === 1 ? "" : "s"} in a row</h2>
+        <div className="grid grid-cols-7 gap-1 text-center text-sm">
+          {["S", "M", "T", "W", "T", "F", "S"].map((x, i) => <b key={i}>{x}</b>)}
+          {Array.from({ length: first }, (_, i) => <span key={`x${i}`} />)}
+          {Array.from({ length }, (_, i) => {
+            const played = (p.days[dayKey(new Date(now.getFullYear(), now.getMonth(), i + 1))]?.lessons ?? 0) > 0;
+            return <span key={i} aria-label={`${i + 1}${played ? ", played" : ""}`} className={`rounded-full py-1 ${played ? "bg-marigold font-bold text-ink-night" : i + 1 === now.getDate() ? "border-2 border-rani" : ""}`}>{i + 1}</span>;
+          })}
+        </div>
+        <p className="text-muted">Every day you play lights up. Missed one? Just play today!</p>
+      </section>
+    </div>
+  );
+}
+
+function Rewards({ p, me, update }: { p: Progress; me: Guide; update: Update }) {
+  const buy = (kind: "hat" | "scene", item: string) => update((x) => {
+    const have = x.owned.includes(item);
+    const cost = kind === "hat" ? 30 : 50;
+    if (!have && x.coins < cost) return x;
+    play("win");
+    return { ...x, coins: have ? x.coins : x.coins - cost, owned: have ? x.owned : [...x.owned, item], [kind]: x[kind] === item ? "" : item };
+  });
+  return (
+    <div className="grid gap-4">
+      <section className="card grid gap-2"><h2 className="text-2xl font-extrabold">Badges</h2>
+        <div className="grid grid-cols-3 gap-2 text-center">{BADGES.map(([icon, name, got]) => <div key={name} className={`rounded-2xl border-2 border-line p-2 ${got(p) ? "border-marigold! bg-marigold/15" : "opacity-45 grayscale"}`}><p className="text-4xl">{icon}</p><p className="text-sm font-bold">{name}</p></div>)}</div>
+      </section>
+      <section className="card grid gap-2"><h2 className="text-2xl font-extrabold">Friends you have won</h2><p className="text-muted">Beat a world's boss to collect its friend.</p>
+        <div className="flex flex-wrap gap-2">{WORLDS.map((w) => <div key={w.id} className={`text-center ${p.nodes[`${w.id}:boss`] ? "" : "opacity-30 grayscale"}`}><Buddy who={w.guide} size={52} /><p className="max-w-16 text-xs">{w.name}</p></div>)}</div>
+      </section>
+      <section className="card grid justify-items-center gap-2"><h2 className="text-2xl font-extrabold">Shop · 🪙 {p.coins}</h2><Buddy who={me} hat={p.hat} size={110} mood="cheer" />
+        {(["hat", "scene"] as const).map((kind) => (
+          <div key={kind} className="flex flex-wrap justify-center gap-2">{SHOP[kind].map((item) => (
+            <button key={item} className={`btn flex-col gap-0 text-3xl ${p[kind] === item ? "border-rani!" : ""}`} aria-pressed={p[kind] === item} disabled={!p.owned.includes(item) && p.coins < (kind === "hat" ? 30 : 50)} onClick={() => buy(kind, item)}>
+              {item}<span className="text-xs">{p.owned.includes(item) ? (p[kind] === item ? "On" : "Wear") : `${kind === "hat" ? 30 : 50} 🪙`}</span>
+            </button>
+          ))}</div>
+        ))}
+      </section>
+    </div>
+  );
+}

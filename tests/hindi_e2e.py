@@ -1,0 +1,203 @@
+"""python tests/hindi_e2e.py URL [shots_dir] [--all]  Plays the Hindi lessons in a phone-sized browser."""
+import json, re, sys
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+URL, OUT = sys.argv[1], Path(sys.argv[2] if len(sys.argv) > 2 else "/tmp/hindi-shots")
+OUT.mkdir(parents=True, exist_ok=True)
+src = (Path(__file__).parent.parent / "lib/hindi/content.ts").read_text()
+ID = {hi: rom for hi, rom in re.findall(r'w\("([^"]+)", "[^"]+", "([^"]+)"', src)}
+WORLDS = re.findall(r'world\("(\w+)", "([^"]+)"', src)
+NODES = ["learn", "words", "listen", "play", "build", "speak", "review", "boss"]
+ALL = [f"{w}:{n}" for w, _ in WORLDS for n in NODES]
+STUB = """window.__said=[];window.SpeechSynthesisUtterance=function(t){this.text=t};
+Object.defineProperty(window,'speechSynthesis',{value:{speak:u=>window.__said.push(u.text),cancel(){},getVoices:()=>[{lang:'hi-IN'}],addEventListener(){},removeEventListener(){}}});"""
+seen, problems = set(), []
+
+def said(page):
+    for text in reversed(page.evaluate("window.__said")):
+        m = re.match(r"^(?:मुझे (\S+) चाहिए|(\S+) कहाँ है\?|सुनो: (\S+))$", text)
+        if m and (m[1] or m[2] or m[3]) in ID: return ID[m[1] or m[2] or m[3]]
+        if text in ID: return ID[text]
+
+def click(loc):
+    loc.evaluate("e => e.scrollIntoView({block: 'center', inline: 'center'})", timeout=2000)
+    loc.click(force=True, timeout=2000)
+
+def act(page, title):
+    words = page.locator("[data-word]")
+    if title.startswith("New word"):
+        click(page.get_by_role("button", name="Next"))
+    elif title == "Tap a picture, then its word":
+        for el in page.locator("[data-pic]:enabled").all():
+            key = el.get_attribute("data-pic")
+            click(el); click(page.locator(f'[data-word="{key}"]'))
+    elif title == "Picture puzzle":
+        for n, el in enumerate(page.locator("[data-slot]").all()):
+            key = el.get_attribute("data-slot")
+            label = page.locator("button", has=page.locator(f'[data-word="{key}"]'))
+            if n == 0 and title not in seen:
+                a, b = label.bounding_box(), el.bounding_box()
+                page.mouse.move(a["x"] + a["width"] / 2, a["y"] + a["height"] / 2); page.mouse.down()
+                page.mouse.move(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2, steps=8); page.mouse.up()
+                page.wait_for_timeout(500)
+                if label.count(): problems.append("drag did not place a puzzle word")
+            else:
+                click(label); click(el)
+            page.wait_for_timeout(150)
+        page.wait_for_timeout(1500)
+    elif title == "Sound detective":
+        click(page.get_by_role("button", name="Hear it again"))
+        page.wait_for_timeout(100)
+        text = page.evaluate("window.__said.at(-1)")
+        click(page.locator(f'[data-word="{ID.get(text) if page.locator(f'[data-word="{ID.get(text)}"]').count() else "p-" + text}"]'))
+    elif title == "Parrot Echo":
+        said_it = page.get_by_role("button", name="I said it")
+        if said_it.is_enabled(): click(said_it)
+    elif title.startswith("Fruit Slice") and title not in seen:
+        click(page.get_by_role("button", name="Hear it again"))
+        key = said(page)
+        box = page.locator(f'[data-word="{key}"]')
+        box.evaluate("e => e.scrollIntoView({block: 'center'})")
+        # swipe across the flying fruit
+        for _ in range(6):
+            b = box.bounding_box()
+            page.mouse.move(b["x"] - 20, b["y"] + b["height"] / 2); page.mouse.down()
+            page.mouse.move(b["x"] + b["width"] + 20, b["y"] + b["height"] / 2, steps=6); page.mouse.up()
+            page.wait_for_timeout(200)
+            if page.get_by_text("✂️").count(): break
+        if not page.get_by_text("✂️").count(): problems.append("swipe did not slice the fruit")
+    elif title == "Find the pairs":
+        for key in dict.fromkeys(c.get_attribute("data-card") for c in page.locator("[data-card]").all()):
+            pair = page.locator(f'[data-card="{key}"]')
+            click(pair.nth(0)); click(pair.nth(1)); page.wait_for_timeout(800)
+    elif title in ("Build the word", "Make the sentence"):
+        # drag the first tile, tap the rest
+        keys = sorted(int(e.get_attribute("data-part")) for e in page.locator("[data-part]").all())
+        for n, k in enumerate(keys):
+            tile = page.locator("button", has=page.locator(f'[data-part="{k}"]'))
+            if n == 0 and title not in seen:
+                a, b = tile.bounding_box(), page.locator("[data-drop]").bounding_box()
+                page.mouse.move(a["x"] + a["width"] / 2, a["y"] + a["height"] / 2); page.mouse.down()
+                page.mouse.move(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2, steps=8); page.mouse.up()
+                page.wait_for_timeout(500)
+                if tile.count(): problems.append(f"drag did not place a tile in {title}")
+            else:
+                click(tile)
+            page.wait_for_timeout(150)
+        page.wait_for_timeout(2500)
+    elif title == "Which letter is missing?":
+        click(page.locator("[data-right]"))
+    elif title == "Listen, then say it out loud":
+        click(page.get_by_role("button", name="I said it"))
+    elif title in ("Tap each one to count, then choose", "Talk with Mithu"):
+        for el in words.all():
+            if el.is_enabled(): click(el)
+            page.wait_for_timeout(100)
+    else:
+        if page.get_by_role("button", name="Hear it again").count():
+            click(page.get_by_role("button", name="Hear it again"))
+        key = said(page)
+        target = page.locator(f'[data-word="{key}"]')
+        if not target.count():
+            problems.append(f"{title}: spoken word {key} is not on screen"); raise SystemExit(problems)
+        click(target.first)
+        if title == "Catch the word you hear": page.wait_for_timeout(6500)
+
+def lesson(page, node):
+    world, key = node.split(":")
+    name = dict(WORLDS)[world]
+    click(page.locator(f'[data-node="{node}"]'))
+    click(page.get_by_role("button", name="Let's go"))
+    for _ in range(120):
+        page.wait_for_timeout(450)
+        if page.get_by_role("heading", name="शाबाश!").count() or page.get_by_role("heading", name="Boss beaten").count(): break
+        h = page.locator("h2")
+        if not h.count(): continue
+        title = h.first.inner_text().strip()
+        kind = "New word" if title.startswith("New word") else title
+        if kind not in seen:
+            page.wait_for_timeout(600)
+            page.screenshot(path=OUT / f"game{len(seen):02}.png")
+            wide = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+            if wide > 1: problems.append(f"{title}: scrolls sideways by {wide}px")
+        try: act(page, title)
+        except SystemExit: raise
+        except Exception as e:
+            if "Timeout" not in str(e): raise
+        seen.add(kind)
+        if title not in ("Catch the word you hear",): page.wait_for_timeout(1900)
+    else:
+        problems.append(f"{node}: never finished"); page.screenshot(path=OUT / "stuck.png"); raise SystemExit(problems)
+    stars = page.get_by_label(re.compile(r"\d stars")).get_attribute("aria-label")
+    print(node, stars, flush=True)
+    click(page.get_by_role("button", name="My journey"))
+
+with sync_playwright() as p:
+    browser = p.chromium.launch()
+    page = browser.new_page(viewport={"width": 390, "height": 760}, has_touch=True)
+    page.add_init_script(STUB)
+    page.on("pageerror", lambda e: problems.append(f"page error: {e}"))
+    page.on("console", lambda m: m.type == "error" and problems.append(f"console: {m.text}"))
+    page.goto(URL + "/hindi")
+    page.screenshot(path=OUT / "welcome.png")
+    click(page.get_by_role("button", name="Gaju"))
+    click(page.get_by_role("button", name="Play"))
+    page.screenshot(path=OUT / "path.png")
+    assert page.locator(f'[data-node="{ALL[1]}"]').is_disabled(), "second lesson should start locked"
+    lo, hi = (int(x) for x in next((a[9:] for a in sys.argv if a.startswith("--worlds=")), "0-1").split("-"))
+    if lo:  # open the path up to the first world being played
+        page.evaluate("ids => { const p = JSON.parse(localStorage.getItem('quizmela-hindi')); for (const i of ids) p.nodes[i] = 2; localStorage.setItem('quizmela-hindi', JSON.stringify(p)); }", ALL[:lo * len(NODES)])
+        page.reload(); page.wait_for_timeout(800)
+    for node in ALL[lo * len(NODES):hi * len(NODES)]: lesson(page, node)
+    if "--games" in sys.argv:
+        for game in ["jungle", "build", "slice", "monster", "memory", "race", "find", "sentence", "echo"]:
+            click(page.get_by_role("button", name="Games")); click(page.locator(f'[data-game="{game}"]')); click(page.get_by_role("button", name="Start"))
+            for _ in range(60):
+                page.wait_for_timeout(1900)
+                if page.get_by_role("heading", name="शाबाश!").count(): break
+                h = page.locator("h2")
+                title = h.first.inner_text().strip()
+                if title not in seen:
+                    page.screenshot(path=OUT / f"lib-{game}.png")
+                    if page.evaluate("document.documentElement.scrollWidth - innerWidth") > 1: problems.append(f"{title}: scrolls sideways")
+                try: act(page, title)
+                except Exception as e:
+                    if "Timeout" not in str(e): raise
+                seen.add(title)
+            else:
+                problems.append(f"game {game} never finished"); page.screenshot(path=OUT / "stuck.png"); continue
+            print("game", game, page.get_by_text(re.compile(r"^Score \d+")).inner_text().replace("\n", " "), flush=True)
+            click(page.get_by_role("button", name="All games"))
+            click(page.get_by_role("button", name="Journey"))
+    click(page.get_by_role("button", name="Games")); click(page.locator('[data-game="show"]')); click(page.get_by_role("button", name="Start"))
+    for _ in range(80):
+        page.wait_for_timeout(1900)
+        if page.get_by_role("heading", name="Podium").count(): break
+        h = page.locator("h2")
+        if h.count():
+            try: act(page, h.first.inner_text().strip())
+            except Exception as e:
+                if "Timeout" not in str(e): raise
+    else:
+        problems.append("arena never finished")
+    page.screenshot(path=OUT / "podium.png", full_page=True)
+    print("arena podium:", page.get_by_role("heading", name="Podium").count())
+    click(page.get_by_role("button", name="All games"))
+    for tab in ["Today", "Rewards", "Grown-ups"]:
+        click(page.get_by_role("button", name=tab)); page.wait_for_timeout(400)
+        if tab == "Grown-ups":
+            a, b = map(int, re.findall(r"\d+", page.locator("label").inner_text()))
+            page.get_by_role("textbox").fill(str(a * b)); click(page.get_by_role("button", name="Open"))
+        page.screenshot(path=OUT / f"{tab}.png", full_page=True)
+    click(page.get_by_role("button", name="Make family quiz")); page.wait_for_timeout(1000)
+    print("family quiz signed out:", page.get_by_role("status").last.inner_text())
+    page.reload(); page.wait_for_timeout(800)
+    saved = json.loads(page.evaluate("localStorage.getItem('quizmela-hindi')"))
+    print("saved after reload:", len(saved["nodes"]), "lessons,", saved["xp"], "xp,", len(saved["words"]), "words")
+    print("games played:", sorted(seen))
+    browser.close()
+# signed out, the family quiz is refused; that one is expected
+problems = [x for x in problems if "401" not in x]
+print("PROBLEMS:", problems or "none")
+sys.exit(1 if problems else 0)
