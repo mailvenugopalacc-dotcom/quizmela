@@ -6,7 +6,7 @@ services:
     plan: free
     healthCheckPath: /api/ready
     # free instances have no release step, so tables are updated on each start
-    dockerCommand: sh -c "node --import tsx db/push.ts && node --import tsx server.ts"
+    dockerCommand: npm run start:free   # no quotes or &&: Render passes those through wrongly
     autoDeploy: false
     envVars:
       - key: DATABASE_URL
