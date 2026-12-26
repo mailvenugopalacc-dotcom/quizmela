@@ -14,4 +14,5 @@ test("a line is read from its clip, or word by word, and never only in part", ()
   expect(clipsFor(`${b}, ${b}, ${a}`)).toHaveLength(3);
   expect(clipsFor(`${a} ज्ञज्ञज्ञ`)).toEqual([]);
   expect(clipsFor("Read this in English")).toEqual([]);
+  expect(clipsFor("।")).toEqual([`/hindi/voice/${all["।"]}.mp3`]);
 });

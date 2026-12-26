@@ -7,7 +7,8 @@ export const hindiVoice = () => synth()?.getVoices().find((v) => v.lang.toLowerC
 
 /** The clips that read `text`: its own recording, or one for every word. Empty when we cannot say all of it. */
 export function clipsFor(text: string): string[] {
-  const key = text.normalize("NFC").replaceAll("+", " प्लस ").replaceAll("=", " बराबर ").replace(/[^\u0900-\u0963\u0966-\u097F]+/g, " ").trim();
+  // the danda is punctuation everywhere else, but on its own it is the mark being taught
+  const key = text.trim() === "।" ? "।" : text.normalize("NFC").replaceAll("+", " प्लस ").replaceAll("=", " बराबर ").replace(/[^\u0900-\u0963\u0966-\u097F]+/g, " ").trim();
   if (!key) return [];
   const ids = (key in clips ? [key] : key.split(" ")).map((k) => (clips as Record<string, number>)[k]);
   return ids.some((i) => i === undefined) ? [] : ids.map((i) => `/hindi/voice/${i}.mp3`);
