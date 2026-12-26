@@ -12,8 +12,12 @@ export type Progress = {
   limit: number; // minutes a day, 0 = no limit
   earned: Record<string, string>; // badge -> day first earned
   times: Record<string, { n: number; seconds: number }>; // per kind of game
+  fix: Record<string, { box: number; due: string }>; // grammar rounds that were missed, by "activity:round"
+  stories: Record<string, StoryStat>;
 };
-export const EMPTY: Progress = { started: false, avatar: 0, xp: 0, coins: 0, nodes: {}, words: {}, days: {}, sentences: 0, owned: [], hat: "", scene: "", english: true, mic: false, face: "🧒", best: 0, scores: {}, limit: 0, earned: {}, times: {} };
+/** `at` is the scene to resume from; `words` says whether each was right first time, the latest time it was asked. */
+export type StoryStat = { at: number; done: string; words: Record<string, boolean> };
+export const EMPTY: Progress = { started: false, avatar: 0, xp: 0, coins: 0, nodes: {}, words: {}, days: {}, sentences: 0, owned: [], hat: "", scene: "", english: true, mic: false, face: "🧒", best: 0, scores: {}, limit: 0, earned: {}, times: {}, fix: {}, stories: {} };
 const EMPTY_DAY: Day = { seconds: 0, xp: 0, lessons: 0, right: 0, listen: 0, spoken: 0 };
 
 export const DAILY_GOAL = 30;
@@ -33,6 +37,15 @@ export function review(p: Progress, id: string, ok: boolean, listening = false, 
     words: { ...p.words, [id]: { box, due: addDays(key, GAPS[box]), right: s.right + (ok ? 1 : 0), wrong: s.wrong + (ok ? 0 : 1) } },
     days: { ...p.days, [key]: { ...d, right: d.right + (ok ? 1 : 0), listen: d.listen + (ok && listening ? 1 : 0) } },
   };
+}
+/** A missed grammar round is due at once; each clean answer on its due day sends it further off, and the third retires it. */
+export function fixRound(p: Progress, id: string, ok: boolean, key = dayKey()): Progress {
+  const s = p.fix[id];
+  if (ok && (!s || s.due > key)) return p;
+  const box = ok ? s.box + 1 : 0;
+  const fix = { ...p.fix, [id]: { box, due: addDays(key, GAPS[box]) } };
+  if (box > 2) delete fix[id];
+  return { ...p, fix };
 }
 export const dueWords = (p: Progress, key = dayKey()) => Object.entries(p.words).filter(([, s]) => s.due <= key).sort((a, b) => a[1].box - b[1].box || b[1].wrong - a[1].wrong).map(([id]) => id);
 export const learned = (p: Progress) => Object.keys(p.words).filter((id) => p.words[id].box > 0);
@@ -58,6 +71,11 @@ export function finish(p: Progress, node: string, mistakes: number, key = dayKey
       days: { ...p.days, [key]: { ...d, xp: d.xp + xp, lessons: d.lessons + 1, goalPaid: d.goalPaid || goalNow } },
     } as Progress,
   };
+}
+
+export function storyStep(p: Progress, id: string, part: Partial<StoryStat>): Progress {
+  const old = p.stories[id] ?? { at: 0, done: "", words: {} };
+  return { ...p, stories: { ...p.stories, [id]: { ...old, ...part, words: { ...old.words, ...part.words } } } };
 }
 
 /** Days in a row with a finished lesson. A day not yet played today does not break it. */

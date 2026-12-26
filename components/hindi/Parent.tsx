@@ -4,9 +4,11 @@ import { api } from "../../lib/client";
 import { ALL_WORDS, WORLDS, wordById, type World } from "../../lib/hindi/content";
 import { PATH, shuffle } from "../../lib/hindi/lesson";
 import { addDays, dayKey, EMPTY, learned, today, weak, type Progress } from "../../lib/hindi/progress";
+import { STORIES } from "../../lib/hindi/stories";
 import { canListen } from "../../lib/hindi/speech";
 import { DEFAULT_SETTINGS, type Quiz } from "../../lib/types";
 import type { Update } from "./HindiApp";
+import Worksheet from "./Worksheet";
 
 /** A lesson's words as a live quiz, so a family can play it together with a PIN. */
 export const familyQuiz = (w: World): Quiz => ({
@@ -24,6 +26,7 @@ export default function Parent({ p, update }: { p: Progress; update: Update }) {
   const [answer, setAnswer] = useState("");
   const [world, setWorld] = useState(WORLDS[0].id);
   const [note, setNote] = useState("");
+  const [sheet, setSheet] = useState(false);
   if (!open)
     return (
       <form className="card grid gap-3" onSubmit={(e) => { e.preventDefault(); if (Number(answer) === sum[0] * sum[1]) setOpen(true); else setAnswer(""); }}>
@@ -32,6 +35,7 @@ export default function Parent({ p, update }: { p: Progress; update: Update }) {
         <button className="btn btn-main">Open</button>
       </form>
     );
+  if (sheet) return <Worksheet world={world} onBack={() => setSheet(false)} />;
   const days = Object.values(p.days);
   const total = (k: "seconds" | "listen" | "spoken") => days.reduce((n, d) => n + d[k], 0);
   const week = Array.from({ length: 7 }, (_, i) => { const key = addDays(dayKey(), i - 6); return { key, d: today(p, key) }; });
@@ -58,6 +62,17 @@ export default function Parent({ p, update }: { p: Progress; update: Update }) {
         <div className="flex h-32 items-end gap-2">{week.map(({ key, d }) => <div key={key} className="grid flex-1 content-end text-center text-xs"><span>{d.xp || ""}</span><div className="rounded-t-lg bg-rani" style={{ height: `${(d.xp / top) * 80}px` }} title={`${d.xp} XP, ${Math.round(d.seconds / 60)} min`} /><span>{key.slice(8)}</span></div>)}</div>
         <p className="text-sm text-muted">XP each day</p>
       </section>
+      {STORIES.filter((s) => p.stories[s.id]).map((s) => {
+        const mine = p.stories[s.id], asked = Object.entries(mine.words);
+        const list = (ok: boolean) => asked.filter(([, v]) => v === ok).map(([w]) => `${w} (${s.words[w]})`).join(", ") || "none";
+        return (
+          <section key={s.id} className="card grid gap-2"><h2 className="text-xl font-extrabold">Story: {s.title}</h2>
+            <p>{mine.done ? `Finished on ${mine.done}.` : "Not finished yet."}</p>
+            <p><b>Right first time:</b> {list(true)}</p>
+            <p><b>To practise:</b> {list(false)}</p>
+          </section>
+        );
+      })}
       <section className="card grid gap-2"><h2 className="text-xl font-extrabold">Needs revision</h2>
         <p>{weak(p).length ? weak(p).map((id) => `${wordById(id).hi} (${wordById(id).en})`).join(", ") : "Nothing yet."}</p>
       </section>
@@ -75,6 +90,11 @@ export default function Parent({ p, update }: { p: Progress; update: Update }) {
         {note === "ready" ? <p role="status">Done. <a className="text-link underline" href="/host">Open your dashboard</a> and press Host.</p> : note && <p role="status">{note} <a className="text-link underline" href="/host">Sign in as host</a></p>}
         </>}
       </section>
+      {/* the Android app cannot print */}
+      {!(window as any).HindiAndroid && <section className="card grid gap-2"><h2 className="text-xl font-extrabold">Printable worksheets</h2>
+        <p className="text-muted">Trace, match and circle on paper, for any world.</p>
+        <button className="btn" onClick={() => setSheet(true)}>Open worksheets</button>
+      </section>}
       <section className="card grid gap-3"><h2 className="text-xl font-extrabold">Settings</h2>
         <label className="flex gap-3"><input type="checkbox" checked={p.english} onChange={(e) => update((x) => ({ ...x, english: e.target.checked }))} />Show English meanings</label>
         <label className="flex gap-3"><input type="checkbox" checked={p.mic} disabled={!canListen()} onChange={(e) => update((x) => ({ ...x, mic: e.target.checked }))} />Use the microphone in speaking practice</label>

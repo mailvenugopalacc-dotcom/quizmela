@@ -3,13 +3,14 @@
 const synth = () => (typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null);
 export const hindiVoice = () => synth()?.getVoices().find((v) => v.lang.toLowerCase().startsWith("hi"));
 
-export function speak(text: string, slow = false, lang: "hi-IN" | "en-IN" = "hi-IN") {
+export function speak(text: string, slow = false, lang: "hi-IN" | "en-IN" = "hi-IN", pitch = 1) {
   const s = synth();
   if (!s) return;
   s.cancel();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = lang;
   if (lang === "hi-IN") u.voice = hindiVoice() ?? null;
+  u.pitch = pitch;
   u.rate = slow ? 0.55 : 0.85;
   s.speak(u);
 }

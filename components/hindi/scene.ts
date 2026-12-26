@@ -1,5 +1,6 @@
 // The village in Three.js. All shapes are made in code: no model or texture files.
 import * as THREE from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { THINGS, type Kind, type Who } from "../../lib/hindi/village";
 
 export type Door = { id: string; label: string; pic: string; x: number; z: number; color: number };
@@ -41,21 +42,26 @@ function emoji(text: string, size: number) {
 }
 /** A blocky person with swinging arms and legs. */
 function person(shirt: number, face: string) {
-  const g = new THREE.Group();
+  const g = new THREE.Group(), blocks = new THREE.Group();
+  g.add(blocks);
   const limb = (x: number, y: number, color: number, h: number) => {
     const pivot = new THREE.Group();
     pivot.position.set(x, y, 0);
     pivot.add(box(0.28, h, 0.28, color, 0, -h / 2, 0));
-    g.add(pivot);
+    blocks.add(pivot);
     return pivot;
   };
   const limbs = [limb(-0.22, 0.8, 0x334155, 0.8), limb(0.22, 0.8, 0x334155, 0.8), limb(0.55, 1.6, shirt, 0.75), limb(-0.55, 1.6, shirt, 0.75)];
-  g.add(box(0.8, 0.85, 0.45, shirt, 0, 1.22, 0));
+  blocks.add(box(0.8, 0.85, 0.45, shirt, 0, 1.22, 0));
   const head = emoji(face, 1.15);
   head.position.y = 2.2;
-  g.add(head);
-  return { g, limbs };
+  blocks.add(head);
+  return { g, limbs, blocks };
 }
+// Kenney "Mini Characters" (CC0), in public/models. The child's model follows the face they picked.
+const LOOKS: Record<string, string> = { "👧": "female-b", "👧🏽": "female-c", "👦🏽": "male-a" };
+const NEIGHBOURS: Record<string, string> = { dadi: "female-d", ravi: "male-e" };
+
 function house(x: number, z: number, wall: number, roof: number) {
   const g = new THREE.Group();
   const top = new THREE.Mesh(new THREE.ConeGeometry(2.6, 1.6, 4), mat(roof));
@@ -96,14 +102,42 @@ export function createVillage(canvas: HTMLCanvasElement, face: string, hat: stri
     walls.push({ x, z, r: 0.8 });
   }
 
+  // each person starts as blocks and becomes a character when the model arrives, so a failed download still leaves someone there
+  const loader = new GLTFLoader(), mixers: THREE.AnimationMixer[] = [];
+  let disposed = false, walkPlay = (_: boolean) => {};
+  const dress = (who: ReturnType<typeof person>, name: string, ready: (mixer: THREE.AnimationMixer, clip: (n: string) => THREE.AnimationAction) => void) =>
+    loader.load(`/models/character-${name}.glb`, (model) => {
+      if (disposed) return;
+      const height = new THREE.Box3().setFromObject(model.scene).getSize(new THREE.Vector3()).y;
+      model.scene.scale.setScalar(2.1 / height);
+      who.g.remove(who.blocks);
+      who.g.add(model.scene);
+      const mixer = new THREE.AnimationMixer(model.scene);
+      mixers.push(mixer);
+      ready(mixer, (n) => mixer.clipAction(THREE.AnimationClip.findByName(model.animations, n)!));
+    });
+
   const me = person(0xe11d74, face);
-  if (hat) { const h = emoji(hat, 0.8); h.position.y = 2.95; me.g.add(h); }
+  dress(me, LOOKS[face] ?? "male-f", (_, clip) => {
+    const idle = clip("idle").play(), walk = clip("walk").play();
+    walk.weight = 0;
+    walkPlay = (on) => { walk.weight = on ? 1 : 0; idle.weight = on ? 0 : 1; };
+    const badge = emoji(face, 0.7);
+    badge.position.y = 2.8;
+    me.g.add(badge);
+  });
+  if (hat) { const h = emoji(hat, 0.8); h.position.y = 3.35; me.g.add(h); }
   scene.add(me.g);
   const things = new Map<string, THREE.Object3D>();
   for (const [key, [x, z, shirt]] of Object.entries(PEOPLE_AT)) {
     let body: THREE.Object3D;
     if (key === "billi") { body = emoji("🐱", 1.6); body.position.set(x, 0.8, z); }
-    else { body = person(shirt, { dadi: "👵", ravi: "👨", chiku: "🐵" }[key as "dadi"]).g; body.position.set(x, 0, z); }
+    else {
+      const who = person(shirt, { dadi: "👵", ravi: "👨", chiku: "🐵" }[key as "dadi"]);
+      if (NEIGHBOURS[key]) dress(who, NEIGHBOURS[key], (_, clip) => void clip("idle").play());
+      body = who.g;
+      body.position.set(x, 0, z);
+    }
     scene.add(body);
     things.set(key, body);
     walls.push({ x, z, r: 0.7 });
@@ -163,6 +197,8 @@ export function createVillage(canvas: HTMLCanvasElement, face: string, hat: stri
     } else { target = null; ring.visible = false; }
     me.limbs.forEach((l, i) => (l.rotation.x = walking ? Math.sin(t * 10) * (i % 3 ? -0.6 : 0.6) : 0));
     me.g.position.copy(pos);
+    walkPlay(walking);
+    for (const m of mixers) m.update(dt);
     camera.position.set(pos.x, 9.5, pos.z + 11);
     camera.lookAt(pos.x, 1, pos.z - 1);
     things.forEach((o, key) => { if (key.includes("#")) o.children[1].position.y = 0.95 + Math.sin(t * 2 + o.position.x) * 0.12; });
@@ -188,6 +224,7 @@ export function createVillage(canvas: HTMLCanvasElement, face: string, hat: stri
     show(key: string, visible: boolean) { const o = things.get(key); if (o) o.visible = visible; },
     carry(pic: string) { if (carried) me.g.remove(carried); carried = pic ? emoji(pic, 0.9) : null; if (carried) { carried.position.set(0, 1.3, 0.6); me.g.add(carried); } },
     dispose() {
+      disposed = true;
       renderer.setAnimationLoop(null);
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("keyup", onKey);

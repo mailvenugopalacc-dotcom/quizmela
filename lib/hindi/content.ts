@@ -21,7 +21,7 @@ export const WORLDS: World[] = [
     w("माँ", "माँ", "maan", "mother", "👩"), w("पापा", "पा|पा", "papa", "father", "👨"), w("भाई", "भा|ई", "bhaai", "brother", "👦"),
     w("बहन", "ब|ह|न", "bahan", "sister", "👧"), w("दादी", "दा|दी", "daadi", "grandmother", "👵"),
   ], [s("यह मेरी माँ है", "This is my mother", "👩"), s("यह मेरा भाई है", "This is my brother", "👦")]),
-  world("colours", "Colour Kingdom", "रंग", "#d97706", "parrot", [
+  world("colours", "Colour Kingdom", "रंग", "#b45309", "parrot", [
     w("लाल", "ला|ल", "laal", "red", "🔴"), w("नीला", "नी|ला", "neela", "blue", "🔵"), w("हरा", "ह|रा", "hara", "green", "🟢"),
     w("पीला", "पी|ला", "peela", "yellow", "🟡"), w("काला", "का|ला", "kaala", "black", "⚫"),
   ], [s("यह लाल है", "This is red", "🔴"), s("यह नीला है", "This is blue", "🔵")]),

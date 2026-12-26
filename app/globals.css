@@ -42,6 +42,11 @@
   nav, .no-print { display: none !important; }
   * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   html, body, .screen { background: #fff; min-height: 0; }
+  .screen:has(.sheet) { background-image: none !important; }
+  /* worksheets: one exercise per page */
+  .sheet { padding: 0; }
+  .sheet .page { break-before: page; }
+  .sheet .row { break-inside: avoid; }
   .report { font-size: 10.5pt; }
   .report .card { box-shadow: none; break-inside: avoid; }
   .report .scroll { overflow: visible; }

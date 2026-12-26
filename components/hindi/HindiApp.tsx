@@ -9,10 +9,12 @@ import { award, BADGES, bump, DAILY_GOAL, dayKey, dueWords, EMPTY, finish, level
 import { hindiVoice, speak } from "../../lib/hindi/speech";
 import { play } from "../../lib/sound";
 import Buddy, { NAMES } from "./Buddy";
+import Grammar from "./Grammar";
 import dynamic from "next/dynamic";
 import * as arcade from "./games";
 import Library from "./Library";
 import Parent from "./Parent";
+import Story from "./Story";
 import * as puzzles from "./puzzles";
 import * as quest from "./quest";
 import type { GameProps } from "./shared";
@@ -41,7 +43,7 @@ type Result = { stars: number; xp: number; coins: number; goalNow: boolean; node
 
 export default function HindiApp() {
   const [p, setP] = useState<Progress | null>(null);
-  const [tab, setTab] = useState<"path" | "world" | "games" | "today" | "rewards" | "parent">("path");
+  const [tab, setTab] = useState<"path" | "world" | "games" | "today" | "rewards" | "parent" | "grammar" | "story">("path");
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [voice, setVoice] = useState(true);
@@ -72,14 +74,20 @@ export default function HindiApp() {
   return (
     <div data-theme="light" lang="en" className="screen select-none" style={{ backgroundImage: SCENES[p.scene] }}>
       <div className="mx-auto grid max-w-xl gap-4 px-4 pt-3 pb-20">
-        {!voice && <p role="status" className="card border-warn! p-3 text-base">🔇 This device has no Hindi voice yet, so you may hear nothing. Add Hindi under your device's text-to-speech or spoken-content settings, then reopen this page.</p>}
+        {!voice && <p role="status" className="no-print card border-warn! p-3 text-base">🔇 This device has no Hindi voice yet, so you may hear nothing. Add Hindi under your device's text-to-speech or spoken-content settings, then reopen this page.</p>}
         {!p.started ? <Welcome p={p} update={update} />
           : resting && tab !== "parent" ? <div className="grid justify-items-center gap-4 pt-10 text-center"><Buddy who="mor" size={150} /><h1 className="text-3xl font-extrabold">फिर मिलेंगे! See you tomorrow!</h1><p className="text-xl">You played a lot today. Time to rest your eyes.</p><button className="btn" onClick={() => setTab("parent")}>👪 Grown-ups</button></div>
           : result ? <Done result={result} p={p} onNext={() => { const [w, n] = nextNode(p).split(":"); open(WORLDS.find((x) => x.id === w)!, n as NodeKey); }} onMap={() => setResult(null)} />
           : lesson ? <Player key={`${lesson.world.id}${lesson.node}`} lesson={lesson} p={p} update={update} onQuit={() => setLesson(null)} onFinish={(r) => { setLesson(null); setResult(r); }} />
           : <>
-              <Header p={p} me={me} />
-              {tab === "path" && <Path p={p} onOpen={open} />}
+              {tab !== "story" && <Header p={p} me={me} />}
+              {tab === "path" && <>
+                <button className="btn btn-go btn-big" onClick={() => setTab("story")}>📖 कहानी · Story time</button>
+                <button className="btn btn-big" onClick={() => setTab("grammar")}>🗺️ खेल की दुनिया · Adventure Map</button>
+                <Path p={p} onOpen={open} />
+              </>}
+              {tab === "story" && <Story p={p} update={update} />}
+              {tab === "grammar" && <Grammar p={p} update={update} />}
               {tab === "world" && <Village p={p} update={update} onGame={(id) => { setGame(id); setTab("games"); }} />}
               {tab === "games" && <Library p={p} update={update} first={game} />}
               {tab === "today" && <Today p={p} />}
@@ -119,7 +127,7 @@ function Welcome({ p, update }: { p: Progress; update: Update }) {
 function Header({ p, me }: { p: Progress; me: Guide }) {
   const l = level(p.xp), goal = Math.min(today(p).xp, DAILY_GOAL);
   return (
-    <header className="card flex items-center gap-3 p-3">
+    <header className="no-print card flex items-center gap-3 p-3">
       <span className="text-4xl" aria-label="You">{p.face}</span><Buddy who={me} size={54} hat={p.hat} />
       <div className="grid flex-1 gap-1">
         <div className="flex justify-between text-base font-bold"><span>Level {l.level}</span><span>🔥 {streak(p)}</span><span>🪙 {p.coins}</span><span>⭐ {Object.values(p.nodes).reduce((a, b) => a + b, 0)}</span></div>
@@ -283,10 +291,10 @@ function Rewards({ p, me, update }: { p: Progress; me: Guide; update: Update }) 
   return (
     <div className="grid gap-4">
       <section className="card grid gap-2"><h2 className="text-2xl font-extrabold">Badges</h2>
-        <div className="grid grid-cols-3 gap-2 text-center">{BADGES.map(([icon, name, got]) => <div key={name} className={`rounded-2xl border-2 border-line p-2 ${got(p) ? "border-marigold! bg-marigold/15" : "opacity-45 grayscale"}`}><p className="text-4xl">{icon}</p><p className="text-sm font-bold">{name}</p></div>)}</div>
+        <div className="grid grid-cols-3 gap-2 text-center">{BADGES.map(([icon, name, got]) => <div key={name} className={`rounded-2xl border-2 border-line p-2 ${got(p) ? "border-marigold! bg-marigold/15" : "text-muted"}`}><p className={`text-4xl ${got(p) ? "" : "opacity-45 grayscale"}`}>{icon}</p><p className="text-sm font-bold">{name}</p></div>)}</div>
       </section>
       <section className="card grid gap-2"><h2 className="text-2xl font-extrabold">Friends you have won</h2><p className="text-muted">Beat a world's boss to collect its friend.</p>
-        <div className="flex flex-wrap gap-2">{WORLDS.map((w) => <div key={w.id} className={`text-center ${p.nodes[`${w.id}:boss`] ? "" : "opacity-30 grayscale"}`}><Buddy who={w.guide} size={52} /><p className="max-w-16 text-xs">{w.name}</p></div>)}</div>
+        <div className="flex flex-wrap gap-2">{WORLDS.map((w) => <div key={w.id} className="grid justify-items-center text-center"><div className={p.nodes[`${w.id}:boss`] ? "" : "opacity-30 grayscale"}><Buddy who={w.guide} size={52} /></div><p className="max-w-16 text-xs">{w.name}</p></div>)}</div>
       </section>
       <section className="card grid justify-items-center gap-2"><h2 className="text-2xl font-extrabold">Shop · 🪙 {p.coins}</h2><Buddy who={me} hat={p.hat} size={110} mood="cheer" />
         {(["hat", "scene"] as const).map((kind) => (

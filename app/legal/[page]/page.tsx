@@ -30,6 +30,7 @@ export default async function Page({ params }: { params: Promise<{ page: string 
         <Logo />
         <h1 className="text-3xl font-black">{page.title}</h1>
         <p className="card font-semibold">Draft template. The operator of this site must review and complete it before launch.</p>
+        <a className="text-link underline" href="/third-party-notices.txt">Open-source licences</a>
         {page.parts.map(([heading, text]) => <section key={heading}><h2 className="text-xl font-extrabold">{heading}</h2><p>{text}</p></section>)}
       </article>
     </main>

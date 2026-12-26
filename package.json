@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run --no-file-parallelism",
     "load": "tsx tests/load.ts",
-    "lint": "biome lint"
+    "lint": "biome lint",
+    "notices": "node scripts/notices.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1197.0",

@@ -11,6 +11,7 @@ npx esbuild android/entry.tsx --bundle --minify --format=iife --jsx=automatic --
   --define:process.env.NODE_ENV='"production"' --define:process.env='{}' --outfile="$T/assets/app.js"
 cp .next/static/chunks/*.css "$T/assets/css/"
 cp .next/static/media/*.woff2 "$T/assets/media/"
+cp -r public/models "$T/assets/"   # the village characters
 {
   echo '<!doctype html><html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Hindi Mela</title>'
   echo '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
