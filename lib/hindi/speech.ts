@@ -1,12 +1,49 @@
 "use client";
-// The phone's or computer's own Hindi voice and recogniser. Nothing to download and no cost.
+// Recorded Hindi clips where we have them (public/hindi/voice), else the device's own voice. Also the device's recogniser.
+import clips from "./voice.json";
+
 const synth = () => (typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null);
 export const hindiVoice = () => synth()?.getVoices().find((v) => v.lang.toLowerCase().startsWith("hi"));
 
+/** The clips that read `text`: its own recording, or one for every word. Empty when we cannot say all of it. */
+export function clipsFor(text: string): string[] {
+  const key = text.normalize("NFC").replaceAll("+", " प्लस ").replaceAll("=", " बराबर ").replace(/[^\u0900-\u0963\u0966-\u097F]+/g, " ").trim();
+  if (!key) return [];
+  const ids = (key in clips ? [key] : key.split(" ")).map((k) => (clips as Record<string, number>)[k]);
+  return ids.some((i) => i === undefined) ? [] : ids.map((i) => `/hindi/voice/${i}.mp3`);
+}
+
+// one player for the whole page: phones let an element that has played after a tap play again later
+let player: HTMLAudioElement | null = null;
+let turn = 0;
+
+/** Stops whatever is being read. */
+export function hush() {
+  turn++;
+  player?.pause();
+  synth()?.cancel();
+}
+
 export function speak(text: string, slow = false, lang: "hi-IN" | "en-IN" = "hi-IN", pitch = 1) {
+  hush();
+  const urls = lang === "hi-IN" && typeof Audio !== "undefined" ? clipsFor(text) : [];
+  if (!urls.length) return say(text, slow, lang, pitch);
+  const mine = turn;
+  const audio = (player ??= new Audio());
+  const next = (n: number) => {
+    if (mine !== turn || n >= urls.length) return;
+    audio.src = urls[n];
+    audio.playbackRate = slow ? 0.7 : 1;
+    audio.onended = () => next(n + 1);
+    // a clip that cannot load or start falls back to the device voice
+    audio.play().catch(() => { if (mine === turn) say(text, slow, lang, pitch); });
+  };
+  next(0);
+}
+
+function say(text: string, slow: boolean, lang: "hi-IN" | "en-IN", pitch: number) {
   const s = synth();
   if (!s) return;
-  s.cancel();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = lang;
   if (lang === "hi-IN") u.voice = hindiVoice() ?? null;

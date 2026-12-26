@@ -4,7 +4,7 @@ import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { LEVELS, NEW_STAT, round, roundScore, settle, type BrainWord, type Round } from "../../lib/hindi/brain";
 import { finish, type Progress } from "../../lib/hindi/progress";
-import { speak } from "../../lib/hindi/speech";
+import { hush, speak } from "../../lib/hindi/speech";
 import { play, useMusic } from "../../lib/sound";
 import Confetti from "../Confetti";
 import Buddy from "./Buddy";
@@ -121,7 +121,7 @@ export default function Brain({ p, update }: { p: Progress; update: Update }) {
   const [music, setMusic] = useState(false);
   const tally = useRef({ score: 0, misses: 0, from: 0, stat: NEW_STAT, words: [] as BrainWord[] });
   useMusic(music);
-  useEffect(() => () => window.speechSynthesis?.cancel(), []);
+  useEffect(() => hush, []);
 
   const start = () => {
     tally.current = { score: 0, misses: 0, from: stat.level, stat, words: [] };

@@ -12,6 +12,8 @@ NODES = ["learn", "words", "listen", "play", "build", "speak", "review", "boss"]
 ALL = [f"{w}:{n}" for w, _ in WORLDS for n in NODES]
 STUB = """window.__said=[];window.SpeechSynthesisUtterance=function(t){this.text=t};
 Object.defineProperty(window,'speechSynthesis',{value:{speak:u=>window.__said.push(u.text),cancel(){},getVoices:()=>[{lang:'hi-IN'}],addEventListener(){},removeEventListener(){}}});"""
+# these tests read what was said from __said, so make recorded clips fail over to the (stubbed) device voice
+STUB += "HTMLMediaElement.prototype.play=()=>Promise.reject();"
 seen, problems = set(), []
 
 def said(page):

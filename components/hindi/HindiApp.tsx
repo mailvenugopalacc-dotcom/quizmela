@@ -75,7 +75,7 @@ export default function HindiApp() {
   return (
     <div data-theme="light" lang="en" className="screen select-none" style={{ backgroundImage: SCENES[p.scene] }}>
       <div className="mx-auto grid max-w-xl gap-4 px-4 pt-3 pb-20">
-        {!voice && <p role="status" className="no-print card border-warn! p-3 text-base">🔇 This device has no Hindi voice yet, so you may hear nothing. Add Hindi under your device's text-to-speech or spoken-content settings, then reopen this page.</p>}
+        {!voice && <p role="status" className="no-print card border-warn! p-3 text-base">🔇 This device has no Hindi voice yet, so a few words may be silent. Add Hindi under your device's text-to-speech or spoken-content settings, then reopen this page.</p>}
         {!p.started ? <Welcome p={p} update={update} />
           : resting && tab !== "parent" ? <div className="grid justify-items-center gap-4 pt-10 text-center"><Buddy who="mor" size={150} /><h1 className="text-3xl font-extrabold">फिर मिलेंगे! See you tomorrow!</h1><p className="text-xl">You played a lot today. Time to rest your eyes.</p><button className="btn" onClick={() => setTab("parent")}>👪 Grown-ups</button></div>
           : result ? <Done result={result} p={p} onNext={() => { const [w, n] = nextNode(p).split(":"); open(WORLDS.find((x) => x.id === w)!, n as NodeKey); }} onMap={() => setResult(null)} />

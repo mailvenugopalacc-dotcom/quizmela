@@ -4,7 +4,7 @@ import { motion, MotionConfig } from "framer-motion";
 import { useEffect, useState } from "react";
 import { shuffle } from "../../lib/hindi/lesson";
 import { dayKey, finish, storyStep, type Progress } from "../../lib/hindi/progress";
-import { speak } from "../../lib/hindi/speech";
+import { hush, speak } from "../../lib/hindi/speech";
 import { art, ART, STORIES, type Action, type Line, type Scene, type Story as Data, type Thing, type Who } from "../../lib/hindi/stories";
 import { play } from "../../lib/sound";
 import Confetti from "../Confetti";
@@ -182,7 +182,7 @@ export default function Story({ p, update }: { p: Progress; update: Update }) {
   const [misses, setMisses] = useState(0);
   const [revising, setRevising] = useState(false);
   // stop talking when the child walks away
-  useEffect(() => () => window.speechSynthesis?.cancel(), []);
+  useEffect(() => hush, []);
   const open = (s: Data, list: Scene[], from: number, revise = false) => { play("go"); setStory(s); setParts(list); setAt(from); setRevising(revise); setMisses(0); };
   if (!story)
     return (
