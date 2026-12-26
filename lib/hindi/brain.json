@@ -1,0 +1,43 @@
+{
+  "words": [
+    {"hi": "आम", "en": "mango", "pic": "🥭", "category": "खाना"},
+    {"hi": "सेब", "en": "apple", "pic": "🍎", "category": "खाना"},
+    {"hi": "केला", "en": "banana", "pic": "🍌", "category": "खाना"},
+    {"hi": "रोटी", "en": "roti", "pic": "🫓", "category": "खाना"},
+    {"hi": "दूध", "en": "milk", "pic": "🥛", "category": "खाना"},
+    {"hi": "गाय", "en": "cow", "pic": "🐄", "category": "जानवर"},
+    {"hi": "शेर", "en": "lion", "pic": "🦁", "category": "जानवर"},
+    {"hi": "मछली", "en": "fish", "pic": "🐟", "category": "जानवर"},
+    {"hi": "बिल्ली", "en": "cat", "pic": "🐱", "category": "जानवर"},
+    {"hi": "हाथी", "en": "elephant", "pic": "🐘", "category": "जानवर"},
+    {"hi": "किताब", "en": "book", "pic": "📖", "category": "चीज़ें"},
+    {"hi": "कलम", "en": "pen", "pic": "🖊️", "category": "चीज़ें"},
+    {"hi": "कुर्सी", "en": "chair", "pic": "🪑", "category": "चीज़ें"},
+    {"hi": "गेंद", "en": "ball", "pic": "⚽", "category": "चीज़ें"},
+    {"hi": "छाता", "en": "umbrella", "pic": "☂️", "category": "चीज़ें"},
+    {"hi": "सूरज", "en": "sun", "pic": "☀️", "category": "प्रकृति"},
+    {"hi": "चाँद", "en": "moon", "pic": "🌙", "category": "प्रकृति"},
+    {"hi": "पेड़", "en": "tree", "pic": "🌳", "category": "प्रकृति"},
+    {"hi": "फूल", "en": "flower", "pic": "🌸", "category": "प्रकृति"},
+    {"hi": "बादल", "en": "cloud", "pic": "☁️", "category": "प्रकृति"}
+  ],
+  "alike": [
+    [{"hi": "नल", "en": "tap", "pic": "🚰", "category": "मिलते-जुलते"}, {"hi": "जल", "en": "water", "pic": "💧", "category": "मिलते-जुलते"}],
+    [{"hi": "आम", "en": "mango", "pic": "🥭", "category": "मिलते-जुलते"}, {"hi": "काम", "en": "work", "pic": "🧹", "category": "मिलते-जुलते"}],
+    [{"hi": "दाल", "en": "lentils", "pic": "🍲", "category": "मिलते-जुलते"}, {"hi": "डाल", "en": "branch", "pic": "🌿", "category": "मिलते-जुलते"}],
+    [{"hi": "बाल", "en": "hair", "pic": "💇", "category": "मिलते-जुलते"}, {"hi": "गाल", "en": "cheek", "pic": "😊", "category": "मिलते-जुलते"}],
+    [{"hi": "मोर", "en": "peacock", "pic": "🦚", "category": "मिलते-जुलते"}, {"hi": "शोर", "en": "noise", "pic": "📢", "category": "मिलते-जुलते"}],
+    [{"hi": "ताला", "en": "lock", "pic": "🔒", "category": "मिलते-जुलते"}, {"hi": "माला", "en": "garland", "pic": "📿", "category": "मिलते-जुलते"}],
+    [{"hi": "कान", "en": "ear", "pic": "👂", "category": "मिलते-जुलते"}, {"hi": "खान", "en": "mine", "pic": "⛏️", "category": "मिलते-जुलते"}]
+  ],
+  "sentences": [
+    {"tiles": ["राम", "आम", "खाता", "है"], "en": "Ram eats a mango", "pic": "🥭", "extra": ["पीता"]},
+    {"tiles": ["गाय", "दूध", "देती", "है"], "en": "The cow gives milk", "pic": "🐄", "extra": ["देता"]},
+    {"tiles": ["सूरज", "सुबह", "निकलता", "है"], "en": "The sun rises in the morning", "pic": "🌅", "extra": ["रात"]},
+    {"tiles": ["बिल्ली", "कुर्सी", "पर", "है"], "en": "The cat is on the chair", "pic": "🐱", "extra": ["में"]},
+    {"tiles": ["मछली", "पानी", "में", "रहती", "है"], "en": "The fish lives in water", "pic": "🐟", "extra": ["पर"]},
+    {"tiles": ["मीना", "किताब", "पढ़ती", "है"], "en": "Meena reads a book", "pic": "📖", "extra": ["पढ़ता"]},
+    {"tiles": ["पेड़", "पर", "दो", "तोते", "हैं"], "en": "There are two parrots on the tree", "pic": "🦜", "extra": ["है"]},
+    {"tiles": ["दादी", "गरम", "रोटी", "बनाती", "हैं"], "en": "Grandma makes hot rotis", "pic": "🫓", "extra": ["ठंडी"]}
+  ]
+}

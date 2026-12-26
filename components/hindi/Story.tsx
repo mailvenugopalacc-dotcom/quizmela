@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { shuffle } from "../../lib/hindi/lesson";
 import { dayKey, finish, storyStep, type Progress } from "../../lib/hindi/progress";
 import { speak } from "../../lib/hindi/speech";
-import { STORIES, type Action, type Line, type Scene, type Story as Data, type Thing, type Who } from "../../lib/hindi/stories";
+import { art, ART, STORIES, type Action, type Line, type Scene, type Story as Data, type Thing, type Who } from "../../lib/hindi/stories";
 import { play } from "../../lib/sound";
 import Confetti from "../Confetti";
 import { ParrotGame } from "./Friends";
@@ -18,9 +18,14 @@ const say = (l: Line, slow: boolean) => speak(l.hi, slow, "hi-IN", PITCH[l.who])
 
 const MOVES = {
   walk: { x: [-90, 0], y: [0, -8, 0, -8, 0] }, sway: { rotate: [-3, 3, -3] }, jump: { y: [0, -18, 0] },
-  fly: { x: [0, 30, -20, 0], y: [0, -16, 6, 0] }, slip: { rotate: [0, -25, 90, 0], y: [0, -20, 14, 0] }, still: {},
+  fly: { x: [0, 30, -20, 0], y: [0, -16, 6, 0] }, slip: { rotate: [0, -15, 20, 0], y: [0, -16, 8, 0] }, still: {},
 };
 const CAMERA = { in: { scale: [1, 1.12] }, out: { scale: [1.15, 1] }, pan: { scale: 1.1, x: ["4%", "-4%"] } };
+
+/** The drawn picture for an emoji, sized like the text around it. */
+function Pic({ pic, name = ART[pic], scale = 1.3 }: { pic: string; name?: string; scale?: number }) {
+  return name ? <img src={art(name)} alt="" draggable={false} className="pointer-events-none mx-auto inline-block w-auto max-w-none align-middle" style={{ height: `${scale}em` }} /> : <>{pic}</>;
+}
 
 function Stage({ scene, talking }: { scene: Scene; talking?: Who }) {
   return (
@@ -29,7 +34,7 @@ function Stage({ scene, talking }: { scene: Scene; talking?: Who }) {
         {scene.actors.map((a, i) => (
           <div key={`${a.pic}${i}`} className="absolute -translate-x-1/2 -translate-y-1/2 text-center leading-none" style={{ left: `${a.x}%`, top: `${a.y}%` }}>
             <motion.span className="block" style={{ fontSize: `${a.size ?? 3.5}rem` }} animate={MOVES[a.move ?? "still"]} transition={a.move === "walk" ? { duration: 2 } : { duration: a.move === "fly" ? 4 : 1.6, repeat: Infinity, delay: i * 0.2 }}>
-              <motion.span className="block" animate={a.name === talking ? { scale: [1, 1.25, 1] } : { scale: 1 }} transition={{ duration: 0.6, repeat: a.name === talking ? 3 : 0 }}>{a.pic}</motion.span>
+              <motion.span className="block" animate={a.name === talking ? { scale: [1, 1.25, 1] } : { scale: 1 }} transition={{ duration: 0.6, repeat: a.name === talking ? 3 : 0 }}><Pic pic={a.pic} name={a.art} scale={a.name ? 1.45 : 1.2} /></motion.span>
             </motion.span>
             {a.name && <span className={`rounded-full px-2 text-sm font-bold text-ink-night ${a.name === talking ? "bg-marigold" : "bg-white/70"}`}>{a.name}</span>}
           </div>
@@ -55,7 +60,7 @@ function Tap({ act, good, bad }: Do<"tap">) {
   return (
     <div className="flex flex-wrap justify-center gap-2">{act.things.map((t, i) => (
       <motion.button type="button" key={i} disabled={done.includes(i)} onClick={() => tap(t, i)} className="btn grid justify-items-center gap-0 text-4xl" animate={act.moving && !done.includes(i) ? { y: [0, 40, 0] } : { y: 0 }} transition={{ duration: 2, repeat: act.moving ? Infinity : 0, delay: i * 0.5 }}>
-        <span aria-hidden>{done.includes(i) ? "✅" : t.pic}</span><span className="text-base">{t.hi}</span>
+        <span aria-hidden>{done.includes(i) ? "✅" : <Pic pic={t.pic} />}</span><span className="text-base">{t.hi}</span>
       </motion.button>
     ))}</div>
   );
@@ -74,8 +79,8 @@ function Order({ act, good, bad }: Do<"order">) {
   };
   return (
     <div className="grid gap-3">
-      <output className="block min-h-10 text-center text-3xl" aria-label="Your order">{used.map((i) => act.things[i].pic).join(" → ")}</output>
-      <div className="flex flex-wrap justify-center gap-2">{shown.map((i) => <button type="button" key={i} disabled={used.includes(i)} onClick={() => tap(i)} className="btn grid justify-items-center gap-0 text-4xl disabled:opacity-30"><span aria-hidden>{act.things[i].pic}</span><span className="text-base">{act.things[i].hi}</span></button>)}</div>
+      <output className="block min-h-10 text-center text-3xl" aria-label="Your order">{used.map((i, n) => <span key={i}>{n > 0 && " → "}<Pic pic={act.things[i].pic} /></span>)}</output>
+      <div className="flex flex-wrap justify-center gap-2">{shown.map((i) => <button type="button" key={i} disabled={used.includes(i)} onClick={() => tap(i)} className="btn grid justify-items-center gap-0 text-4xl disabled:opacity-30"><span aria-hidden><Pic pic={act.things[i].pic} /></span><span className="text-base">{act.things[i].hi}</span></button>)}</div>
     </div>
   );
 }
@@ -90,8 +95,8 @@ function Choose({ act, good, bad, answered }: Do<"choose">) {
   };
   return (
     <div className="grid justify-items-center gap-3">
-      {act.show && <p className="text-7xl" aria-hidden>{act.show}</p>}
-      <div className="flex flex-wrap justify-center gap-2">{act.options.map((t, i) => <button type="button" key={t.hi} onClick={() => pick(t, i)} className="btn whitespace-normal text-2xl">{t.pic && <span aria-hidden>{t.pic}</span>}{t.hi}</button>)}</div>
+      {act.show && <p className="text-7xl" aria-hidden><Pic pic={act.show} /></p>}
+      <div className="flex flex-wrap justify-center gap-2">{act.options.map((t, i) => <button type="button" key={t.hi} onClick={() => pick(t, i)} className="btn whitespace-normal text-2xl">{t.pic && <span aria-hidden><Pic pic={t.pic} /></span>}{t.hi}</button>)}</div>
     </div>
   );
 }
@@ -112,9 +117,9 @@ function Sizes({ act, good, bad, answered }: Do<"drag">) {
   };
   return (
     <div className="grid justify-items-center gap-3">
-      <button type="button" data-drop="basket" aria-label="Put it here" onClick={() => put(held)} className="card min-h-20 w-full p-2 cursor-pointer border-dashed text-6xl">{act.to}<span className="block text-2xl">{"🥭".repeat(inside.length)}</span></button>
+      <button type="button" data-drop="basket" aria-label="Put it here" onClick={() => put(held)} className="card min-h-20 w-full p-2 cursor-pointer border-dashed text-6xl"><Pic pic={act.to} scale={1.1} /><span className="block min-h-8 text-2xl">{inside.map((i) => <Pic key={i} pic="🥭" />)}</span></button>
       <div className="flex min-h-24 flex-wrap items-center justify-center gap-2">{act.things.map((t, i) => !inside.includes(i) && (
-        <Drag key={i} label={t.hi} on={held === i} pick={() => { speak(t.hi); setHeld(i); }} drop={(to) => to === "basket" && put(i)}><span style={{ fontSize: t.size === "big" ? "3.5rem" : "1.5rem" }}>{t.pic}</span></Drag>
+        <Drag key={i} label={t.hi} on={held === i} pick={() => { speak(t.hi); setHeld(i); }} drop={(to) => to === "basket" && put(i)}><span style={{ fontSize: t.size === "big" ? "3.5rem" : "1.5rem" }}><Pic pic={t.pic} scale={1} /></span></Drag>
       ))}</div>
     </div>
   );
@@ -187,7 +192,7 @@ export default function Story({ p, update }: { p: Progress; update: Update }) {
           const mine = p.stories[s.id], all = [...s.scenes, ...s.games];
           return (
             <section key={s.id} className="card grid gap-3">
-              <p className="text-6xl" aria-hidden>🐒🥭🧺</p>
+              <img src={art("cover")} alt="" className="w-full rounded-2xl" />
               <h2 className="text-2xl font-extrabold">{s.title}</h2>
               <p className="text-muted">{s.en} · Level {s.level}{mine?.done && ` · ${"⭐".repeat(p.nodes[`story:${s.id}`] ?? 0)}`}</p>
               {mine?.at > 0 && <button type="button" className="btn btn-go btn-big" onClick={() => open(s, all, mine.at)}>▶ आगे बढ़ो (Continue)</button>}
@@ -204,6 +209,7 @@ export default function Story({ p, update }: { p: Progress; update: Update }) {
     return (
       <div className="grid justify-items-center gap-4 text-center">
         <Confetti />
+        <span className="text-7xl" aria-hidden><Pic pic="🎁" name="chest" /></span>
         <h2 className="text-3xl font-extrabold">शाबाश! {story.title}</h2>
         {!revising && <p className="text-5xl" role="img" aria-label={`${p.nodes[`story:${story.id}`] ?? 0} stars`}>{"⭐".repeat(p.nodes[`story:${story.id}`] ?? 0)}</p>}
         <p className="card text-xl">{Object.keys(story.words).join(" · ")}</p>

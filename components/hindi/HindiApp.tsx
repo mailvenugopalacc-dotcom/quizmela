@@ -8,6 +8,7 @@ import { NODES, nextNode, plan, unlocked, type Exercise, type NodeKey } from "..
 import { award, BADGES, bump, DAILY_GOAL, dayKey, dueWords, EMPTY, finish, level, review, streak, timed, today, weak, type Progress } from "../../lib/hindi/progress";
 import { hindiVoice, speak } from "../../lib/hindi/speech";
 import { play } from "../../lib/sound";
+import Brain from "./Brain";
 import Buddy, { NAMES } from "./Buddy";
 import Grammar from "./Grammar";
 import dynamic from "next/dynamic";
@@ -43,7 +44,7 @@ type Result = { stars: number; xp: number; coins: number; goalNow: boolean; node
 
 export default function HindiApp() {
   const [p, setP] = useState<Progress | null>(null);
-  const [tab, setTab] = useState<"path" | "world" | "games" | "today" | "rewards" | "parent" | "grammar" | "story">("path");
+  const [tab, setTab] = useState<"path" | "world" | "games" | "today" | "rewards" | "parent" | "grammar" | "story" | "brain">("path");
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [voice, setVoice] = useState(true);
@@ -80,13 +81,15 @@ export default function HindiApp() {
           : result ? <Done result={result} p={p} onNext={() => { const [w, n] = nextNode(p).split(":"); open(WORLDS.find((x) => x.id === w)!, n as NodeKey); }} onMap={() => setResult(null)} />
           : lesson ? <Player key={`${lesson.world.id}${lesson.node}`} lesson={lesson} p={p} update={update} onQuit={() => setLesson(null)} onFinish={(r) => { setLesson(null); setResult(r); }} />
           : <>
-              {tab !== "story" && <Header p={p} me={me} />}
+              {tab !== "story" && tab !== "brain" && <Header p={p} me={me} />}
               {tab === "path" && <>
                 <button className="btn btn-go btn-big" onClick={() => setTab("story")}>📖 कहानी · Story time</button>
+                <button className="btn btn-main btn-big" onClick={() => setTab("brain")}>🧠 दिमागी खेल · Brain training</button>
                 <button className="btn btn-big" onClick={() => setTab("grammar")}>🗺️ खेल की दुनिया · Adventure Map</button>
                 <Path p={p} onOpen={open} />
               </>}
               {tab === "story" && <Story p={p} update={update} />}
+              {tab === "brain" && <Brain p={p} update={update} />}
               {tab === "grammar" && <Grammar p={p} update={update} />}
               {tab === "world" && <Village p={p} update={update} onGame={(id) => { setGame(id); setTab("games"); }} />}
               {tab === "games" && <Library p={p} update={update} first={game} />}

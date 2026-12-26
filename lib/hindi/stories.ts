@@ -2,7 +2,8 @@
 export type Who = "कहानी" | "चिंटू" | "मीना" | "गोलू" | "मिट्ठू" | "नटखट" | "दादी";
 export type Line = { who: Who; hi: string; en: string };
 export type Move = "walk" | "sway" | "jump" | "fly" | "slip" | "still";
-export type Actor = { pic: string; name: string; x: number; y: number; size?: number; move?: Move };
+/** `art` picks a pose other than the usual picture for `pic`. */
+export type Actor = { pic: string; name: string; x: number; y: number; size?: number; move?: Move; art?: string };
 /** `word` marks an answer that counts towards what the child knows. */
 export type Thing = { pic: string; hi: string; word?: string; wrong?: boolean };
 export type Action = { prompt: string; en: string } & (
@@ -23,9 +24,14 @@ const mitthu = (x: number, y = 26): Actor => ({ pic: "🦜", name: "मिट्
 const natkhat = (x: number, y: number, move: Move = "sway"): Actor => ({ pic: "🐒", name: "नटखट", x, y, move });
 const thing = (pic: string, x: number, y: number, size = 3, move: Move = "still"): Actor => ({ pic, name: "", x, y, size, move });
 
-const SKY = "linear-gradient(#bfe6ff, #fff1c9 70%, #9ccc65 70%)";
-const ORCHARD = "linear-gradient(#c8f0d0, #e9f7c4 68%, #7cb342 68%)";
-const SUNSET = "linear-gradient(#ffb37a, #ffe0a3 70%, #c98b4f 70%)";
+/** Drawn pictures in public/hindi/story, by the emoji they stand in for. Anything not listed stays an emoji. */
+export const ART: Record<string, string> = { "👦": "chintu", "👧": "meena", "🧒": "golu", "👵": "dadi", "🦜": "mitthu", "🐒": "natkhat", "🥭": "mango", "🧺": "basket", "🌳": "tree", "🍃": "leaf", "🗺️": "map" };
+export const art = (name: string) => `/hindi/story/${name}.webp`;
+
+const back = (name: string) => `url(${art(name)}) center bottom / cover`;
+const SKY = back("bg-courtyard");
+const ORCHARD = back("bg-orchard");
+const SUNSET = back("bg-sunset");
 
 const mango = (hi: string, extra: Partial<Thing> = {}): Thing => ({ pic: "🥭", hi, ...extra });
 const NAMES = { aam: mango("आम", { word: "आम" }), ped: { pic: "🌳", hi: "पेड़", word: "पेड़" }, bandar: { pic: "🐒", hi: "बंदर", word: "बंदर" }, tokri: { pic: "🧺", hi: "टोकरी", word: "टोकरी" }, patta: { pic: "🍃", hi: "पत्ता" } };
@@ -44,7 +50,7 @@ export const BANDAR_AAM: Story = {
   scenes: [
     {
       title: "खाली टोकरी", back: SKY, camera: "out",
-      actors: [chintu(20), meena(80), thing("🧺", 50, 74, 4), mitthu(68)],
+      actors: [{ ...chintu(20), art: "chintu-surprised" }, meena(80), thing("🧺", 50, 74, 4), mitthu(68)],
       lines: [line("कहानी", "सुबह हुई। दादी की टोकरी खाली थी!", "Morning came. Grandma's basket was empty!"), line("चिंटू", "अरे! आम कहाँ गए?", "Oh! Where did the mangoes go?"), line("मिट्ठू", "कहाँ गए? कहाँ गए?", "Where did they go?")],
       actions: [{ kind: "tap", prompt: "टोकरी को छुओ।", en: "Touch the basket.", things: [NAMES.tokri] }],
     },
@@ -62,7 +68,7 @@ export const BANDAR_AAM: Story = {
     },
     {
       title: "मीठी बात", back: ORCHARD, camera: "in",
-      actors: [natkhat(68, 35), chintu(28), meena(12)],
+      actors: [{ ...natkhat(68, 35), art: "natkhat-turned" }, chintu(32), meena(12)],
       lines: [line("चिंटू", "आम दो!", "Give the mangoes!"), line("कहानी", "नटखट ने मुँह फेर लिया।", "Natkhat turned away."), line("मीना", "प्यार से बोलो।", "Say it kindly.")],
       actions: [{ kind: "say", prompt: "चिंटू के साथ बोलो।", en: "Say it with Chintu.", pic: "🙏", text: "बंदर भैया, मुझे एक आम दो।" }],
     },
@@ -74,7 +80,7 @@ export const BANDAR_AAM: Story = {
     },
     {
       title: "धड़ाम!", back: ORCHARD, camera: "pan",
-      actors: [golu(45, 72, "slip"), natkhat(70, 45, "jump"), thing("🥭", 30, 35, 3, "jump"), thing("🥭", 58, 22, 3, "jump")],
+      actors: [{ ...golu(45, 70, "slip"), art: "golu-slip" }, natkhat(70, 45, "jump"), thing("🥭", 30, 35, 3, "jump"), thing("🥭", 58, 22, 3, "jump")],
       lines: [line("गोलू", "धड़ाम!", "Thud!"), line("नटखट", "पकड़ लिए!", "Caught them!")],
       actions: [{ kind: "tap", moving: true, prompt: "गिरते आम पकड़ो!", en: "Catch the falling mangoes!", things: [mango("एक"), mango("दो"), mango("तीन")] }],
     },
