@@ -81,6 +81,7 @@ export async function exportData(userId: string) {
     gamesPlayed: await rows(`select title,category,mode,score,place,players,correct,graded,finished_at from player_games where user_id=$1 order by finished_at`),
     achievements: await rows(`select code,at from user_achievements where user_id=$1`),
     classes: await rows(`select g.name, coalesce(json_agg(m.name) filter (where m.name is not null),'[]') members from class_groups g left join class_members m on m.group_id=g.id where g.owner_id=$1 group by g.id`),
+    homework: await rows(`select h.snapshot->>'title' as title, h.created_at, h.closes_at, coalesce(json_agg(json_build_object('nickname',a.nickname,'score',a.score,'correct',a.correct)) filter (where a.id is not null),'[]') results from homework h left join homework_attempts a on a.homework_id=h.id where h.owner_id=$1 group by h.id`),
     scoringPresets: await rows(`select name,rules from scoring_presets where owner_id=$1`),
     tournaments: await rows(`select name,description,format,status,created_at from tournaments where organizer_id=$1`),
     aiSources: await rows(`select kind,name,size,created_at from ai_sources where owner_id=$1`),

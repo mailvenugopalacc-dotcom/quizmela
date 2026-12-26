@@ -22,6 +22,7 @@ const en = {
   team: "Team", teams: "Teams", captain: "Captain", teamScore: "Team scores", pickTeam: "Pick your team", noTeam: "Waiting for a team",
   xp: "XP", level: "Level", levelUp: "Level up!", unlocked: "Achievement unlocked", signedIn: "Signed in: you'll earn XP",
   guest: "Playing as a guest. Sign in to earn XP and badges.", signIn: "Sign in", profile: "My profile", bracket: "See the bracket",
+  tapPicture: "Tap the picture to place your pin", slide: "Slide to your number",
 };
 const hi: typeof en = {
   pin: "गेम पिन", enter: "शामिल हों", nickname: "उपनाम", ready: "आप शामिल हो गए!", wait: "होस्ट के शुरू करने का इंतज़ार है",
@@ -44,6 +45,7 @@ const hi: typeof en = {
   team: "टीम", teams: "टीमें", captain: "कप्तान", teamScore: "टीम के अंक", pickTeam: "अपनी टीम चुनें", noTeam: "टीम का इंतज़ार",
   xp: "XP", level: "स्तर", levelUp: "नया स्तर!", unlocked: "नई उपलब्धि", signedIn: "साइन इन: आपको XP मिलेगा",
   guest: "आप मेहमान के रूप में खेल रहे हैं। XP और बैज के लिए साइन इन करें।", signIn: "साइन इन", profile: "मेरी प्रोफ़ाइल", bracket: "ब्रैकेट देखें",
+  tapPicture: "पिन लगाने के लिए चित्र पर टैप करें", slide: "स्लाइडर को अपनी संख्या पर ले जाएँ",
 };
 export type Words = typeof en;
 

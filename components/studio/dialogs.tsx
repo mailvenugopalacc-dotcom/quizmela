@@ -137,7 +137,7 @@ export function ImportDialog({ into, onDone, onClose }: { into: "new" | "editor"
     <Modal title={into === "new" ? "Import a quiz" : "Import questions"} onClose={onClose}>
       <div className="grid gap-3">
         <p>{into === "new" ? "Choose a QuizMela JSON file, or a CSV of questions." : "Choose a CSV of questions. They are added after the ones you have."}</p>
-        <p className="text-sm text-muted">CSV columns: type, question, option1 to option8, correct (option numbers such as 2 or 1;3), time, points, explanation, difficulty. In Excel, save as “CSV UTF-8” to keep Hindi and other scripts.</p>
+        <p className="text-sm text-muted">CSV columns: type, question, option1 to option8, correct (option numbers such as 2 or 1;3), time, points, explanation, difficulty; for sliders min, max, margin. An exported CSV has a few more for pictures and matching. In Excel, save as “CSV UTF-8” to keep Hindi and other scripts.</p>
         <button className="btn w-fit" onClick={async () => downloadTemplate((await import("../../lib/importers")).CSV_TEMPLATE)}>Download CSV template</button>
         <label className="btn btn-main cursor-pointer">{busy ? "Checking…" : "Choose file"}<input type="file" className="sr-only" accept={into === "new" ? ".json,.csv" : ".csv"} disabled={busy} onChange={(e) => { void run(e.target.files?.[0]); e.target.value = ""; }} /></label>
         {errors.length > 0 && <div role="alert" className="rounded-2xl border-2 border-bad p-3 font-semibold text-bad"><ul className="grid gap-1">{errors.map((e) => <li key={e}>{e}</li>)}</ul></div>}

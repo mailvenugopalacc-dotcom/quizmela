@@ -3,6 +3,7 @@ import { Reorder } from "framer-motion";
 import { ArrowDown, ArrowUp, Check, Circle, Diamond, GripVertical, Hexagon, Octagon, Pentagon, Square, Star, Triangle, X } from "lucide-react";
 import { useState } from "react";
 import type { Words } from "../lib/i18n";
+import { point } from "../lib/scoring";
 import type { Answer, PublicQuestion, Reveal, SnapOption } from "../lib/types";
 import Rich, { plain } from "./Rich";
 
@@ -74,12 +75,62 @@ function Ordering({ options, prompts, t, disabled, onAnswer }: { options: SnapOp
   );
 }
 
+type PinProps = { src: string; aspect?: number; pin?: string; target?: string; onPick?: (value: string) => void; onSize?: (aspect: number) => void; className?: string };
+const clamp = (v: number) => Math.round(Math.min(100, Math.max(0, v)) * 10) / 10;
+/** A picture with a pin and/or a target circle, all in percent. With `onPick` it takes taps, and arrow keys. */
+export function PinPicture({ src, aspect = 1, pin, target, onPick, onSize, className = "max-h-[45vh]" }: PinProps) {
+  const [x, y] = pin ? point(pin) : [50, 50];
+  const [cx, cy, r] = target ? point(target) : [];
+  const step: Record<string, [number, number]> = { ArrowLeft: [-2, 0], ArrowRight: [2, 0], ArrowUp: [0, -2], ArrowDown: [0, 2] };
+  return (
+    <div className="relative mx-auto w-fit max-w-full">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt="Picture to pin on" draggable={false} onLoad={(e) => onSize?.(Math.round((1000 * e.currentTarget.naturalHeight) / e.currentTarget.naturalWidth) / 1000)}
+        className={`block max-w-full rounded-2xl ${className}`} />
+      {target && <span aria-hidden className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-marigold bg-marigold/25" style={{ left: `${cx}%`, top: `${cy}%`, width: `${2 * r}%`, height: `${(2 * r) / aspect}%` }} />}
+      {pin && <span aria-hidden className="absolute size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-white bg-rani shadow-lift" style={{ left: `${x}%`, top: `${y}%` }} />}
+      {onPick && (
+        <button type="button" aria-label="Place the pin: tap the picture, or use the arrow keys" className="absolute inset-0 cursor-crosshair rounded-2xl"
+          onClick={(e) => {
+            if (!e.detail) return; // Enter on the keyboard has no position
+            const b = e.currentTarget.getBoundingClientRect();
+            onPick(`${clamp((100 * (e.clientX - b.left)) / b.width)},${clamp((100 * (e.clientY - b.top)) / b.height)}`);
+          }}
+          onKeyDown={(e) => { const d = step[e.key]; if (d) { e.preventDefault(); onPick(`${clamp(x + d[0])},${clamp(y + d[1])}`); } }} />
+      )}
+    </div>
+  );
+}
+
+/** The right answer to a slider or pin question. */
+export function TargetAnswer({ question, reveal }: { question: PublicQuestion; reveal: Reveal }) {
+  if (question.type === "pin") return <PinPicture src={question.imageUrl} aspect={question.aspect} target={reveal.correct[0]} />;
+  return <span className="tabular-nums">{reveal.correct[0]}{question.margin ? ` (±${question.margin})` : ""}</span>;
+}
+
 /** Answer controls for players. */
 export function AnswerPad({ question, t, onAnswer, disabled }: { question: PublicQuestion; t: Words; onAnswer: (a: Answer) => void; disabled?: boolean }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [text, setText] = useState("");
   const { type, options } = question;
+  const min = question.min ?? 0, max = question.max ?? 100;
+  const [value, setValue] = useState(() => (type === "slider" ? String(Math.round((min + max) / 2)) : ""));
 
+  if (type === "slider" || type === "pin")
+    return (
+      <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); if (value) onAnswer({ text: value }); }}>
+        <p className="text-center text-muted">{type === "pin" ? t.tapPicture : t.slide}</p>
+        {type === "pin" ? <PinPicture src={question.imageUrl} aspect={question.aspect} pin={value} onPick={disabled ? undefined : setValue} /> : (
+          <>
+            <output className="text-center font-display text-5xl font-extrabold tabular-nums">{value}</output>
+            {/* whole numbers, unless the range is too small to need them */}
+            <input type="range" className="h-10 w-full accent-rani" min={min} max={max} step={max - min > 10 ? 1 : (max - min) / 100} value={value} disabled={disabled} aria-label={t.slide} onChange={(e) => setValue(e.target.value)} />
+            <p className="flex justify-between text-muted"><span>{min}</span><span>{max}</span></p>
+          </>
+        )}
+        <button className="btn btn-go py-4 text-xl" disabled={disabled || !value}>{t.submit}</button>
+      </form>
+    );
   if (type === "type")
     return (
       <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); if (text.trim()) onAnswer({ text }); }}>
@@ -124,6 +175,15 @@ export function AnswerPad({ question, t, onAnswer, disabled }: { question: Publi
 /** Big-screen answers, with distribution once revealed. */
 export function AnswerBoard({ question, reveal, distribution, voters }: { question: PublicQuestion; reveal: Reveal | null; distribution: Record<string, number> | null; voters?: Record<string, string[]> | null }) {
   const { type, options } = question;
+  if (type === "slider" || type === "pin") {
+    if (!reveal) return type === "slider" ? <p className="card text-center text-3xl font-bold">{question.min ?? 0} – {question.max ?? 100}</p> : null;
+    return (
+      <div className="card text-center">
+        <div className="font-display text-[clamp(1.75rem,3vw,3.5rem)] font-extrabold">✓ <TargetAnswer question={question} reveal={reveal} /></div>
+        <p className="mt-2 text-xl text-muted">✓ {distribution?.right ?? 0} · ✗ {distribution?.wrong ?? 0}</p>
+      </div>
+    );
+  }
   if (type === "type" || (type === "order" && reveal)) {
     if (!reveal) return null;
     const list = type === "type" ? reveal.correct : reveal.correct.map((id, i) => `${question.prompts?.[i] ?? `${i + 1}.`}${question.prompts ? " =" : ""} ${options.find((o) => o.id === id)?.text}`);

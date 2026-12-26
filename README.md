@@ -77,19 +77,25 @@ Design tokens, components and the design review are in [DESIGN.md](DESIGN.md).
 
 ## Import and export
 
-Export gives a JSON file of one quiz. Importing it creates a new private draft. Media stays as links to the server it came from.
+Export gives a JSON or CSV file of one quiz. Importing creates a new private draft. Media stays as links to the server it came from. JSON keeps everything; CSV leaves out marking options such as partial credit and case sensitivity.
 
 CSV (download the template from the Import dialog; save as **CSV UTF-8**). One question per row, up to 100 rows:
 
 | Column | Meaning |
 |---|---|
-| `type` | `multiple`, `truefalse`, `multiselect`, `type`, `poll`, `order` (image and video questions need the studio) |
+| `type` | `multiple`, `truefalse`, `multiselect`, `type`, `poll`, `order`, `slider`, `image`, `video`, `pin` |
 | `question` | Question text |
 | `option1` … `option8` | Answers. For `type`, every option is accepted. For `order`, list them in the right order |
 | `correct` | Option numbers: `2`, or `1;3` for multiple select. Empty for `type`, `poll`, `order` |
 | `time`, `points`, `explanation`, `difficulty` | Optional |
+| `min`, `max`, `margin` | Slider range (0 to 100) and how far off still counts. The answer goes in `option1` |
+| `image`, `video`, `optionimages`, `prompts`, `aspect` | Written by the export: media links, `\|`-separated answer pictures and matching prompts, pin picture shape |
 
 Errors name the row and the reason, and nothing is imported until the file is clean.
+
+## Homework (solo play)
+
+The notebook button on a quiz card makes a private link, with an optional due date. Players need only a name and answer at their own pace: no timer and no speed or streak bonus. The server marks every answer. Each link keeps the quiz as it was when made; deleting the quiz deletes its links and results. Results show in the same dialog and are not counted in class analytics. Anyone with the link can play, more than once under new names.
 
 ## AI quiz generator
 

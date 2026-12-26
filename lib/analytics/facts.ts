@@ -37,7 +37,7 @@ select qs.sid, p.id, qs.i, qs.host_id, qs.quiz_id, qs.ended_at, qs.category,
   case when qs.q->>'type' = 'poll' then null else coalesce(a.is_correct, false) end,
   a.response_ms, coalesce(a.points, 0),
   case when a.participant_id is null then '{}'::text[]
-       when qs.q->>'type' = 'type' then array[lower(trim(a.response->>'text'))]
+       when qs.q->>'type' in ('type','slider','pin') then array[lower(trim(a.response->>'text'))]
        else array(select coalesce(nullif(o->>'text', ''), 'Picture ' || n)
               from jsonb_array_elements_text(a.response->'optionIds') with ordinality r(id, pos)
               join jsonb_array_elements(qs.q->'options') with ordinality x(o, n) on x.o->>'id' = r.id order by r.pos) end

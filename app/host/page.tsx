@@ -1,9 +1,10 @@
 "use client";
-import { BarChart3, Copy, Download, FileUp, Gamepad2, Library, Pencil, Play, Plus, Search, SlidersHorizontal, Sparkles, Trash2, Users } from "lucide-react";
+import { BarChart3, Copy, Download, FileUp, Gamepad2, Library, NotebookPen, Pencil, Play, Plus, Search, SlidersHorizontal, Sparkles, Trash2, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import GameSetup from "../../components/GameSetup";
+import HomeworkDialog from "../../components/HomeworkDialog";
 import HostShell from "../../components/HostShell";
 import { useToast } from "../../components/Providers";
 import { ImportDialog } from "../../components/studio/dialogs";
@@ -46,6 +47,7 @@ function Dashboard() {
   const [shared, setShared] = useState<{ id: string; title: string; author: string; questions: number }[]>([]);
   const [deleting, setDeleting] = useState<Card | null>(null);
   const [setup, setSetup] = useState<Card | null>(null);
+  const [homework, setHomework] = useState<Card | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -121,6 +123,8 @@ function Dashboard() {
                 <Link className="btn btn-icon" href={`/host/quiz/${x.id}`} aria-label={`Edit ${x.title}`}><Pencil size={16} /></Link>
                 <button className="btn btn-icon" aria-label={`Duplicate ${x.title}`} onClick={() => run(async () => { await api(`quizzes/${x.id}/duplicate`, "POST", {}); await load(); }, "Quiz duplicated")}><Copy size={16} /></button>
                 <a className="btn btn-icon" href={`/api/quizzes/${x.id}/export`} download aria-label={`Export ${x.title}`}><Download size={16} /></a>
+                <a className="btn" href={`/api/quizzes/${x.id}/export?format=csv`} download aria-label={`Export ${x.title} as CSV`}>CSV</a>
+                <button className="btn btn-icon" aria-label={`Homework for ${x.title}`} title="Homework (solo play)" onClick={() => setHomework(x)}><NotebookPen size={16} /></button>
                 <button className="btn btn-icon" aria-label={`Delete ${x.title}`} onClick={() => setDeleting(x)}><Trash2 size={16} /></button>
               </div>
             </article>
@@ -163,6 +167,7 @@ function Dashboard() {
         </section>
       </div>
 
+      {homework && <HomeworkDialog quiz={homework} onClose={() => setHomework(null)} />}
       {setup && <GameSetup quiz={setup} onClose={() => setSetup(null)} />}
       {importing && <ImportDialog into="new" onClose={() => setImporting(false)} onDone={async (r) => {
         setImporting(false);
@@ -172,7 +177,7 @@ function Dashboard() {
           router.push(`/host/quiz/${id}`);
         } catch (e) { toast((e as Error).message, true); }
       }} />}
-      {deleting && <Confirm title="Delete quiz?" text={`“${deleting.title}” will be permanently deleted. Past game reports are kept.`} action="Delete" onClose={() => setDeleting(null)}
+      {deleting && <Confirm title="Delete quiz?" text={`“${deleting.title}” will be permanently deleted. Past game reports are kept. Its homework links and their results are deleted too.`} action="Delete" onClose={() => setDeleting(null)}
         onYes={() => run(async () => { await api(`quizzes/${deleting.id}`, "DELETE"); await load(); }, "Quiz deleted")} />}
     </div>
   );

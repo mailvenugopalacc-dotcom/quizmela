@@ -12,7 +12,7 @@ const QUESTION_COLS = `q.id, q.type, q.text, q.image_url as "imageUrl", q.video_
 const fromRow = ({ extras, options, ...row }: any): Question => ({
   ...row, ...extras, options: options.map(({ imageUrl, ...o }: any) => (imageUrl ? { ...o, imageUrl } : o)),
 });
-const EXTRAS = ["partial", "caseSensitive", "trimSpaces", "manualReview", "anonymous", "autoplay", "answerAfterVideo", "videoStart", "videoEnd", "prompts", "ai"] as const;
+const EXTRAS = ["partial", "caseSensitive", "trimSpaces", "manualReview", "anonymous", "autoplay", "answerAfterVideo", "videoStart", "videoEnd", "prompts", "ai", "min", "max", "margin", "aspect"] as const;
 
 export async function getQuiz(id: string, ownerId: string): Promise<Quiz | null> {
   const [quiz] = await q<Quiz>(`select id,title,description,category,tags,status,theme,settings,cover_url as "coverUrl",difficulty,visibility,updated_at as "updatedAt"

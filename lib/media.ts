@@ -42,12 +42,13 @@ export async function addMedia(ownerId: string, file: File, meta: { width?: numb
   return { id: row.id as string, url: `/uploads/${stored}`, kind: type.kind };
 }
 
-// every place that can point at a file: any host's quizzes and bank (public quizzes get copied), saved versions and games in progress
+// every place that can point at a file: any host's quizzes and bank (public quizzes get copied), saved versions, games in progress and homework links
 const USED = `(select count(*) from quizzes where cover_url=u.url)
   + (select count(*) from questions where image_url=u.url or video_url=u.url)
   + (select count(*) from answer_options where image_url=u.url)
   + (select count(*) from quiz_versions where position(u.url in data::text) > 0)
-  + (select count(*) from game_sessions where phase not in ('finished','cancelled') and position(u.url in snapshot::text) > 0)`;
+  + (select count(*) from game_sessions where phase not in ('finished','cancelled') and position(u.url in snapshot::text) > 0)
+  + (select count(*) from homework where position(u.url in snapshot::text) > 0)`;
 
 export const listMedia = (ownerId: string) =>
   q<Asset>(`select m.id,m.name,u.url,m.kind,m.size,m.width,m.height,m.duration, (${USED})::int as used
@@ -56,7 +57,7 @@ export const listMedia = (ownerId: string) =>
 export async function deleteMedia(ownerId: string, id: string) {
   const asset = (await listMedia(ownerId)).find((m) => m.id === id);
   if (!asset) throw new MediaError("File not found", 404);
-  if (asset.used) throw new MediaError("This file is in use (by a quiz, the bank, version history or a live game)", 409);
+  if (asset.used) throw new MediaError("This file is in use (by a quiz, the bank, version history, a live game or a homework link)", 409);
   await q(`delete from media_assets where id=$1 and owner_id=$2`, [id, ownerId]);
   await removeFile(asset.url.slice("/uploads/".length));
 }

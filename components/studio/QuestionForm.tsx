@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { changeType } from "../../lib/question";
 import { PARTIAL_RULES, QUESTION_TYPES, SINGLE, TYPE_LABEL, type Option, type Question, type Settings } from "../../lib/types";
 import type { Issue } from "../../lib/validate";
-import { Media } from "../Question";
+import { Media, PinPicture } from "../Question";
 import { Modal } from "../ui";
 import Cropper from "./Cropper";
 import MediaLibrary, { uploadMedia, type Kind } from "./MediaLibrary";
@@ -74,6 +74,32 @@ function OptionRow({ q, o, i, errors, set, setPrompt, remove, move, id }: { q: Q
     : <li className="grid gap-1">{body}</li>;
 }
 
+/** Slider and pin questions have one right answer, kept in the first option. */
+function TargetFields({ q, set }: { q: Question; set: (p: Partial<Question>) => void }) {
+  const value = q.options[0]?.text ?? "";
+  const answer = (text: string) => set({ options: [{ text, correct: true }] });
+  if (q.type === "slider") {
+    const num = (key: "min" | "max" | "margin", label: string) => (
+      <label className="font-semibold">{label}<input type="number" step="any" className="input mt-1" value={q[key] ?? ""} onChange={(e) => set({ [key]: e.target.value === "" ? undefined : Number(e.target.value) })} /></label>
+    );
+    return (
+      <div className="grid grid-cols-2 gap-3">
+        {num("min", "Lowest")}{num("max", "Highest")}
+        <label className="font-semibold">Correct number<input type="number" step="any" className="input mt-1" value={value} onChange={(e) => answer(e.target.value)} /></label>
+        {num("margin", "Accept answers within ±")}
+      </div>
+    );
+  }
+  const [x, y, r] = value.split(",").map(Number);
+  if (!q.imageUrl) return <p className="text-muted">Add a question image above, then click it to set the target.</p>;
+  return (
+    <div className="grid gap-2">
+      <PinPicture src={q.imageUrl} aspect={q.aspect} pin={`${x},${y}`} target={value} onPick={(p) => answer(`${p},${r}`)} onSize={(aspect) => aspect !== q.aspect && set({ aspect })} />
+      <label className="font-semibold">Target size<input type="range" className="w-full accent-rani" min={2} max={40} value={r} onChange={(e) => answer(`${x},${y},${e.target.value}`)} /></label>
+    </div>
+  );
+}
+
 /** The fields that define a question. Used by the studio and the question bank. */
 export default function QuestionForm({ q, onChange, settings, errors }: { q: Question; onChange: Change; settings: Settings; errors: Issue[] }) {
   const set = (patch: Partial<Question>) => onChange({ ...q, ...patch });
@@ -124,7 +150,7 @@ export default function QuestionForm({ q, onChange, settings, errors }: { q: Que
         </div>
         <input className="input" aria-label="Video link" placeholder="…or paste a YouTube, Vimeo or https video link" value={q.videoUrl} onChange={(e) => set({ videoUrl: e.target.value.trim() })} />
         <Errors list={errors} field="media" />
-        <Media image={q.imageUrl} video={q.videoUrl} start={q.videoStart} end={q.videoEnd} className="max-h-48" />
+        <Media image={q.type === "pin" ? "" : q.imageUrl} video={q.videoUrl} start={q.videoStart} end={q.videoEnd} className="max-h-48" />
         {q.videoUrl && (
           <fieldset className="flex flex-wrap items-center gap-3 rounded-2xl border border-line p-3">
             <legend className="px-1 font-semibold">Playback</legend>
@@ -135,6 +161,13 @@ export default function QuestionForm({ q, onChange, settings, errors }: { q: Que
         )}
       </div>
 
+      {q.type === "slider" || q.type === "pin" ? (
+        <fieldset className="grid gap-2">
+          <legend className="mb-1 font-semibold">{q.type === "slider" ? "The slider" : "Where is the right spot?"}</legend>
+          <TargetFields q={q} set={set} />
+          <Errors list={errors} field="answers" />
+        </fieldset>
+      ) : (
       <fieldset className="grid gap-2">
         <legend className="mb-1 font-semibold">{heading}</legend>
         {q.type === "order" && <label className="flex min-h-9 items-center gap-2"><input type="checkbox" className="size-5 accent-rani" checked={!!q.prompts} onChange={(e) => set({ prompts: e.target.checked ? q.options.map(() => "") : undefined })} /> Matching pairs: each answer belongs to a prompt</label>}
@@ -142,6 +175,7 @@ export default function QuestionForm({ q, onChange, settings, errors }: { q: Que
         <Errors list={errors} field="answers" />
         {q.type !== "truefalse" && q.options.length < 8 && <button type="button" className="btn w-fit" onClick={() => set({ options: [...q.options, { text: "", correct: q.type === "type" }], prompts: q.prompts && [...q.prompts, ""] })}><Plus size={16} /> Add answer</button>}
       </fieldset>
+      )}
 
       {q.type === "multiselect" && (
         <label className="font-semibold">Partial credit
@@ -185,7 +219,7 @@ export function QuestionConfig({ q, onChange, settings, errors }: { q: Question;
       <label className="font-semibold">Difficulty
         <select className="input mt-1" aria-label="Difficulty" value={q.difficulty} onChange={(e) => set({ difficulty: e.target.value as Question["difficulty"] })}><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select>
       </label>
-      {!["type", "truefalse", "order"].includes(q.type) && (
+      {!["type", "truefalse", "order", "slider", "pin"].includes(q.type) && (
         <label className="font-semibold">Answer order
           <select className="input mt-1" aria-label="Answer order" value={q.shuffle == null ? "" : q.shuffle ? "yes" : "no"} onChange={(e) => set({ shuffle: e.target.value === "" ? null : e.target.value === "yes" })}>
             <option value="">Quiz default ({settings.randomizeAnswers ? "shuffled" : "as written"})</option><option value="yes">Shuffle</option><option value="no">As written</option>

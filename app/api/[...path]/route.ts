@@ -8,7 +8,7 @@ import { allow, Refused } from "../../../lib/gen/store";
 import { AVATARS } from "../../../lib/avatars";
 import { COOKIE, createSession, readCookie, sessionCookie, userFromCookie, type User } from "../../../lib/auth";
 import { q, tx } from "../../../lib/db";
-import { fromCsv, fromJson, toExport } from "../../../lib/importers";
+import { fromCsv, fromJson, toExport, toQuizCsv } from "../../../lib/importers";
 import { friends, organizations, profile, updateProfile } from "../../../lib/progress";
 import { filters, leaderboard } from "../../../lib/leaderboards";
 import { openSession, presets } from "../../../lib/games";
@@ -20,6 +20,7 @@ import { buildReport, toCsv } from "../../../lib/reports";
 import { SAMPLES } from "../../../lib/samples";
 import { blocked, checkPassword, hashPassword, limited, newToken, sha } from "../../../lib/security";
 import { rulesSchema, type Rules } from "../../../lib/rules";
+import * as homework from "../../../lib/homework";
 import * as cup from "../../../lib/tournaments";
 import type { Quiz } from "../../../lib/types";
 import { questionSchema, quizProblems, quizSchema } from "../../../lib/validate";
@@ -156,6 +157,24 @@ async function competitor(req: Request, p: string[], ip: string, who: cup.Who) {
   return fail(404, "Not found");
 }
 
+/** The player's side of a homework link: no account needed, known by the token they were given. */
+async function homeworkPlayer(req: Request, p: string[], ip: string) {
+  const [, code = "", action] = p;
+  const token = req.headers.get("x-entry");
+  // generous, because a whole class can share one address
+  if (limited(`hw:${ip}`, 900)) return fail(429, "Too many requests. Wait a minute.");
+  if (req.method === "GET" && !action) return json(await homework.open(code, token));
+  if (req.method !== "POST") return fail(404, "Not found");
+  const body = await req.json();
+  if (action === "start") {
+    // same cleaning as a live game's nickname: no invisible or control characters
+    const name = String(body.nickname ?? "").normalize("NFC").replace(/(?![\u200C\u200D])[\p{Cc}\p{Cf}]/gu, "").trim().replace(/\s+/g, " ");
+    return json(await homework.start(code, z.string().min(1, "Enter your name").max(20).parse(name)));
+  }
+  if (action === "answer") return json(await homework.answer(code, token ?? "", z.number().int().min(0).parse(body.index), body.answer));
+  return fail(404, "Not found");
+}
+
 const matchAction = z.discriminatedUnion("action", [
   z.object({ action: z.literal("start"), order: z.array(z.string().uuid()).max(64).optional() }),
   z.object({ action: z.literal("decide"), entryId: z.string().uuid(), approve: z.boolean() }),
@@ -218,6 +237,8 @@ async function route(req: Request, p: string[]): Promise<Response> {
 
   // tournament pages are public: competitors are known by their entry key or their account
   if (p[0] === "t") return competitor(req, p, ip, { token: req.headers.get("x-entry"), userId: user?.id });
+
+  if (p[0] === "hw") return homeworkPlayer(req, p, ip);
 
   if (p[0] === "me") return user ? json(user) : fail(401, "Sign in");
   if (!user) return fail(401, "Sign in");
@@ -285,6 +306,10 @@ async function route(req: Request, p: string[]): Promise<Response> {
     if (sub === "export" && method === "GET") {
       const quiz = await getQuiz(id, user.id);
       if (!quiz) return fail(404, "Quiz not found");
+      if (new URL(req.url).searchParams.get("format") === "csv")
+        return new Response(toQuizCsv(quiz), {
+          headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="quiz-${id.slice(0, 8)}.csv"` },
+        });
       return new Response(JSON.stringify(toExport(quiz), null, 2), {
         headers: { "content-type": "application/json; charset=utf-8", "content-disposition": `attachment; filename="quiz-${id.slice(0, 8)}.json"` },
       });
@@ -414,6 +439,21 @@ async function route(req: Request, p: string[]): Promise<Response> {
     }
   }
 
+  if (area === "homework") {
+    if (!id && method === "GET") {
+      const quizId = z.string().uuid().parse(new URL(req.url).searchParams.get("quiz"));
+      return json(await homework.list(user.id, quizId));
+    }
+    if (!id && method === "POST") {
+      const body = z.object({ quizId: z.string().uuid(), closesAt: z.coerce.date().nullable().default(null) }).parse(await req.json());
+      return json(await homework.create(user.id, body.quizId, body.closesAt));
+    }
+    if (uuid(id) && method === "DELETE") {
+      await homework.remove(user.id, id);
+      return json({ ok: true });
+    }
+  }
+
   if (area === "presets") {
     if (!id && method === "GET") return json(await presets.list(user.id));
     if (!id && method === "POST") {
@@ -455,7 +495,7 @@ async function respond(req: Request, ctx: { params: Promise<{ path: string[] }> 
     return await route(req, (await ctx.params).path);
   } catch (e) {
     if (e instanceof z.ZodError) return fail(400, e.issues[0]?.message ?? "Invalid input");
-    if (e instanceof MediaError || e instanceof cup.Refused) return fail(e.status, e.message);
+    if (e instanceof MediaError || e instanceof cup.Refused || e instanceof homework.Refused) return fail(e.status, e.message);
     if (e instanceof SyntaxError) return fail(400, "Invalid request");
     const ref = newId().slice(0, 8);
     log("error", { ref, path: new URL(req.url).pathname, message: (e as Error).message, stack: (e as Error).stack }, "error");

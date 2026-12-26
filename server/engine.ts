@@ -11,6 +11,7 @@ import { ensureProfile, settleGame } from "../lib/progress";
 import { seat, syncMatch } from "../lib/tournaments";
 import { limited, newToken, sha } from "../lib/security";
 import type { Answer, HostState, Phase, PlayerState, PublicQuestion, Reward, Snapshot } from "../lib/types";
+import { TYPED } from "../lib/types";
 
 export const INTRO_MS = Number(process.env.INTRO_MS ?? 3000);
 export const MAX_PLAYERS = 1000;
@@ -168,7 +169,7 @@ export function attachEngine(io: Server) {
     const x = g.snap.questions[g.index];
     const counts: Record<string, number> = {};
     for (const { answer, correct } of g.answers.values()) {
-      const keys = x.type === "type" || x.type === "order" ? [correct ? "right" : "wrong"] : answer.optionIds ?? [];
+      const keys = TYPED.includes(x.type) || x.type === "order" ? [correct ? "right" : "wrong"] : answer.optionIds ?? [];
       for (const k of keys) counts[k] = (counts[k] ?? 0) + 1;
     }
     return counts;

@@ -21,6 +21,8 @@ export const questionSchema = z.object({
   caseSensitive: z.boolean().optional(), trimSpaces: z.boolean().optional(), manualReview: z.boolean().optional(),
   anonymous: z.boolean().optional(), autoplay: z.boolean().optional(), answerAfterVideo: z.boolean().optional(),
   videoStart: seconds.optional(), videoEnd: seconds.optional(),
+  min: z.number().min(-1e9).max(1e9).optional(), max: z.number().min(-1e9).max(1e9).optional(),
+  margin: z.number().min(0).max(1e9).optional(), aspect: z.number().min(0.05).max(20).optional(),
   prompts: z.array(z.string().max(200)).max(8).optional(),
   ai: z.object({ source: z.string().max(200), ref: z.string().max(40), quote: z.string().max(500), topic: z.string().max(100), bloom: z.string().max(20), check: z.enum(["passed", "review", "unchecked"]) }).optional(),
   options: z.array(z.object({ text: z.string().max(300), correct: z.boolean(), imageUrl: link("Answer image").optional() })).max(8, "Use at most 8 answers"),
@@ -70,6 +72,19 @@ export function issues(q: Question): Issue[] {
 
   if (q.type === "type") {
     if (!q.options.some((o) => o.text.trim())) add("answers", "Add an accepted answer");
+    return out;
+  }
+  if (q.type === "slider") {
+    const min = q.min ?? 0, max = q.max ?? 100, text = q.options[0]?.text.trim() ?? "", v = Number(text);
+    if (min >= max) add("answers", "The highest number must be above the lowest");
+    else if (!text || !(v >= min && v <= max)) add("answers", "The correct number must be inside the range");
+    return out;
+  }
+  if (q.type === "pin") {
+    const p = (q.options[0]?.text ?? "").split(",").map(Number);
+    if (!q.imageUrl) add("media", "Add a picture to pin on");
+    if (q.videoUrl) add("media", "Remove the video: players pin on the picture");
+    if (p.length !== 3 || !p.every((n) => n >= 0 && n <= 100) || !(p[2] > 0)) add("answers", "Click the picture to set the target");
     return out;
   }
   if (q.options.length < 2) add("answers", "Add at least two answers");

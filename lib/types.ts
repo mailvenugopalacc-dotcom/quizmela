@@ -1,9 +1,11 @@
-export const QUESTION_TYPES = ["multiple", "truefalse", "multiselect", "type", "poll", "order", "image", "video"] as const;
+export const QUESTION_TYPES = ["multiple", "truefalse", "multiselect", "type", "poll", "order", "image", "video", "slider", "pin"] as const;
 export type QuestionType = (typeof QUESTION_TYPES)[number];
 export const TYPE_LABEL: Record<QuestionType, string> = {
   multiple: "Multiple choice", truefalse: "True / False", multiselect: "Multiple select", type: "Type the answer",
-  poll: "Poll", order: "Puzzle / ordering", image: "Image choice", video: "Video question",
+  poll: "Poll", order: "Puzzle / ordering", image: "Image choice", video: "Video question", slider: "Slider", pin: "Pin on image",
 };
+/** Types answered with a piece of text (words, a number, a point) instead of picking options. */
+export const TYPED: QuestionType[] = ["type", "slider", "pin"];
 /** Types where exactly one option is right. */
 export const SINGLE: QuestionType[] = ["multiple", "truefalse", "image", "video"];
 
@@ -21,6 +23,9 @@ export type Extras = {
   videoStart?: number; videoEnd?: number; // seconds
   autoplay?: boolean; // true
   answerAfterVideo?: boolean; // false
+  min?: number; max?: number; // slider range: 0 to 100
+  margin?: number; // slider: how far off still counts (0)
+  aspect?: number; // pin: picture height / width, so the target is a true circle (1)
 };
 export type Difficulty = "easy" | "medium" | "hard";
 export type Question = Extras & {

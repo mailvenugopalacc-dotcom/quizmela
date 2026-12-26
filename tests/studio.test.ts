@@ -121,7 +121,7 @@ describe("import and export", () => {
   it("reads the documented CSV template, Hindi included", () => {
     const out = fromCsv(CSV_TEMPLATE);
     expect(out.errors).toEqual([]);
-    expect(out.value!.map((x) => x.type)).toEqual(["multiple", "truefalse", "multiselect", "type", "poll", "order"]);
+    expect(out.value!.map((x) => x.type)).toEqual(["multiple", "truefalse", "multiselect", "type", "poll", "order", "slider"]);
     expect(out.value![0].options[1]).toEqual({ text: "नई दिल्ली", correct: true });
     expect(out.value!.flatMap((x) => issues(x))).toEqual([]);
   });

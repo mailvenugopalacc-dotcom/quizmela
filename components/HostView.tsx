@@ -66,7 +66,7 @@ export default function HostView({ s, t, left, origin, onKick, onAccept, onComma
             <h2 className="text-center text-[clamp(2rem,4.2vw,5rem)] font-extrabold break-words"><Rich text={s.question.text} /></h2>
             <div className="flex items-center justify-center gap-[5vw]">
               {s.phase === "question" && <Timer left={left} limit={s.question.timeLimit} className="size-[20vh] text-[8vh]" />}
-              <Media image={s.question.imageUrl} {...questionVideo(s.question)} autoplay={s.question.autoplay !== false && !s.question.answerAfterVideo && s.phase === "question"} className="max-h-[28vh]" />
+              <Media image={s.question.type === "pin" && s.reveal ? "" : s.question.imageUrl} {...questionVideo(s.question)} autoplay={s.question.autoplay !== false && !s.question.answerAfterVideo && s.phase === "question"} className="max-h-[28vh]" />
               {s.phase === "question" && <div className="text-center" aria-live="polite"><p className="font-display text-[10vh] leading-none font-extrabold">{s.answered}<span className="text-[0.5em] text-muted">/{s.players.length}</span></p><p className="text-xl text-muted">{t.answers}</p></div>}
             </div>
             <AnswerBoard question={s.question} reveal={s.reveal} distribution={s.distribution} voters={s.voters} />

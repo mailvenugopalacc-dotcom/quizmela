@@ -1,6 +1,6 @@
 "use client";
 import { Reorder, useDragControls } from "framer-motion";
-import { BookmarkPlus, CheckSquare, Copy, Download, Eye, FileUp, GripVertical, History, Image as ImageIcon, Library, ListOrdered, Play, Plus, Settings2, SplitSquareHorizontal, Trash2, Type, Video, Vote, type LucideIcon } from "lucide-react";
+import { BookmarkPlus, CheckSquare, Copy, Download, Eye, FileUp, GripVertical, History, Image as ImageIcon, Library, ListOrdered, MapPin, Play, Plus, Settings2, SlidersHorizontal, SplitSquareHorizontal, Trash2, Type, Video, Vote, type LucideIcon } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { memo, useEffect, useRef, useState } from "react";
 import HostShell from "../../../../components/HostShell";
@@ -21,7 +21,7 @@ import { issues, quizProblems } from "../../../../lib/validate";
 type Item = Question & { key: string };
 const keyed = (q: Question): Item => ({ ...q, key: Math.random().toString(36).slice(2) });
 const emptyQuiz: Quiz = { title: "", description: "", category: "", tags: [], status: "draft", theme: "dark", settings: DEFAULT_SETTINGS, coverUrl: "", difficulty: "medium", visibility: "private", questions: [] };
-const ICONS: Record<QuestionType, LucideIcon> = { multiple: CheckSquare, truefalse: SplitSquareHorizontal, multiselect: CheckSquare, type: Type, poll: Vote, order: ListOrdered, image: ImageIcon, video: Video };
+const ICONS: Record<QuestionType, LucideIcon> = { multiple: CheckSquare, truefalse: SplitSquareHorizontal, multiselect: CheckSquare, type: Type, poll: Vote, order: ListOrdered, image: ImageIcon, video: Video, slider: SlidersHorizontal, pin: MapPin };
 
 type RowProps = { item: Item; n: number; total: number; on: boolean; act: (what: "select" | "up" | "down" | "copy" | "delete", key: string) => void };
 /** One entry in the question list. Memoised, so typing stays quick with 100 questions. */
@@ -263,6 +263,7 @@ function Editor() {
         <button className="btn" onClick={() => setDialog("bank")}><Library size={16} aria-hidden /> Add from bank</button>
         <button className="btn" onClick={() => setDialog("import")}><FileUp size={16} aria-hidden /> Import CSV</button>
         <button className="btn" onClick={() => attempt(async () => { if (await save()) location.assign(`/api/quizzes/${quizId.current}/export`); })}><Download size={16} aria-hidden /> Export JSON</button>
+        <button className="btn" onClick={() => attempt(async () => { if (await save()) location.assign(`/api/quizzes/${quizId.current}/export?format=csv`); })}><Download size={16} aria-hidden /> Export CSV</button>
         <button className="btn" disabled={!quizId.current} onClick={() => setDialog("history")}><History size={16} aria-hidden /> History</button>
       </div>
 

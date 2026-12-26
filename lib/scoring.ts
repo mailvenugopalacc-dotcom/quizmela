@@ -1,13 +1,23 @@
-import { SINGLE, type Answer, type Settings, type SnapQuestion } from "./types";
+import { SINGLE, TYPED, type Answer, type Settings, type SnapQuestion } from "./types";
 
 export const normalize = (s: string) => s.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase();
+
+/** "x,y" or "x,y,radius", in percent of the picture. */
+export const point = (s: string) => s.split(",").map(Number);
+const inside = (v: number, min: number, max: number) => Number.isFinite(v) && v >= min && v <= max;
 
 /** Returns a cleaned answer, or null if it doesn't fit the question. */
 export function cleanAnswer(q: SnapQuestion, a: unknown): Answer | null {
   const x = (a ?? {}) as Answer;
-  if (q.type === "type") {
+  if (TYPED.includes(q.type)) {
     const text = typeof x.text === "string" ? x.text.slice(0, 100).trim() : "";
-    return text ? { text } : null;
+    if (!text) return null;
+    if (q.type === "slider" && !inside(Number(text), q.min ?? 0, q.max ?? 100)) return null;
+    if (q.type === "pin") {
+      const p = point(text);
+      if (p.length !== 2 || !p.every((v) => inside(v, 0, 100))) return null;
+    }
+    return { text };
   }
   const ids = Array.isArray(x.optionIds) ? x.optionIds : [];
   const valid = new Set(q.options.map((o) => o.id));
@@ -38,6 +48,12 @@ export function credit(q: SnapQuestion, a: Answer): number {
 export function isCorrect(q: SnapQuestion, a: Answer): boolean | null {
   if (q.type === "poll") return null;
   if (q.type === "type") return q.correct.some((c) => typed(q, c) === typed(q, a.text ?? ""));
+  if (q.type === "slider") return !!a.text && Math.abs(Number(a.text) - Number(q.correct[0])) <= (q.margin ?? 0) + 1e-9;
+  if (q.type === "pin") {
+    if (!a.text) return false;
+    const [x, y] = point(a.text), [cx, cy, r] = point(q.correct[0]);
+    return Math.hypot(x - cx, (y - cy) * (q.aspect ?? 1)) <= r;
+  }
   const ids = a.optionIds ?? [];
   if (q.type === "order") return ids.length === q.correct.length && ids.every((id, i) => id === q.correct[i]);
   return ids.length === q.correct.length && ids.every((id) => q.correct.includes(id));

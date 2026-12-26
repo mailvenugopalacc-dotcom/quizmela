@@ -119,10 +119,10 @@ export async function questions(hostId: string, f: Filters) {
     const snap = bySnap.get(r.latest);
     const mine = picks.filter((p) => p.key === r.key);
     let options: { text: string; correct: boolean; count: number }[] = [];
-    if (r.type === "type") {
+    if (r.type === "type" || r.type === "slider") {
       const right = new Set((snap?.correct ?? []).map((c: string) => c.trim().toLowerCase()));
       options = mine.map((p) => ({ text: p.text, correct: right.has(p.text), count: p.n })).sort((a, b) => b.count - a.count).slice(0, 8);
-    } else if (r.type !== "order") {
+    } else if (r.type !== "order" && r.type !== "pin") {
       options = (snap?.options ?? []).map((o: { id: string; text: string }, i: number) => {
         const text = o.text || `Picture ${i + 1}`;
         return { text, correct: (snap.correct ?? []).includes(o.id), count: mine.find((p) => p.text === text)?.n ?? 0 };
@@ -246,7 +246,7 @@ export async function live(hostId: string, gameId: string) {
   const last = closed.at(-1);
   if (last) {
     const [{ q: x }] = await rq(`select snapshot->'questions'->$2::int q from game_sessions where id=$1`, [gameId, last.index]);
-    if (x && x.type !== "type" && x.type !== "order") {
+    if (x && !["type", "slider", "pin", "order"].includes(x.type)) {
       const picks = await rq<{ id: string; n: number }>(`select o.id, count(*)::int n from participant_answers a join participants p on p.id=a.participant_id
         cross join lateral jsonb_array_elements_text(a.response->'optionIds') o(id) where p.session_id=$1 and a.q_index=$2 and not p.kicked group by 1`, [gameId, last.index]);
       distribution = x.options.map((o: { id: string; text: string }, i: number) => ({ text: o.text || `Picture ${i + 1}`, correct: x.correct.includes(o.id), count: picks.find((c) => c.id === o.id)?.n ?? 0 }));

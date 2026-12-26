@@ -1,13 +1,13 @@
 /** A draft quiz made from the questions players got wrong most. No AI involved: it reuses the recorded wording. */
 import { getQuiz, saveQuiz } from "../quizzes";
-import { DEFAULT_SETTINGS, type Question, type SnapQuestion } from "../types";
+import { DEFAULT_SETTINGS, TYPED, type Question, type SnapQuestion } from "../types";
 import { Refused } from "./groups";
 import { questions, type Filters } from "./query";
 import { rq } from "./facts";
 
 function restore(x: SnapQuestion): Question {
   const { correct, options, topic, ...rest } = x;
-  const restored = x.type === "type" ? correct.map((text) => ({ text, correct: true }))
+  const restored = TYPED.includes(x.type) ? correct.map((text) => ({ text, correct: true }))
     : (x.type === "order" ? correct.map((id) => options.find((o) => o.id === id)!) : options).map(({ id, ...o }) => ({ ...o, correct: x.type !== "order" && correct.includes(id) }));
   return { ...rest, category: rest.category || topic?.slice(0, 50) || undefined, options: restored } as Question;
 }

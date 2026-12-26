@@ -6,7 +6,7 @@ import type { Words } from "../lib/i18n";
 import type { Answer, PlayerState } from "../lib/types";
 import Confetti from "./Confetti";
 import Leaderboard from "./Leaderboard";
-import { AnswerPad, Media, questionVideo, Video } from "./Question";
+import { AnswerPad, TargetAnswer, Media, questionVideo, Video } from "./Question";
 import Rich from "./Rich";
 import RewardCard from "./Reward";
 import { TeamScores } from "./Teams";
@@ -93,7 +93,7 @@ export default function PlayerView({ s, t, left, tip = 0, busy = false, online =
                       <Timer left={left} limit={s.question.timeLimit} className="size-16 text-2xl" />
                       <h1 className="text-2xl font-bold break-words"><Rich text={s.question.text} /></h1>
                     </div>
-                    <Media image={s.question.imageUrl} {...questionVideo(s.question)} autoplay={s.question.autoplay !== false} className="max-h-48" />
+                    <Media image={s.question.type === "pin" ? "" : s.question.imageUrl} {...questionVideo(s.question)} autoplay={s.question.autoplay !== false} className="max-h-48" />
                     {!s.answered && !s.out && s.wagerMax !== null && <Bet max={s.wagerMax} value={wager} t={t} onChange={(value) => setBet({ index: s.index, value })} />}
                     {!s.answered && !s.out && <AnswerPad key={s.index} question={s.question} t={t} onAnswer={(a) => onAnswer(a, wager || undefined)} disabled={busy || !online || s.pausedMs !== null} />}
                     {s.answered && (
@@ -115,8 +115,9 @@ export default function PlayerView({ s, t, left, tip = 0, busy = false, online =
                       {s.streak > 1 && <p className="flex gap-1 font-bold"><Flame /> {t.streak}: {s.streak}</p>}
                     </div>
                     <div className="card">
-                      {s.question.type !== "poll" && <p><b>{t.answerWas}:</b> <Rich text={(s.question.type === "type" ? s.reveal.correct : s.reveal.correct.map((id) => s.question!.options.find((o) => o.id === id)).map((o, i) => `${s.question!.prompts ? `${s.question!.prompts[i]} = ` : ""}${o?.text || "🖼"}`)).join(s.question.prompts ? " · " : s.question.type === "order" ? " → " : ", ")} /></p>}
-                      {s.question.type !== "type" && s.reveal.correct.map((id) => s.question!.options.find((o) => o.id === id)).filter((o) => o?.imageUrl).map((o) => <Media key={o!.id} image={o!.imageUrl!} video="" className="mt-2 max-h-24" />)}
+                      {(s.question.type === "slider" || s.question.type === "pin") && <div><b>{t.answerWas}:</b> <TargetAnswer question={s.question} reveal={s.reveal} /></div>}
+                      {!["poll", "slider", "pin"].includes(s.question.type) && <p><b>{t.answerWas}:</b> <Rich text={(s.question.type === "type" ? s.reveal.correct : s.reveal.correct.map((id) => s.question!.options.find((o) => o.id === id)).map((o, i) => `${s.question!.prompts ? `${s.question!.prompts[i]} = ` : ""}${o?.text || "🖼"}`)).join(s.question.prompts ? " · " : s.question.type === "order" ? " → " : ", ")} /></p>}
+                      {!["type", "slider", "pin"].includes(s.question.type) && s.reveal.correct.map((id) => s.question!.options.find((o) => o.id === id)).filter((o) => o?.imageUrl).map((o) => <Media key={o!.id} image={o!.imageUrl!} video="" className="mt-2 max-h-24" />)}
                       {s.reveal.explanation && <p className="mt-2 text-muted"><Rich text={s.reveal.explanation} /></p>}
                     </div>
                     {s.showRanks && (

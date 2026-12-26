@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, type Question, type Quiz, type Snapshot, type SnapQuestion } from "./types";
+import { DEFAULT_SETTINGS, TYPED, type Question, type Quiz, type Snapshot, type SnapQuestion } from "./types";
 
 /** Returns an integer in [0, n). The server passes a cryptographic one. */
 export type Rand = (n: number) => number;
@@ -23,7 +23,7 @@ export function snapQuestion({ id: _id, options, ai, ...rest }: Question, settin
     // prompts belong to ordering questions only
     prompts: rest.type === "order" ? rest.prompts : undefined,
   };
-  if (rest.type === "type") return { ...base, options: [], correct: options.map((o) => o.text).filter((t) => t.trim()) };
+  if (TYPED.includes(rest.type)) return { ...base, options: [], correct: options.map((o) => o.text).filter((t) => t.trim()) };
   const withIds = options.map((o) => ({ ...o, id: Array.from({ length: 8 }, () => "abcdefghijklmnopqrstuvwxyz0123456789"[rand(36)]).join("") }));
   let shown = withIds;
   const label = (o: { text: string; imageUrl?: string }) => `${o.text}|${o.imageUrl ?? ""}`;
