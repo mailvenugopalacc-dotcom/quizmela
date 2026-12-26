@@ -8,7 +8,9 @@ import { NODES, nextNode, plan, unlocked, type Exercise, type NodeKey } from "..
 import { award, BADGES, bump, DAILY_GOAL, dayKey, dueWords, EMPTY, finish, level, review, streak, timed, today, weak, type Progress } from "../../lib/hindi/progress";
 import { hindiVoice, speak } from "../../lib/hindi/speech";
 import { play } from "../../lib/sound";
+import { BRAIN_GAMES } from "../../lib/hindi/brain-games";
 import Brain from "./Brain";
+import BrainGame from "./BrainGame";
 import Buddy, { NAMES } from "./Buddy";
 import Grammar from "./Grammar";
 import dynamic from "next/dynamic";
@@ -84,21 +86,22 @@ export default function HindiApp() {
               {tab !== "story" && tab !== "brain" && <Header p={p} me={me} />}
               {tab === "path" && <>
                 <button className="btn btn-go btn-big" onClick={() => setTab("story")}>📖 कहानी · Story time</button>
-                <button className="btn btn-main btn-big" onClick={() => setTab("brain")}>🧠 दिमागी खेल · Brain training</button>
                 <button className="btn btn-big" onClick={() => setTab("grammar")}>🗺️ खेल की दुनिया · Adventure Map</button>
                 <Path p={p} onOpen={open} />
               </>}
               {tab === "story" && <Story p={p} update={update} />}
-              {tab === "brain" && <Brain p={p} update={update} />}
+              {tab === "brain" && (game === "smriti"
+                ? <><button className="btn justify-self-start" onClick={() => { setGame(""); setTab("games"); }}>⬅ All games</button><Brain p={p} update={update} /></>
+                : <BrainGame key={game} game={BRAIN_GAMES.find((g) => g.id === game)!} p={p} update={update} onBack={() => { setGame(""); setTab("games"); }} />)}
               {tab === "grammar" && <Grammar p={p} update={update} />}
               {tab === "world" && <Village p={p} update={update} onGame={(id) => { setGame(id); setTab("games"); }} />}
-              {tab === "games" && <Library p={p} update={update} first={game} />}
+              {tab === "games" && <Library p={p} update={update} first={game} onBrain={(id) => { setGame(id); setTab("brain"); }} />}
               {tab === "today" && <Today p={p} />}
               {tab === "rewards" && <Rewards p={p} me={me} update={update} />}
               {tab === "parent" && <Parent p={p} update={update} />}
               <nav aria-label="Sections" className="fixed inset-x-0 bottom-0 flex justify-center gap-1 border-t border-line bg-card p-2">
                 {([["path", "🗺️", "Journey"], ["world", "🏘️", "World"], ["games", "🎮", "Games"], ["today", "🔥", "Today"], ["rewards", "🏆", "Rewards"], ["parent", "👪", "Grown-ups"]] as const).map(([id, icon, name]) => (
-                  <button key={id} className={`btn min-w-0 flex-1 flex-col gap-0 px-0 text-xs ${tab === id ? "border-rani!" : "border-transparent!"}`} aria-current={tab === id} onClick={() => { setGame(""); setTab(id); }}><span className="text-2xl">{icon}</span>{name}</button>
+                  <button key={id} className={`btn min-w-0 flex-1 flex-col gap-0 px-0 text-xs ${tab === id || (tab === "brain" && id === "games") ? "border-rani!" : "border-transparent!"}`} aria-current={tab === id || (tab === "brain" && id === "games")} onClick={() => { setGame(""); setTab(id); }}><span className="text-2xl">{icon}</span>{name}</button>
                 ))}
               </nav>
             </>}

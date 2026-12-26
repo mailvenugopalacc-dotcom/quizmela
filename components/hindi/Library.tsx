@@ -1,6 +1,7 @@
 "use client";
 import { motion } from "framer-motion";
 import { useRef, useState } from "react";
+import { BRAIN_GAMES } from "../../lib/hindi/brain-games";
 import { FRUIT_EXTRA, WORLDS, wordById, type Word } from "../../lib/hindi/content";
 import { shuffle, type Exercise, type Kind } from "../../lib/hindi/lesson";
 import { bump, dueWords, finish, review, timed, type Progress } from "../../lib/hindi/progress";
@@ -42,7 +43,10 @@ const SHOW = { id: "show", name: "Game Show", icon: "🎤", color: "#a16207" };
 /** 100 for a right answer, less for one that needed more tries. Never below zero. */
 export const gameScore = (right: number, misses: number) => Math.max(right * 50, right * 100 - misses * 25);
 
-export default function Library({ p, update, first = "" }: { p: Progress; update: Update; first?: string }) {
+/** शब्द स्मृति has its own screen; the other brain games share one. */
+const BRAIN = [{ id: "smriti", name: "शब्द स्मृति", icon: "🧠", color: "#1b1b4b" }, ...BRAIN_GAMES];
+
+export default function Library({ p, update, first = "", onBrain }: { p: Progress; update: Update; first?: string; onBrain: (id: string) => void }) {
   const [open, setOpen] = useState(first);
   const game = GAMES.find((g) => g.id === open);
   if (open === SHOW.id) return <div className="grid gap-3"><button className="btn justify-self-start" onClick={() => setOpen("")}>⬅ All games</button><Arena p={p} update={update} /></div>;
@@ -54,6 +58,15 @@ export default function Library({ p, update, first = "" }: { p: Progress; update
         {[...GAMES, SHOW].map((g) => (
           <button key={g.id} data-game={g.id} onClick={() => { play("join"); setOpen(g.id); }} className="grid min-h-32 cursor-pointer place-items-center rounded-3xl border-b-8 border-black/25 p-3 text-center text-white" style={{ background: g.color }}>
             <span className="text-5xl">{g.icon}</span><b className="text-lg">{g.name}</b>{(p.scores[g.id] ?? 0) > 0 && <span className="text-sm">Best {p.scores[g.id]}</span>}
+          </button>
+        ))}
+      </div>
+      <h2 className="text-2xl font-extrabold">🧠 दिमागी खेल · Brain training</h2>
+      <div className="grid grid-cols-2 gap-3">
+        {BRAIN.map((g) => (
+          <button key={g.id} data-brain={g.id} onClick={() => { play("join"); onBrain(g.id); }} className="grid min-h-32 cursor-pointer place-items-center rounded-3xl border-b-8 border-black/25 p-3 text-center text-white" style={{ background: g.color }}>
+            <span className="text-5xl" aria-hidden>{g.icon}</span><b className="text-lg" lang="hi">{g.name}</b>
+            {p.brain[g.id] && <span className="text-sm">Level {p.brain[g.id].level + 1}{p.brain[g.id].best > 0 && ` · Best ${p.brain[g.id].best}`}</span>}
           </button>
         ))}
       </div>

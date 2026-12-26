@@ -37,7 +37,7 @@ export function round(level: number, again: BrainStat["again"] = {}, key = dayKe
 
 const GAPS = [0, 2, 5];
 /** `seconds` is the time spent answering; slow but right keeps the level without any penalty. */
-export function settle(s: BrainStat, r: { misses: number; seconds: number; shown: string[]; missed: string[] }, key = dayKey()) {
+export function settle(s: BrainStat, r: { misses: number; seconds: number; shown: string[]; missed: string[] }, key = dayKey(), levels: number = LEVELS.length) {
   const again = { ...s.again };
   for (const w of r.shown) {
     const old = again[w];
@@ -51,7 +51,7 @@ export function settle(s: BrainStat, r: { misses: number; seconds: number; shown
   let clean = r.misses === 0 ? s.clean + (slow ? 0 : 1) : 0;
   let weak = r.misses >= 2 ? s.weak + 1 : 0;
   let level = s.level;
-  if (clean >= 3 && level < LEVELS.length - 1) level++;
+  if (clean >= 3 && level < levels - 1) level++;
   if (weak >= 2 && level > 0) level--;
   if (level !== s.level) { clean = 0; weak = 0; }
   return { ...s, level, clean, weak, again };

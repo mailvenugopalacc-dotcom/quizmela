@@ -24,6 +24,10 @@ def check(page, name):
 def button(page, text):
     return page.get_by_role("button", name=text)
 
+def open_smriti(page):
+    page.get_by_role("button", name="Games").click()
+    page.locator("[data-brain=smriti]").click()
+
 def stat(page):
     return page.evaluate("JSON.parse(localStorage.getItem('quizmela-hindi')).brain.smriti")
 
@@ -72,7 +76,7 @@ try:
         page.goto(URL + "/hindi")
         page.evaluate("() => localStorage.setItem('quizmela-hindi', JSON.stringify({started:true, english:true}))")
         page.reload()
-        button(page, "Brain training").click()
+        open_smriti(page)
         check(page, "home")
         # clean rounds climb from level 1 to level 6
         for session in range(5):
@@ -93,7 +97,7 @@ try:
         assert s["level"] == 4 and s["again"] and s["plays"] == 7, s
         print("moved down to level", s["level"] + 1, "words to come back:", list(s["again"]))
         check(page, "end_weak")
-        page.reload(); button(page, "Brain training").click()
+        page.reload(); open_smriti(page)
         expect(page.get_by_text("Level 5: Words and meanings")).to_be_visible()
         print("level is remembered after reload")
 finally:
