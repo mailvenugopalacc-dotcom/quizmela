@@ -1,6 +1,7 @@
 "use client";
 import { motion } from "framer-motion";
 import Link from "next/link";
+import Gate from "./Gate";
 import { useEffect, useRef, useState } from "react";
 import { ALL_WORDS, WORLDS, wordById, type Word } from "../../lib/hindi/content";
 import { shuffle, type Exercise } from "../../lib/hindi/lesson";
@@ -61,7 +62,7 @@ export default function Arena({ p, update }: { p: Progress; update: Update }) {
       <div className="grid gap-3">
         <div className="card flex items-center justify-between p-3 text-xl font-extrabold"><span>⏱ {left}</span><motion.span key={score} animate={{ scale: [1.4, 1] }}>{score}</motion.span><span>{combo >= 3 ? `🔥 ×${combo >= 6 ? 3 : 2}` : `Combo ${combo}`}</span></div>
         <p className="flex justify-around text-sm font-bold">{table.map((r, i) => <span key={r.name}>{i + 1}. {r.face} {r.score}</span>)}</p>
-        <Game key={round} ex={ex} english={p.english} mic={p.mic} box={(id) => p.words[id]?.box ?? 0}
+        <Game key={round} quiet={round >= MODES.length} ex={ex} english={p.english} mic={p.mic} box={(id) => p.words[id]?.box ?? 0}
           onAnswer={(id, ok, listening) => {
             if (ok) { setScore((s) => s + points(combo, Date.now() - last.current)); setCombo(combo + 1); }
             last.current = Date.now();
@@ -86,7 +87,7 @@ export default function Arena({ p, update }: { p: Progress; update: Update }) {
       </section>
       <section className="card grid gap-3"><h3 className="text-xl font-extrabold">👨‍👩‍👧 Play with real people</h3>
         <p className="text-muted">A grown-up can make a live quiz from any world in the Grown-ups tab and share its PIN.</p>
-        <Link className="btn btn-main btn-big" href="/join">Join with a PIN</Link>
+        <Gate><Link className="btn btn-main btn-big" href="/join">Join with a PIN</Link></Gate>
       </section>
     </div>
   );

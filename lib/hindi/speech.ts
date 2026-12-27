@@ -25,31 +25,45 @@ export function hush() {
   synth()?.cancel();
 }
 
-export function speak(text: string, slow = false, lang: "hi-IN" | "en-IN" = "hi-IN", pitch = 1) {
+/** `then` runs when the line has finished, unless something else was said meanwhile. */
+export function speak(text: string, slow = false, lang: "hi-IN" | "en-IN" = "hi-IN", pitch = 1, then?: () => void) {
   hush();
   const urls = lang === "hi-IN" && typeof Audio !== "undefined" ? clipsFor(text) : [];
-  if (!urls.length) return say(text, slow, lang, pitch);
+  if (!urls.length) return say(text, slow, lang, pitch, then);
   const mine = turn;
   const audio = (player ??= new Audio());
   const next = (n: number) => {
-    if (mine !== turn || n >= urls.length) return;
+    if (mine !== turn) return;
+    if (n >= urls.length) return then?.();
     audio.src = urls[n];
     audio.playbackRate = slow ? 0.7 : 1;
     audio.onended = () => next(n + 1);
     // a clip that cannot load or start falls back to the device voice
-    audio.play().catch(() => { if (mine === turn) say(text, slow, lang, pitch); });
+    audio.play().catch(() => { if (mine === turn) say(text, slow, lang, pitch, then); });
   };
   next(0);
 }
 
-function say(text: string, slow: boolean, lang: "hi-IN" | "en-IN", pitch: number) {
+/** Reads one line after another: an instruction, then the word. A line nothing here can read is left out. */
+export function speakAll(lines: string[], slow = false) {
+  const [first, ...rest] = lines.filter((l) => clipsFor(l).length || hindiVoice());
+  if (!first) return lines.length ? speak(lines[lines.length - 1], slow) : undefined;
+  speak(first, slow, "hi-IN", 1, rest.length ? () => speakAll(rest, slow) : undefined);
+}
+
+function say(text: string, slow: boolean, lang: "hi-IN" | "en-IN", pitch: number, then?: () => void) {
   const s = synth();
-  if (!s) return;
+  if (!s) return then?.();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = lang;
   if (lang === "hi-IN") u.voice = hindiVoice() ?? null;
   u.pitch = pitch;
   u.rate = slow ? 0.55 : 0.85;
+  if (then) {
+    const mine = turn;
+    // a device with no Hindi voice reports an error instead of ending: carry on either way
+    u.onend = u.onerror = () => { if (mine === turn) then(); };
+  }
   s.speak(u);
 }
 

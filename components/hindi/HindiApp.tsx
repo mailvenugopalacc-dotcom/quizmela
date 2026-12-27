@@ -6,12 +6,17 @@ import Confetti from "../Confetti";
 import { STORY, WORLDS, type Guide, type World } from "../../lib/hindi/content";
 import { NODES, nextNode, plan, unlocked, type Exercise, type NodeKey } from "../../lib/hindi/lesson";
 import { award, BADGES, bump, DAILY_GOAL, dayKey, dueWords, EMPTY, finish, level, review, streak, timed, today, weak, type Progress } from "../../lib/hindi/progress";
-import { hindiVoice, speak } from "../../lib/hindi/speech";
+import { speak } from "../../lib/hindi/speech";
 import { play } from "../../lib/sound";
 import { BRAIN_GAMES } from "../../lib/hindi/brain-games";
 import Brain from "./Brain";
 import BrainGame from "./BrainGame";
 import Buddy, { NAMES } from "./Buddy";
+import Garden from "./Garden";
+import Gate from "./Gate";
+import Kitchen from "./Kitchen";
+import Road from "./Road";
+import Quests from "./Quests";
 import Grammar from "./Grammar";
 import dynamic from "next/dynamic";
 import * as arcade from "./games";
@@ -46,21 +51,15 @@ type Result = { stars: number; xp: number; coins: number; goalNow: boolean; node
 
 export default function HindiApp() {
   const [p, setP] = useState<Progress | null>(null);
-  const [tab, setTab] = useState<"path" | "world" | "games" | "today" | "rewards" | "parent" | "grammar" | "story" | "brain">("path");
+  const [tab, setTab] = useState<"path" | "world" | "games" | "today" | "rewards" | "parent" | "grammar" | "story" | "brain" | "aaj" | "garden" | "kitchen" | "quests">("path");
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [result, setResult] = useState<Result | null>(null);
-  const [voice, setVoice] = useState(true);
   const [game, setGame] = useState("");
 
   useEffect(() => {
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem(KEY) ?? "{}"); } catch {}
     setP({ ...EMPTY, ...saved });
-    // voices arrive late in some browsers
-    const check = () => setVoice(!!hindiVoice());
-    const t = setTimeout(check, 1200);
-    window.speechSynthesis?.addEventListener("voiceschanged", check);
-    return () => { clearTimeout(t); window.speechSynthesis?.removeEventListener("voiceschanged", check); };
   }, []);
   const update: Update = useCallback((fn) => setP((old) => {
     const next = award(fn(old!));
@@ -77,19 +76,28 @@ export default function HindiApp() {
   return (
     <div data-theme="light" lang="en" className="screen select-none" style={{ backgroundImage: SCENES[p.scene] }}>
       <div className="mx-auto grid max-w-xl gap-4 px-4 pt-3 pb-20">
-        {!voice && <p role="status" className="no-print card border-warn! p-3 text-base">🔇 This device has no Hindi voice yet, so a few words may be silent. Add Hindi under your device's text-to-speech or spoken-content settings, then reopen this page.</p>}
         {!p.started ? <Welcome p={p} update={update} />
           : resting && tab !== "parent" ? <div className="grid justify-items-center gap-4 pt-10 text-center"><Buddy who="mor" size={150} /><h1 className="text-3xl font-extrabold">फिर मिलेंगे! See you tomorrow!</h1><p className="text-xl">You played a lot today. Time to rest your eyes.</p><button className="btn" onClick={() => setTab("parent")}>👪 Grown-ups</button></div>
           : result ? <Done result={result} p={p} onNext={() => { const [w, n] = nextNode(p).split(":"); open(WORLDS.find((x) => x.id === w)!, n as NodeKey); }} onMap={() => setResult(null)} />
           : lesson ? <Player key={`${lesson.world.id}${lesson.node}`} lesson={lesson} p={p} update={update} onQuit={() => setLesson(null)} onFinish={(r) => { setLesson(null); setResult(r); }} />
           : <>
-              {tab !== "story" && tab !== "brain" && <Header p={p} me={me} />}
+              {!["story", "brain", "aaj", "garden", "kitchen", "quests"].includes(tab) && <Header p={p} me={me} />}
               {tab === "path" && <>
-                <button className="btn btn-go btn-big" onClick={() => setTab("story")}>📖 कहानी · Story time</button>
+                <button data-aaj className="btn btn-go btn-big min-h-24 text-3xl" onClick={() => { speak("चलो खेलें।"); setTab("aaj"); }}>☀️ आज · Today</button>
+                <div className="grid grid-cols-2 gap-2">
+                  <button className="btn btn-big" onClick={() => setTab("garden")}>🌷 अक्षर बाग</button>
+                  <button className="btn btn-big" onClick={() => setTab("kitchen")}>🍲 मात्रा रसोई</button>
+                </div>
+                <button data-quests className="btn btn-big" onClick={() => setTab("quests")}>💎 साहसिक खेल · Adventure games</button>
+                <button className="btn btn-big" onClick={() => setTab("story")}>📖 कहानी · Story time</button>
                 <button className="btn btn-big" onClick={() => setTab("grammar")}>🗺️ खेल की दुनिया · Adventure Map</button>
                 <Path p={p} onOpen={open} />
               </>}
               {tab === "story" && <Story p={p} update={update} />}
+              {tab === "aaj" && <Road p={p} update={update} onExit={() => setTab("games")} />}
+              {tab === "garden" && <Garden p={p} update={update} />}
+              {tab === "kitchen" && <Kitchen p={p} update={update} />}
+              {tab === "quests" && <Quests p={p} update={update} onBack={() => setTab("path")} />}
               {tab === "brain" && (game === "smriti"
                 ? <><button className="btn justify-self-start" onClick={() => { setGame(""); setTab("games"); }}>⬅ All games</button><Brain p={p} update={update} /></>
                 : <BrainGame key={game} game={BRAIN_GAMES.find((g) => g.id === game)!} p={p} update={update} onBack={() => { setGame(""); setTab("games"); }} />)}
@@ -99,7 +107,7 @@ export default function HindiApp() {
               {tab === "today" && <Today p={p} />}
               {tab === "rewards" && <Rewards p={p} me={me} update={update} />}
               {tab === "parent" && <Parent p={p} update={update} />}
-              <nav aria-label="Sections" className="fixed inset-x-0 bottom-0 flex justify-center gap-1 border-t border-line bg-card p-2">
+              <nav aria-label="Sections" hidden={tab === "quests"} className="[&[hidden]]:hidden fixed inset-x-0 bottom-0 flex justify-center gap-1 border-t border-line bg-card p-2">
                 {([["path", "🗺️", "Journey"], ["world", "🏘️", "World"], ["games", "🎮", "Games"], ["today", "🔥", "Today"], ["rewards", "🏆", "Rewards"], ["parent", "👪", "Grown-ups"]] as const).map(([id, icon, name]) => (
                   <button key={id} className={`btn min-w-0 flex-1 flex-col gap-0 px-0 text-xs ${tab === id || (tab === "brain" && id === "games") ? "border-rani!" : "border-transparent!"}`} aria-current={tab === id || (tab === "brain" && id === "games")} onClick={() => { setGame(""); setTab(id); }}><span className="text-2xl">{icon}</span>{name}</button>
                 ))}
@@ -111,6 +119,7 @@ export default function HindiApp() {
 }
 
 function Welcome({ p, update }: { p: Progress; update: Update }) {
+  const [leaving, setLeaving] = useState(false);
   return (
     <div className="grid gap-4 pt-6 text-center">
       <Buddy who="mor" size={150} mood="cheer" />
@@ -125,7 +134,8 @@ function Welcome({ p, update }: { p: Progress; update: Update }) {
       </div>
       {/* the first tap also lets phones play sound */}
       <button className="btn btn-go btn-big" onClick={() => { speak("नमस्ते! चलो खेलें।"); play("go"); update((x) => ({ ...x, started: true })); }}>▶ Play</button>
-      <Link href="/" className="text-link underline">Back to QuizMela</Link>
+      {leaving ? <Gate><Link href="/" className="btn btn-big">Go to QuizMela</Link></Gate>
+        : <button type="button" className="text-link underline" onClick={() => setLeaving(true)}>👪 Back to QuizMela</button>}
     </div>
   );
 }

@@ -1,5 +1,7 @@
 // Everything about one child's learning, kept on this device only. Pure functions, so they can be tested.
 import type { BrainStat } from "./brain";
+import type { Quest, Skill } from "./engine";
+import type { Stop } from "./road";
 export type WordStat = { box: number; due: string; right: number; wrong: number };
 export type Day = { seconds: number; xp: number; lessons: number; right: number; listen: number; spoken: number; goalPaid?: boolean };
 export type Progress = {
@@ -16,10 +18,14 @@ export type Progress = {
   fix: Record<string, { box: number; due: string }>; // grammar rounds that were missed, by "activity:round"
   stories: Record<string, StoryStat>;
   brain: Record<string, BrainStat>;
+  letters: Record<string, string[]>; // planted letter -> days it was found first time
+  signs: Record<string, { right: number; total: number; done: boolean }>;
+  quests: Record<string, Quest>; skills: Record<string, Skill>;
+  road?: { day: string; stops: Stop[]; done: number };
 };
 /** `at` is the scene to resume from; `words` says whether each was right first time, the latest time it was asked. */
 export type StoryStat = { at: number; done: string; words: Record<string, boolean> };
-export const EMPTY: Progress = { started: false, avatar: 0, xp: 0, coins: 0, nodes: {}, words: {}, days: {}, sentences: 0, owned: [], hat: "", scene: "", english: true, mic: false, face: "🧒", best: 0, scores: {}, limit: 0, earned: {}, times: {}, fix: {}, stories: {}, brain: {} };
+export const EMPTY: Progress = { started: false, avatar: 0, xp: 0, coins: 0, nodes: {}, words: {}, days: {}, sentences: 0, owned: [], hat: "", scene: "", english: true, mic: false, face: "🧒", best: 0, scores: {}, limit: 0, earned: {}, times: {}, fix: {}, stories: {}, brain: {}, letters: {}, signs: {}, quests: {}, skills: {} };
 const EMPTY_DAY: Day = { seconds: 0, xp: 0, lessons: 0, right: 0, listen: 0, spoken: 0 };
 
 export const DAILY_GOAL = 30;

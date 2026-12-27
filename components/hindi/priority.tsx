@@ -3,7 +3,8 @@
 import { motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { shuffle } from "../../lib/hindi/lesson";
-import { canListen, listenFor, speak } from "../../lib/hindi/speech";
+import { canListen, listenFor, speak, speakAll } from "../../lib/hindi/speech";
+import { TASKS } from "../../lib/hindi/tasks";
 import { play } from "../../lib/sound";
 import Buddy from "./Buddy";
 import { Ear, HINT, Task, useRounds, useTimers, type GameProps } from "./shared";
@@ -12,7 +13,7 @@ const HIDES = ["🌿", "🌳", "🌴", "🪨", "🍄", "🌾"];
 
 /** A wide jungle to walk through: the animals are hiding in different places. */
 export function Jungle(props: GameProps) {
-  const r = useRounds(props, { listening: true, say: (w) => `${w.hi} कहाँ है?` });
+  const r = useRounds(props, { listening: true, task: "jungle", say: (w) => `${w.hi} कहाँ है?` });
   const path = useRef<HTMLDivElement>(null);
   const animals = useMemo(() => shuffle(props.ex.pool).slice(0, 6), []);
   const hidden = useMemo(() => shuffle([...props.ex.words, ...animals.filter((a) => !props.ex.words.some((w) => w.id === a.id))].slice(0, 6)), []);
@@ -25,7 +26,7 @@ export function Jungle(props: GameProps) {
     else later(() => setPeek(""), 1400);
   }
   return (
-    <Task title="Jungle Explorer">
+    <Task task="jungle" english={props.english} title="Jungle Explorer">
       <button className="card text-2xl font-bold" onClick={() => r.say()}>{r.target.hi} कहाँ है? 🔊</button>
       <Ear say={r.say} />
       <div ref={path} className="overflow-x-auto rounded-3xl bg-gradient-to-b from-sky-200/50 to-good/50">
@@ -45,7 +46,7 @@ export function Jungle(props: GameProps) {
 
 /** Fruit fly up; swipe through the one you hear. A tap slices too. */
 export function Slice(props: GameProps) {
-  const r = useRounds(props, { listening: true });
+  const r = useRounds(props, { task: "slice", listening: true });
   const [cut, setCut] = useState("");
   const [trail, setTrail] = useState<{ x: number; y: number }[]>([]);
   const later = useTimers();
@@ -67,7 +68,7 @@ export function Slice(props: GameProps) {
   }
   const stop = () => { down.current = false; setTrail([]); };
   return (
-    <Task title="Fruit Slice: swipe the one you hear">
+    <Task task="slice" english={props.english} title="Fruit Slice: swipe the one you hear">
       <Ear say={r.say} />
       <div className="relative h-96 touch-none overflow-hidden rounded-3xl bg-gradient-to-b from-[#4c1d95] to-[#831843]" onPointerDown={(e) => { down.current = true; (e.target as Element).releasePointerCapture?.(e.pointerId); move(e); }} onPointerMove={move} onPointerUp={stop} onPointerLeave={stop}>
         {r.choices.map((w, k) => (
@@ -92,8 +93,9 @@ export function Echo({ ex, english, mic, onSpoken, onDone }: GameProps) {
   const useMic = mic && canListen();
   function call() {
     setTurn("parrot");
-    speak(w.hi);
-    later(() => setTurn("child"), 1400);
+    if (i) speak(w.hi);
+    else speakAll([TASKS.echo[0], w.hi]);
+    later(() => setTurn("child"), i ? 1400 : 3000);
   }
   useEffect(() => { later(call, 300); }, [i]);
   async function record() {
@@ -108,7 +110,7 @@ export function Echo({ ex, english, mic, onSpoken, onDone }: GameProps) {
     later(() => { if (i + 1 < ex.words.length) { setI(i + 1); setTurn("parrot"); } else onDone(); }, 1600);
   }
   return (
-    <Task title="Parrot Echo">
+    <Task task="echo" english={english} title="Parrot Echo">
       <div className="flex justify-center"><Buddy key={turn} who="parrot" size={140} mood={turn === "done" || turn === "heard" ? "cheer" : "happy"} /></div>
       <p className="card text-5xl font-extrabold">{w.pic} {w.hi}<span className="block text-base font-normal text-muted">{w.rom}{english && ` · ${w.en}`}</span></p>
       <Ear say={(slow) => speak(w.hi, slow)} />

@@ -4,12 +4,14 @@ import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { LEVELS, NEW_STAT, round, roundScore, settle, type BrainWord, type Round } from "../../lib/hindi/brain";
 import { finish, type Progress } from "../../lib/hindi/progress";
-import { hush, speak } from "../../lib/hindi/speech";
+import { hush, speak, speakAll } from "../../lib/hindi/speech";
+import { TASKS } from "../../lib/hindi/tasks";
 import { play, useMusic } from "../../lib/sound";
 import Confetti from "../Confetti";
 import Buddy from "./Buddy";
 import type { Update } from "./HindiApp";
 import { Builder } from "./parts";
+import { Instruction } from "./shared";
 
 const ID = "smriti", ROUNDS = 3;
 const NIGHT = "linear-gradient(#1b1b4b, #33337a 65%, #1f5130 65%, #143a22)";
@@ -28,7 +30,7 @@ function Garden({ children, low = false }: { children: React.ReactNode; low?: bo
 }
 
 /** One round: look, let the lanterns go, then remember. */
-function Turn({ r, kind, slow, first, onDone }: { r: Round; kind: (typeof LEVELS)[number]["kind"]; slow: boolean; first: boolean; onDone: (misses: number, seconds: number, missed: string[]) => void }) {
+function Turn({ r, kind, slow, first, opening, onDone }: { opening: boolean; r: Round; kind: (typeof LEVELS)[number]["kind"]; slow: boolean; first: boolean; onDone: (misses: number, seconds: number, missed: string[]) => void }) {
   const [recall, setRecall] = useState(false);
   const [found, setFound] = useState<string[]>([]);
   const [wrong, setWrong] = useState<BrainWord[]>([]);
@@ -40,7 +42,7 @@ function Turn({ r, kind, slow, first, onDone }: { r: Round; kind: (typeof LEVELS
   const seconds = useRef(0);
   const s = r.sentence;
   const said = s ? s.tiles.join(" ") : r.show.map((w) => w.hi).join(", ");
-  useEffect(() => { speak(said, slow); }, []);
+  useEffect(() => { speakAll(opening ? [TASKS.smriti[0], said] : [said], slow); }, []);
   const over = built || (!s && found.length === r.show.length);
   const hide = () => { play("go"); since.current = Date.now(); setRecall(true); };
   const took = () => (seconds.current = (Date.now() - since.current) / 1000);
@@ -159,7 +161,7 @@ export default function Brain({ p, update }: { p: Progress; update: Update }) {
     <MotionConfig reducedMotion="user">
       <div className="grid gap-3">
         {bar}
-        {turn ? <Turn key={`${turn.n}-${turn.level}`} r={turn.r} kind={LEVELS[turn.level].kind} slow={slow} first={!stat.plays && !turn.n} onDone={done} />
+        {turn ? <><Instruction task="smriti" english={p.english} /><Turn key={`${turn.n}-${turn.level}`} opening={!turn.n} r={turn.r} kind={LEVELS[turn.level].kind} slow={slow} first={!stat.plays && !turn.n} onDone={done} /></>
           : end ? (
             <div className="grid justify-items-center gap-3 text-center">
               <Confetti />

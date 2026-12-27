@@ -13,7 +13,8 @@ export type Action = { prompt: string; en: string } & (
   | { kind: "drag"; to: string; things: (Thing & { size: "big" | "small" })[]; want: "big" | "small" }
   | { kind: "say"; pic: string; text: string }
 );
-export type Scene = { title: string; back: string; camera: "in" | "out" | "pan"; actors: Actor[]; lines: Line[]; actions: Action[] };
+/** `video` plays instead of the drawn actors; its still picture is the same name ending .webp */
+export type Scene = { video?: string; title: string; back: string; camera: "in" | "out" | "pan"; actors: Actor[]; lines: Line[]; actions: Action[] };
 export type Story = { id: string; title: string; en: string; level: number; words: Record<string, string>; scenes: Scene[]; games: Scene[] };
 
 const line = (who: Who, hi: string, en: string): Line => ({ who, hi, en });
@@ -49,19 +50,19 @@ export const BANDAR_AAM: Story = {
   words: { आम: "mango", पेड़: "tree", बंदर: "monkey", टोकरी: "basket", बड़ा: "big", छोटा: "small" },
   scenes: [
     {
-      title: "खाली टोकरी", back: SKY, camera: "out",
+      title: "खाली टोकरी", back: SKY, camera: "out", video: "/hindi/story/empty-basket.mp4",
       actors: [{ ...chintu(20), art: "chintu-surprised" }, meena(80), thing("🧺", 50, 74, 4), mitthu(68)],
       lines: [line("कहानी", "सुबह हुई। दादी की टोकरी खाली थी!", "Morning came. Grandma's basket was empty!"), line("चिंटू", "अरे! आम कहाँ गए?", "Oh! Where did the mangoes go?"), line("मिट्ठू", "कहाँ गए? कहाँ गए?", "Where did they go?")],
       actions: [{ kind: "tap", prompt: "टोकरी को छुओ।", en: "Touch the basket.", things: [NAMES.tokri] }],
     },
     {
-      title: "पत्तों का रास्ता", back: ORCHARD, camera: "pan",
+      title: "पत्तों का रास्ता", back: ORCHARD, camera: "pan", video: "/hindi/story/leaf-path.mp4",
       actors: [chintu(14, 70, "walk"), meena(30, 70, "walk"), thing("🍃", 55, 84, 2, "sway"), thing("🌳", 82, 55, 7, "sway"), mitthu(60)],
       lines: [line("मीना", "देखो, यह पत्ता है।", "Look, this is a leaf."), line("मीना", "और वह बड़ा पेड़ है।", "And that is a big tree.")],
       actions: [{ kind: "order", prompt: "रास्ता बनाओ: पत्ता, पत्ता, पेड़।", en: "Make the path: leaf, leaf, tree.", things: [NAMES.patta, NAMES.patta, NAMES.ped] }],
     },
     {
-      title: "ऊपर कौन है?", back: ORCHARD, camera: "in",
+      title: "ऊपर कौन है?", back: ORCHARD, camera: "in", video: "/hindi/story/monkey-tree.mp4",
       actors: [thing("🌳", 50, 50, 10, "sway"), natkhat(52, 28), golu(16), chintu(82)],
       lines: [line("कहानी", "पेड़ पर एक बंदर बैठा था।", "A monkey was sitting on the tree."), line("गोलू", "यह बंदर है! और वह हमारे आम हैं!", "This is a monkey! And those are our mangoes!")],
       actions: [{ kind: "choose", prompt: "अब बंदर क्या करेगा?", en: "What will the monkey do now?", options: [{ pic: "🥭", hi: "आम देगा" }, { pic: "💨", hi: "भाग जाएगा" }] }],
@@ -79,19 +80,19 @@ export const BANDAR_AAM: Story = {
       actions: [feed("big"), feed("small")],
     },
     {
-      title: "धड़ाम!", back: ORCHARD, camera: "pan",
+      title: "धड़ाम!", back: ORCHARD, camera: "pan", video: "/hindi/story/golu-slip-tree.mp4",
       actors: [{ ...golu(45, 70, "slip"), art: "golu-slip" }, natkhat(70, 45, "jump"), thing("🥭", 30, 35, 3, "jump"), thing("🥭", 58, 22, 3, "jump")],
       lines: [line("गोलू", "धड़ाम!", "Thud!"), line("नटखट", "पकड़ लिए!", "Caught them!")],
       actions: [{ kind: "tap", moving: true, prompt: "गिरते आम पकड़ो!", en: "Catch the falling mangoes!", things: [mango("एक"), mango("दो"), mango("तीन")] }],
     },
     {
-      title: "मिलकर खाएँ", back: SUNSET, camera: "out",
+      title: "मिलकर खाएँ", back: SUNSET, camera: "out", video: "/hindi/story/friends-village.mp4",
       actors: [{ pic: "👵", name: "दादी", x: 50, y: 68, move: "sway" }, chintu(16), meena(32), golu(68, 70, "sway"), natkhat(86, 70)],
       lines: [line("दादी", "मिल-बाँटकर खाओ, तो आम और भी मीठा लगता है।", "Shared, a mango tastes even sweeter."), line("नटखट", "मुझे भी?", "Me too?"), line("चिंटू", "हाँ, तुम्हें भी!", "Yes, you too!")],
       actions: [{ kind: "tap", prompt: "हर दोस्त को एक आम दो।", en: "Give every friend a mango.", things: [{ pic: "👦", hi: "चिंटू" }, { pic: "👧", hi: "मीना" }, { pic: "🧒", hi: "गोलू" }, { pic: "🐒", hi: "नटखट" }] }],
     },
     {
-      title: "फिर से कहो", back: SKY, camera: "in",
+      title: "फिर से कहो", back: SKY, camera: "in", video: "/hindi/story/map-plate.mp4",
       actors: [mitthu(50, 40), thing("🗺️", 80, 80, 3, "sway")],
       lines: [line("कहानी", "नटखट की थाली के नीचे नक्शे का एक टुकड़ा मिला!", "Under Natkhat's plate was a piece of a map!"), line("मिट्ठू", "चलो, नाम बताओ!", "Come, say the names!")],
       actions: [what(NAMES.aam, [NAMES.ped, NAMES.bandar], 1), what(NAMES.ped, [NAMES.tokri, NAMES.aam], 2), what(NAMES.bandar, [NAMES.aam, NAMES.tokri], 0), what(NAMES.tokri, [NAMES.bandar, NAMES.ped], 1)],

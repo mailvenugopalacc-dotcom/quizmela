@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { expect, test } from "vitest";
 import { clipsFor } from "../lib/hindi/speech";
+import { TASKS } from "../lib/hindi/tasks";
 import clips from "../lib/hindi/voice.json";
 
 test("every recorded line has its file", () => {
@@ -15,4 +16,8 @@ test("a line is read from its clip, or word by word, and never only in part", ()
   expect(clipsFor(`${a} ज्ञज्ञज्ञ`)).toEqual([]);
   expect(clipsFor("Read this in English")).toEqual([]);
   expect(clipsFor("।")).toEqual([`/hindi/voice/${all["।"]}.mp3`]);
+});
+
+test("every spoken instruction has a recording", () => {
+  for (const [line] of Object.values(TASKS)) expect(clipsFor(line), line).toHaveLength(1);
 });

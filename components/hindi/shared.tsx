@@ -2,8 +2,10 @@
 import { motion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Word } from "../../lib/hindi/content";
+import type { Item, Level } from "../../lib/hindi/quests";
 import { shuffle, type Exercise } from "../../lib/hindi/lesson";
-import { speak } from "../../lib/hindi/speech";
+import { speak, speakAll } from "../../lib/hindi/speech";
+import { TASKS, type TaskId } from "../../lib/hindi/tasks";
 import { play } from "../../lib/sound";
 
 export type GameProps = {
@@ -12,6 +14,8 @@ export type GameProps = {
   box: (id: string) => number;
   onAnswer: (id: string, ok: boolean, listening?: boolean) => void;
   onMiss: () => void; onSpoken: () => void; onSentence: () => void; onDone: () => void;
+  /** the task has just been said, so go straight to the word */
+  quiet?: boolean;
 };
 
 export function useTimers() {
@@ -21,7 +25,7 @@ export function useTimers() {
 }
 
 /** One target after another, with gentle retries: the answer is shown after two misses. */
-export function useRounds({ ex, box, onAnswer, onMiss, onDone }: GameProps, opts: { listening?: boolean; say?: (w: Word) => string; fits?: (w: Word, target: Word) => boolean } = {}) {
+export function useRounds({ ex, box, quiet, onAnswer, onMiss, onDone }: GameProps, opts: { task?: TaskId; listening?: boolean; say?: (w: Word) => string; fits?: (w: Word, target: Word) => boolean } = {}) {
   const [i, setI] = useState(0);
   const [misses, setMisses] = useState(0);
   const [won, setWon] = useState(false);
@@ -29,7 +33,8 @@ export function useRounds({ ex, box, onAnswer, onMiss, onDone }: GameProps, opts
   const later = useTimers();
   const target = ex.words[i] ?? ex.words[0];
   const say = useCallback((slow = false) => speak(opts.say ? opts.say(target) : target.hi, slow), [target]);
-  useEffect(() => { later(() => say(), 350); }, [i]);
+  // the task is said once, before the first word
+  useEffect(() => { later(() => (i || quiet ? say() : speakAll([TASKS[opts.task ?? ex.kind][0], opts.say ? opts.say(target) : target.hi])), 350); }, [i]);
   // fewer choices for new words, more once they are known
   const choices = useMemo(() => {
     const n = Math.min(2 + box(target.id), 4);
@@ -72,8 +77,26 @@ export function Ear({ say }: { say: (slow?: boolean) => void }) {
   );
 }
 
-export function Task({ title, children }: { title: string; children?: ReactNode }) {
-  return <div className="grid gap-3 text-center"><h2 className="text-2xl font-extrabold">{title}</h2>{children}</div>;
+/** What to do, in Hindi, and a way to hear it again. */
+export function Instruction({ task, english }: { task: TaskId; english?: boolean }) {
+  const [hi, en] = TASKS[task];
+  return (
+    <button type="button" data-task={task} className="card grid cursor-pointer gap-0 p-3 text-center" onClick={() => speak(hi)}>
+      <span className="text-2xl font-extrabold"><span aria-hidden>🔊 </span><span lang="hi">{hi}</span></span>
+      {english && <span className="text-sm text-muted">{en}</span>}
+    </button>
+  );
+}
+
+/** `title` names the game for grown-ups and screen readers; the instruction is what the child follows. */
+export function Task({ title, task, english, children }: { title: string; task: TaskId; english?: boolean; children?: ReactNode }) {
+  return (
+    <div className="grid gap-3 text-center">
+      <Instruction task={task} english={english} />
+      <h2 className={english ? "text-base font-bold text-muted" : "sr-only"}>{title}</h2>
+      {children}
+    </div>
+  );
 }
 
 /** Drag it onto the element marked data-drop, or just tap it. */
@@ -97,3 +120,14 @@ export function Drag({ onUse, className, label, children }: { onUse: (on?: strin
 export const TILE = "grid min-h-24 cursor-pointer place-items-center rounded-3xl border-4 border-line bg-card p-2 shadow-lift transition active:scale-95";
 export const RIGHT = "border-good! bg-good/15!";
 export const HINT = "border-marigold! animate-pulse";
+
+/** What a quest scene is given. */
+export type Play = {
+  item: Item; level: Level; won: boolean; hint: number; mic: boolean;
+  /** a wrong try: say what was done and what is wanted */ miss: (correction: string) => void;
+  /** one step of a longer round went well */ step: () => void;
+  win: (say?: string, wait?: number) => void;
+};
+/** ring from the second miss, bounce from the third */
+export const help = (hint: number, right: boolean) => (right && hint >= 2 ? `ring-4 ring-marigold ${hint >= 3 ? "animate-bounce" : ""}` : "");
+export const CHOICE = "btn min-h-16 min-w-16 whitespace-normal text-2xl";

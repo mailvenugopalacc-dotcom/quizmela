@@ -1,15 +1,17 @@
 "use client";
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { ACTIVITIES, EXPLAIN, PLACES, THINGS_IN_ROOM, TOPICS, type Activity, type Command, type Matra, type Repair, type Sort, type Transform } from "../../lib/hindi/grammar";
 import { shuffle } from "../../lib/hindi/lesson";
 import { dayKey, finish, fixRound, type Progress } from "../../lib/hindi/progress";
 import { speak } from "../../lib/hindi/speech";
+import { TASKS, type TaskId } from "../../lib/hindi/tasks";
 import { play } from "../../lib/sound";
 import Confetti from "../Confetti";
 import type { Update } from "./HindiApp";
 import { ClueGame, MatchGame, OrderGame, PunctGame, SceneGame, TalkGame } from "./Adventure";
 import { ParrotGame, PetGame, SpellGame } from "./Friends";
 import { Builder, Drag, type Round } from "./parts";
+import { Instruction } from "./shared";
 
 function SortGame({ data, good, bad }: Round<Sort>) {
   const [items] = useState(() => shuffle(data.items));
@@ -127,7 +129,7 @@ function daily(key: string): Turn[] {
   });
 }
 
-function Play({ id, title, goal, how, topic, turns, update, onBack }: { id: string; title: string; goal: string; how: string; topic?: string; turns: Turn[]; update: Update; onBack: () => void }) {
+function Play({ id, title, goal, how, topic, turns, english, update, onBack }: { english: boolean; id: string; title: string; goal: string; how: string; topic?: string; turns: Turn[]; update: Update; onBack: () => void }) {
   const [step, setStep] = useState(-1);
   const [misses, setMisses] = useState(0);
   const [here, setHere] = useState(0); // misses in this round
@@ -145,6 +147,9 @@ function Play({ id, title, goal, how, topic, turns, update, onBack }: { id: stri
     if (step === total - 1) update((x) => finish(x, `grammar:${id}`, misses).progress);
     setWhy(""); setNote(""); setAsked(false); setHere(0); setStep(step + 1);
   };
+  const task = `map-${activity.engine}` as TaskId;
+  // said when a new kind of puzzle starts; the button says it again
+  useEffect(() => { if (step >= 0 && step < total && (step === 0 || turns[step - 1].a !== activity)) speak(TASKS[task][0]); }, [step]);
   const back = <button type="button" className="btn justify-self-start" onClick={onBack}>⬅ Map</button>;
   if (step < 0)
     return <div className="grid gap-4 text-center">{back}<h2 className="text-3xl font-extrabold">{title}</h2><p className="text-xl">{goal}</p><p className="text-muted">{how}</p>{topic && <Explain topic={topic} />}<button type="button" className="btn btn-go btn-big" onClick={() => setStep(0)}>▶ Start</button></div>;
@@ -157,7 +162,8 @@ function Play({ id, title, goal, how, topic, turns, update, onBack }: { id: stri
     <div className="grid gap-4">
       <div className="flex items-center justify-between">{back}<b>{step + 1} / {total}</b></div>
       <h2 className="text-center text-xl font-extrabold">{activity.title}</h2>
-      {newGame && <p className="text-center text-muted">{activity.how}</p>}
+      <Instruction task={task} english={english} />
+      {english && newGame && <p className="text-center text-muted">{activity.how}</p>}
       {activity.engine === "sort" ? <SortGame {...props} data={activity.rounds[turn.i]} />
         : activity.engine === "transform" ? <TransformGame {...props} data={activity.rounds[turn.i]} />
         : activity.engine === "matra" ? <MatraGame {...props} data={activity.rounds[turn.i]} />
@@ -188,10 +194,10 @@ export default function Grammar({ p, update }: { p: Progress; update: Update }) 
   const [practice, setPractice] = useState<Turn[]>([]); // fixed when practice starts, though the due list shrinks
   const due = ACTIVITIES.flatMap(turnsOf).filter((x) => (p.fix[roundId(x)]?.due ?? "9") <= dayKey()).slice(0, 6);
   const leave = () => { setOpen(""); setPractice([]); };
-  if (practice.length) return <Play id="practice" title="🔁 फिर से कोशिश" goal="Try again the ones that were tricky." how="Get one right without a mistake and it comes back later, to see if you still remember." turns={practice} update={update} onBack={leave} />;
-  if (open === "daily") return <Play id="daily" title="☀️ आज का पाठ" goal="Four quick games. A new mix every day." how="A story, spelling, dictation and a surprise." turns={daily(dayKey())} update={update} onBack={leave} />;
+  if (practice.length) return <Play english={p.english} id="practice" title="🔁 फिर से कोशिश" goal="Try again the ones that were tricky." how="Get one right without a mistake and it comes back later, to see if you still remember." turns={practice} update={update} onBack={leave} />;
+  if (open === "daily") return <Play english={p.english} id="daily" title="☀️ आज का पाठ" goal="Four quick games. A new mix every day." how="A story, spelling, dictation and a surprise." turns={daily(dayKey())} update={update} onBack={leave} />;
   const activity = ACTIVITIES.find((a) => a.id === open);
-  if (activity) return <Play key={activity.id} {...activity} turns={turnsOf(activity)} update={update} onBack={leave} />;
+  if (activity) return <Play key={activity.id} {...activity} english={p.english} turns={turnsOf(activity)} update={update} onBack={leave} />;
   const stars = (id: string) => p.nodes[`grammar:${id}`] ?? 0;
   // suggest what has not been played, then what went worst
   const next = [...ACTIVITIES].sort((a, b) => stars(a.id) - stars(b.id))[0];

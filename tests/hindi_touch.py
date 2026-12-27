@@ -4,7 +4,9 @@ from playwright.sync_api import sync_playwright
 from pathlib import Path
 ID = {hi: rom for hi, rom in re.findall(r'w\("([^"]+)", "[^"]+", "([^"]+)"', (Path(__file__).parent.parent / "lib/hindi/content.ts").read_text())}
 STUB = """window.__said=[];window.SpeechSynthesisUtterance=function(t){this.text=t};
-Object.defineProperty(window,'speechSynthesis',{value:{speak:u=>window.__said.push(u.text),cancel(){},getVoices:()=>[{lang:'hi-IN'}],addEventListener(){},removeEventListener(){}}});"""
+Object.defineProperty(window,'speechSynthesis',{value:{speak:u=>{window.__said.push(u.text);setTimeout(()=>u.onend&&u.onend(),30)},cancel(){},getVoices:()=>[{lang:'hi-IN'}],addEventListener(){},removeEventListener(){}}});"""
+STUB += "HTMLMediaElement.prototype.play=()=>Promise.reject();"
+
 with sync_playwright() as p:
     b = p.chromium.launch()
     page = b.new_page(viewport={"width": 390, "height": 760}, has_touch=True, is_mobile=True)

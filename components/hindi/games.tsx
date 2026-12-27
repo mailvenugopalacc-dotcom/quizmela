@@ -12,7 +12,7 @@ export function Listen(props: GameProps) {
   const r = useRounds(props, { listening: true });
   const spots = useMemo(() => shuffle([[6, 6], [58, 12], [10, 56], [54, 60]]), [r.i]);
   return (
-    <Task title="Listen and find it in the garden">
+    <Task task="listen" english={props.english} title="Listen and find it in the garden">
       <Ear say={r.say} />
       <div className="relative h-80 overflow-hidden rounded-3xl bg-gradient-to-b from-sky-200/60 to-good/40">
         <span aria-hidden className="absolute top-1 right-2 text-4xl">⛅</span><span aria-hidden className="absolute bottom-1 left-2 text-3xl">🌼🌿🌼</span>
@@ -30,7 +30,7 @@ export function Listen(props: GameProps) {
 export function Read(props: GameProps) {
   const r = useRounds(props, { listening: true });
   return (
-    <Task title="Which word did you hear?">
+    <Task task="read" english={props.english} title="Which word did you hear?">
       <Ear say={r.say} />
       <div className="grid gap-3">
         {r.choices.map((w) => (
@@ -51,7 +51,7 @@ export function Count(props: GameProps) {
   const [tapped, setTapped] = useState<number[]>([]);
   useEffect(() => setTapped([]), [r.i]);
   return (
-    <Task title="Tap each one to count, then choose">
+    <Task task="count" english={props.english} title="Tap each one to count, then choose">
       <div className="flex min-h-32 flex-wrap items-center justify-center gap-3">
         {Array.from({ length: n }, (_, k) => (
           <button key={`${r.i}${k}`} aria-label={`object ${k + 1}`} className={`cursor-pointer text-6xl transition ${tapped.includes(k) ? "scale-125" : "opacity-80"}`}
@@ -71,7 +71,7 @@ export function Feed(props: GameProps) {
   const later = useTimers();
   const feed = (id: string) => { if (!r.pick(id)) { setNo(true); later(() => setNo(false), 900); } };
   return (
-    <Task title="Feed the hungry monster">
+    <Task task="monster" english={props.english} title="Feed the hungry monster">
       <Ear say={r.say} />
       <div data-drop className="mx-auto"><Monster mouth={r.won ? "yum" : no ? "no" : "open"} /></div>
       <p className="min-h-8 text-2xl font-bold">{r.won ? "वाह! 😋" : no ? "ऊँहूँ…" : "Drag or tap the food"}</p>
@@ -91,7 +91,7 @@ export function Bubbles(props: GameProps) {
   const spots = useMemo(() => shuffle([[4, 4], [56, 10], [8, 52], [54, 58]]), [r.i]);
   const colours = ["#0369a1", "#9d174d", "#15803d", "#6d28d9"];
   return (
-    <Task title="Pop the bubble you hear">
+    <Task task="bubbles" english={props.english} title="Pop the bubble you hear">
       <Ear say={r.say} />
       <p className="min-h-7 text-xl font-bold text-accent" aria-live="polite">{combo > 1 ? `🔥 ${combo} in a row!` : ""}</p>
       <div className="relative h-80 overflow-hidden rounded-3xl bg-gradient-to-b from-sky-200/20 to-sky-500/20">
@@ -128,7 +128,7 @@ export function Catch(props: GameProps) {
     return () => clearInterval(id);
   }, [r.i, r.misses, r.won]);
   return (
-    <Task title="Catch the word you hear">
+    <Task task="catch" english={props.english} title="Catch the word you hear">
       <Ear say={r.say} />
       <p className="text-6xl" aria-label={props.english ? r.target.en : "picture"}>{r.target.pic}</p>
       <div className="grid grid-cols-3 gap-2" onKeyDown={(e) => e.key === "ArrowLeft" ? setLane(Math.max(0, lane - 1)) : e.key === "ArrowRight" && setLane(Math.min(2, lane + 1))}>
@@ -158,7 +158,7 @@ export function Race(props: GameProps) {
   // the others run steadily and a little slower, so a child who keeps going always wins
   const runners = [["🐢", r.i * step * 0.5 + 3], ["🐇", r.i * step * 0.75 + 5]] as const;
   return (
-    <Task title="Race to the finish!">
+    <Task task="race" english={props.english} title="Race to the finish!">
       <div className="grid gap-2 rounded-3xl bg-good/25 p-3 text-left">
         {[["🦚", Math.min(at + 4, 86)] as const, ...runners].map(([who, x], k) => (
           <div key={who} className="relative h-12 border-b-2 border-dashed border-line">
@@ -184,7 +184,7 @@ export function Speed(props: GameProps) {
   // running out of time just ends the round; nothing is lost
   useEffect(() => { if (left === 0) props.onDone(); }, [left]);
   return (
-    <Task title="Quick! Catch the stars">
+    <Task task="speed" english={props.english} title="Quick! Catch the stars">
       <div className="h-4 overflow-hidden rounded-full bg-line"><div className="h-full bg-marigold transition-all duration-1000" style={{ width: `${(left / 45) * 100}%` }} /></div>
       <p className="text-2xl">{"⭐".repeat(stars) || " "}</p>
       <Ear say={r.say} />
@@ -205,7 +205,7 @@ export function Treasure(props: GameProps) {
   useEffect(() => setOpen([]), [r.i]);
   const spots = ["🌳", "🪨", "🛖", "🌿", "🪵", "⛺"];
   return (
-    <Task title="Treasure hunt: find what you hear">
+    <Task task="treasure" english={props.english} title="Treasure hunt: find what you hear">
       <Ear say={r.say} />
       <div className="grid grid-cols-3 gap-3 rounded-3xl bg-good/20 p-3">
         {hidden.map((w, k) => {
@@ -229,7 +229,7 @@ export function Simon(props: GameProps) {
   const actions = props.ex.pool.filter((w) => ["aao", "jaao", "baitho", "utho", "dekho"].includes(w.id));
   const r = useRounds({ ...props, ex: { ...props.ex, pool: actions } }, { listening: true });
   return (
-    <Task title="Chiku says… do it!">
+    <Task task="simon" english={props.english} title="Chiku says… do it!">
       <div className="grid h-44 place-items-center"><Buddy who="monkey" size={120} act={r.won ? r.target.id : ""} mood={r.won ? "cheer" : "happy"} /></div>
       <Ear say={r.say} />
       <div className="grid grid-cols-2 gap-3">

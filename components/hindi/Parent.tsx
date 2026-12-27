@@ -1,14 +1,20 @@
 "use client";
+import { SKILLS } from "../../lib/hindi/quests";
 import { useState } from "react";
 import { api } from "../../lib/client";
 import { ALL_WORDS, WORLDS, wordById, type World } from "../../lib/hindi/content";
 import { PATH, shuffle } from "../../lib/hindi/lesson";
 import { addDays, dayKey, EMPTY, learned, today, weak, type Progress } from "../../lib/hindi/progress";
 import { STORIES } from "../../lib/hindi/stories";
-import { canListen } from "../../lib/hindi/speech";
+import { canListen, hindiVoice } from "../../lib/hindi/speech";
 import { DEFAULT_SETTINGS, type Quiz } from "../../lib/types";
+import Gate from "./Gate";
 import type { Update } from "./HindiApp";
 import Worksheet from "./Worksheet";
+
+export default function Parent(props: { p: Progress; update: Update }) {
+  return <Gate><Report {...props} /></Gate>;
+}
 
 /** A lesson's words as a live quiz, so a family can play it together with a PIN. */
 export const familyQuiz = (w: World): Quiz => ({
@@ -20,21 +26,10 @@ export const familyQuiz = (w: World): Quiz => ({
   })),
 });
 
-export default function Parent({ p, update }: { p: Progress; update: Update }) {
-  const [sum] = useState(() => [6 + Math.floor(Math.random() * 4), 6 + Math.floor(Math.random() * 4)]);
-  const [open, setOpen] = useState(false);
-  const [answer, setAnswer] = useState("");
+function Report({ p, update }: { p: Progress; update: Update }) {
   const [world, setWorld] = useState(WORLDS[0].id);
   const [note, setNote] = useState("");
   const [sheet, setSheet] = useState(false);
-  if (!open)
-    return (
-      <form className="card grid gap-3" onSubmit={(e) => { e.preventDefault(); if (Number(answer) === sum[0] * sum[1]) setOpen(true); else setAnswer(""); }}>
-        <h2 className="text-2xl font-extrabold">For grown-ups</h2>
-        <label className="grid gap-2">What is {sum[0]} × {sum[1]}?<input className="input" inputMode="numeric" value={answer} onChange={(e) => setAnswer(e.target.value)} /></label>
-        <button className="btn btn-main">Open</button>
-      </form>
-    );
   if (sheet) return <Worksheet world={world} onBack={() => setSheet(false)} />;
   const days = Object.values(p.days);
   const total = (k: "seconds" | "listen" | "spoken") => days.reduce((n, d) => n + d[k], 0);
@@ -55,6 +50,7 @@ export default function Parent({ p, update }: { p: Progress; update: Update }) {
   }
   return (
     <div className="grid gap-4 select-text">
+      {!hindiVoice() && <p role="status" className="card border-warn! p-3 text-base">This device has no Hindi voice. Recorded lines still play; a line without a recording is silent. To add one, open the text-to-speech or spoken-content settings, add Hindi, then reopen this page.</p>}
       <section className="card grid gap-2"><h2 className="text-2xl font-extrabold">Progress on this device</h2>
         {facts.map(([k, v]) => <p key={k} className="flex justify-between"><span>{k}</span><b>{v}</b></p>)}
       </section>
@@ -62,6 +58,11 @@ export default function Parent({ p, update }: { p: Progress; update: Update }) {
         <div className="flex h-32 items-end gap-2">{week.map(({ key, d }) => <div key={key} className="grid flex-1 content-end text-center text-xs"><span>{d.xp || ""}</span><div className="rounded-t-lg bg-rani" style={{ height: `${(d.xp / top) * 80}px` }} title={`${d.xp} XP, ${Math.round(d.seconds / 60)} min`} /><span>{key.slice(8)}</span></div>)}</div>
         <p className="text-sm text-muted">XP each day</p>
       </section>
+      {Object.keys(p.skills).length > 0 && (
+        <section className="card grid gap-2"><h2 className="text-xl font-extrabold">Adventure games: right first time</h2>
+          {Object.entries(p.skills).map(([k, v]) => <p key={k} data-skill={k} className="flex justify-between gap-2"><span>{SKILLS[k] ?? k}</span><b>{v.right} of {v.total}</b></p>)}
+        </section>
+      )}
       {STORIES.filter((s) => p.stories[s.id]).map((s) => {
         const mine = p.stories[s.id], asked = Object.entries(mine.words);
         const list = (ok: boolean) => asked.filter(([, v]) => v === ok).map(([w]) => `${w} (${s.words[w]})`).join(", ") || "none";

@@ -4,7 +4,8 @@ import { motion } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
 import { isThing, type Word } from "../../lib/hindi/content";
 import { shuffle } from "../../lib/hindi/lesson";
-import { canListen, listenFor, speak } from "../../lib/hindi/speech";
+import { canListen, listenFor, speak, speakAll } from "../../lib/hindi/speech";
+import { TASKS } from "../../lib/hindi/tasks";
 import { play } from "../../lib/sound";
 import Buddy from "./Buddy";
 import { Drag, Ear, HINT, RIGHT, Task, TILE, useRounds, useTimers, type GameProps } from "./shared";
@@ -12,9 +13,9 @@ import { Drag, Ear, HINT, RIGHT, Task, TILE, useRounds, useTimers, type GameProp
 export function Intro({ ex, english, onDone }: GameProps) {
   const [i, setI] = useState(0);
   const w = ex.words[i];
-  useEffect(() => { speak(w.hi); }, [i]);
+  useEffect(() => { if (i) speak(w.hi); else speakAll([TASKS.intro[0], w.hi]); }, [i]);
   return (
-    <Task title={`New word ${i + 1} of ${ex.words.length}`}>
+    <Task task="intro" english={english} title={`New word ${i + 1} of ${ex.words.length}`}>
       <motion.button key={w.id} initial={{ scale: 0.6, rotate: -6 }} animate={{ scale: 1, rotate: 0 }} className={`${TILE} py-8`} onClick={() => speak(w.hi)}>
         <span className="text-8xl">{w.pic}</span><span className="text-6xl font-extrabold">{w.hi}</span>
         <span className="text-xl text-muted">{w.rom}{english && ` · ${w.en}`}</span>
@@ -25,11 +26,12 @@ export function Intro({ ex, english, onDone }: GameProps) {
   );
 }
 
-export function Match({ ex, onAnswer, onMiss, onDone }: GameProps) {
+export function Match({ ex, english, onAnswer, onMiss, onDone }: GameProps) {
   const [held, setHeld] = useState<Word | null>(null);
   const [done, setDone] = useState<string[]>([]);
   const words = useMemo(() => shuffle(ex.words), []);
   const later = useTimers();
+  useEffect(() => { later(() => speak(TASKS.match[0]), 350); }, []);
   function join(w: Word) {
     if (!held) return;
     if (w.id !== held.id) { play("wrong"); onMiss(); speak(held.hi, true); return; }
@@ -41,7 +43,7 @@ export function Match({ ex, onAnswer, onMiss, onDone }: GameProps) {
     if (next.length === ex.words.length) later(onDone, 900);
   }
   return (
-    <Task title="Tap a picture, then its word">
+    <Task task="match" english={english} title="Tap a picture, then its word">
       <div className="grid grid-cols-2 gap-3">
         <div className="grid gap-3">{ex.words.map((w) => <button key={w.id} data-pic={w.id} aria-label={w.en} aria-pressed={held?.id === w.id} disabled={done.includes(w.id)} onClick={() => { setHeld(w); speak(w.hi); }} className={`${TILE} text-5xl disabled:opacity-40 ${held?.id === w.id ? "border-marigold!" : ""}`}>{w.pic}</button>)}</div>
         <div className="grid gap-3">{words.map((w) => <button key={w.id} data-word={w.id} disabled={done.includes(w.id)} onClick={() => join(w)} className={`${TILE} text-3xl font-bold disabled:opacity-60 ${done.includes(w.id) ? RIGHT : ""}`}>{w.hi}</button>)}</div>
@@ -50,11 +52,12 @@ export function Match({ ex, onAnswer, onMiss, onDone }: GameProps) {
   );
 }
 
-export function Memory({ ex, onAnswer, onDone }: GameProps) {
+export function Memory({ ex, english, onAnswer, onDone }: GameProps) {
   const cards = useMemo(() => shuffle(ex.words.flatMap((w) => [{ key: `${w.id}-p`, w, face: w.pic }, { key: `${w.id}-t`, w, face: w.hi }])), []);
   const [up, setUp] = useState<string[]>([]);
   const [found, setFound] = useState<string[]>([]);
   const later = useTimers();
+  useEffect(() => { later(() => speak(TASKS.memory[0]), 350); }, []);
   function flip(c: (typeof cards)[number]) {
     if (up.length === 2 || up.includes(c.key) || found.includes(c.w.id)) return;
     speak(c.w.hi);
@@ -74,7 +77,7 @@ export function Memory({ ex, onAnswer, onDone }: GameProps) {
     }, 500);
   }
   return (
-    <Task title="Find the pairs">
+    <Task task="memory" english={english} title="Find the pairs">
       <div className="grid grid-cols-3 gap-3">
         {cards.map((c, k) => {
           const show = up.includes(c.key) || found.includes(c.w.id);
@@ -102,7 +105,7 @@ export function Build({ ex, english, onAnswer, onMiss, onDone }: GameProps) {
   }, [i]);
   const [used, setUsed] = useState<number[]>([]);
   const later = useTimers();
-  useEffect(() => { later(() => speak(w.hi), 350); }, [i]);
+  useEffect(() => { later(() => (i ? speak(w.hi) : speakAll([TASKS.build[0], w.hi])), 350); }, [i]);
   function place(t: { p: string; k: number }) {
     if (n >= w.parts.length) return;
     if (t.p !== w.parts[n]) { play("wrong"); onMiss(); if (!misses) onAnswer(w.id, false); setMisses(misses + 1); speak(w.hi, true); return; }
@@ -116,7 +119,7 @@ export function Build({ ex, english, onAnswer, onMiss, onDone }: GameProps) {
     later(() => { setN(0); setUsed([]); setMisses(0); if (i + 1 < ex.words.length) setI(i + 1); else onDone(); }, 2000);
   }
   return (
-    <Task title="Build the word">
+    <Task task="build" english={english} title="Build the word">
       <p className="text-7xl">{w.pic}</p>
       {english && <p className="text-muted">{w.en}</p>}
       <Ear say={(slow) => speak(w.hi, slow)} />
@@ -140,7 +143,7 @@ export function Missing(props: GameProps) {
     return shuffle([right, ...others]);
   }, [r.i]);
   return (
-    <Task title="Which letter is missing?">
+    <Task task="missing" english={props.english} title="Which letter is missing?">
       <p className="text-7xl">{r.target.pic}</p>
       <Ear say={r.say} />
       <p className="text-6xl font-extrabold">{r.target.parts.map((p, k) => <span key={k} className={k === gap && !r.won ? "mx-1 inline-block min-w-16 border-b-8 border-marigold" : ""}>{k === gap && !r.won ? " " : p}</span>)}</p>
@@ -151,7 +154,7 @@ export function Missing(props: GameProps) {
   );
 }
 
-export function Sentence({ ex, english, onMiss, onSentence, onDone }: GameProps) {
+export function Sentence({ ex, english, quiet, onMiss, onSentence, onDone }: GameProps) {
   const s = ex.sentence!;
   const full = `${s.tiles.join(" ")}।`;
   const tiles = useMemo(() => {
@@ -163,7 +166,7 @@ export function Sentence({ ex, english, onMiss, onSentence, onDone }: GameProps)
   const [misses, setMisses] = useState(0);
   const later = useTimers();
   const done = placed.length === s.tiles.length;
-  useEffect(() => { later(() => speak(full), 350); }, []);
+  useEffect(() => { later(() => speakAll(quiet ? [full] : [TASKS.sentence[0], full]), 350); }, []);
   function place(t: { p: string; k: number }) {
     if (done) return;
     if (t.p !== s.tiles[placed.length]) { play("wrong"); onMiss(); setMisses(misses + 1); speak(full, true); return; }
@@ -177,7 +180,7 @@ export function Sentence({ ex, english, onMiss, onSentence, onDone }: GameProps)
     later(onDone, 3000);
   }
   return (
-    <Task title="Make the sentence">
+    <Task task="sentence" english={english} title="Make the sentence">
       <motion.p className="text-7xl" animate={done ? { rotate: [0, -12, 12, 0], scale: [1, 1.4, 1] } : {}}>{s.pic}</motion.p>
       {english && <p className="text-muted">{s.en}</p>}
       <Ear say={(slow) => speak(full, slow)} />
@@ -197,7 +200,7 @@ export function Speak({ ex, english, mic, onSpoken, onDone }: GameProps) {
   const [i, setI] = useState(0);
   const [state, setState] = useState<"" | "listening" | "heard" | "again">("");
   const w = list[i];
-  useEffect(() => { speak(w.hi); }, [i]);
+  useEffect(() => { if (i) speak(w.hi); else speakAll([TASKS.speak[0], w.hi]); }, [i]);
   const useMic = mic && canListen();
   async function record() {
     setState("listening");
@@ -207,7 +210,7 @@ export function Speak({ ex, english, mic, onSpoken, onDone }: GameProps) {
   }
   const next = () => { onSpoken(); play("right"); setState(""); if (i + 1 < list.length) setI(i + 1); else onDone(); };
   return (
-    <Task title="Listen, then say it out loud">
+    <Task task="speak" english={english} title="Listen, then say it out loud">
       {w.parts.length > 1 && <div className="flex flex-wrap justify-center gap-2"><span className="w-full text-muted">{s ? "First one word at a time" : "First the sounds"}</span>{w.parts.map((p, k) => <button key={k} className="btn btn-big" onClick={() => speak(p, true)}>{p}</button>)}</div>}
       <div className={`${TILE} py-6`}><span className="text-7xl">{w.pic}</span><span className={`font-extrabold ${s ? "text-3xl" : "text-5xl"}`}>{w.hi}</span><span className="text-muted">{w.rom}{english && `${w.rom ? " · " : ""}${w.en}`}</span></div>
       <Ear say={(slow) => speak(w.hi, slow)} />
@@ -221,7 +224,7 @@ export function Speak({ ex, english, mic, onSpoken, onDone }: GameProps) {
 export function Chat(props: GameProps) {
   const r = useRounds(props, { say: () => "यह क्या है?", fits: isThing });
   return (
-    <Task title="Talk with Mithu">
+    <Task task="chat" english={props.english} title="Talk with Mithu">
       <div className="flex items-end gap-2 text-left"><Buddy who="parrot" size={90} mood={r.won ? "cheer" : "happy"} /><button className="card text-2xl font-bold" onClick={() => r.say()}>यह क्या है? 🔊</button></div>
       <p className="text-8xl">{r.target.pic}</p>
       {r.won && <div className="flex justify-end"><p className="card border-good! text-2xl font-bold">यह {r.target.hi} है।</p></div>}

@@ -1,10 +1,11 @@
 "use client";
 // Plays any story in lib/hindi/stories: a moving stage, narrated lines, then one thing to do at a time.
-import { motion, MotionConfig } from "framer-motion";
+import { motion, MotionConfig, useReducedMotion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { shuffle } from "../../lib/hindi/lesson";
 import { dayKey, finish, storyStep, type Progress } from "../../lib/hindi/progress";
 import { hush, speak } from "../../lib/hindi/speech";
+import { LETTER_STORIES } from "../../lib/hindi/letter-stories";
 import { art, ART, STORIES, type Action, type Line, type Scene, type Story as Data, type Thing, type Who } from "../../lib/hindi/stories";
 import { play } from "../../lib/sound";
 import Confetti from "../Confetti";
@@ -15,6 +16,24 @@ import { Drag } from "./parts";
 // one device voice, so each character gets its own pitch
 const PITCH: Record<Who, number> = { कहानी: 1, चिंटू: 1.4, मीना: 1.25, गोलू: 1.1, मिट्ठू: 1.8, नटखट: 1.6, दादी: 0.8 };
 const say = (l: Line, slow: boolean) => speak(l.hi, slow, "hi-IN", PITCH[l.who]);
+const ALL: (Data & { needs?: string[]; along?: boolean })[] = [...STORIES, ...LETTER_STORIES];
+
+/** A line for reading: each word lights up as it is read, and a tap reads just that word. */
+function ReadAlong({ text, slow }: { text: string; slow: boolean }) {
+  const words = text.split(" ");
+  const [at, setAt] = useState(-1);
+  const from = (i: number) => {
+    setAt(i);
+    if (i < words.length) speak(words[i], slow, "hi-IN", 1, () => from(i + 1));
+  };
+  useEffect(() => { from(0); }, [text]);
+  return (
+    <>
+      <p lang="hi" className="flex flex-wrap justify-center gap-1 text-3xl font-bold">{words.map((w, i) => <button type="button" key={i} data-read={w} aria-current={at === i} onClick={() => { setAt(i); speak(w, slow); }} className={`cursor-pointer rounded-lg px-1 ${at === i ? "bg-marigold text-ink-night" : ""}`}>{w}</button>)}</p>
+      <button type="button" className="btn justify-self-center" onClick={() => from(0)}>🔊 फिर सुनो</button>
+    </>
+  );
+}
 
 const MOVES = {
   walk: { x: [-90, 0], y: [0, -8, 0, -8, 0] }, sway: { rotate: [-3, 3, -3] }, jump: { y: [0, -18, 0] },
@@ -28,6 +47,14 @@ function Pic({ pic, name = ART[pic], scale = 1.3 }: { pic: string; name?: string
 }
 
 function Stage({ scene, talking }: { scene: Scene; talking?: Who }) {
+  const still = useReducedMotion();
+  if (scene.video) {
+    const poster = scene.video.replace(/mp4$/, "webp");
+    const label = `${scene.title}. ${scene.actors.map((a) => a.name || a.pic).join(" ")}`;
+    return still
+      ? <img src={poster} alt={label} className="aspect-video w-full rounded-3xl object-cover" />
+      : <video src={scene.video} poster={poster} aria-label={label} autoPlay muted playsInline className="aspect-video w-full rounded-3xl object-cover" />;
+  }
   return (
     <div className="relative h-52 overflow-hidden rounded-3xl" role="img" aria-label={`${scene.title}. ${scene.actors.map((a) => a.name || a.pic).join(" ")}`}>
       <motion.div className="absolute inset-0" style={{ background: scene.back }} animate={CAMERA[scene.camera]} transition={{ duration: 7, ease: "easeInOut" }}>
@@ -126,14 +153,14 @@ function Sizes({ act, good, bad, answered }: Do<"drag">) {
 }
 
 /** One scene or one game: its lines first, then its actions one after another. */
-function Part({ scene, english, slow, onAnswer, onDone }: { scene: Scene; english: boolean; slow: boolean; onAnswer: (word: string, ok: boolean) => void; onDone: () => void }) {
+function Part({ scene, english, slow, along, onAnswer, onDone }: { scene: Scene; english: boolean; slow: boolean; along?: boolean; onAnswer: (word: string, ok: boolean) => void; onDone: () => void }) {
   const [line, setLine] = useState(0);
   const [at, setAt] = useState(-1); // which action; -1 while the lines are being told
   const [solved, setSolved] = useState(false);
   const [note, setNote] = useState("");
   const [missed, setMissed] = useState<string[]>([]);
   const act = at >= 0 ? scene.actions[at] : undefined;
-  useEffect(() => { if (!act) say(scene.lines[line], slow); }, [line]);
+  useEffect(() => { if (!act && !along) say(scene.lines[line], slow); }, [line]);
   useEffect(() => { if (act) speak(act.prompt, slow); }, [at]);
   const forward = () => {
     if (at < 0 && line < scene.lines.length - 1) return setLine(line + 1);
@@ -152,9 +179,9 @@ function Part({ scene, english, slow, onAnswer, onDone }: { scene: Scene; englis
       {!act ? (
         <div className="card grid gap-2 text-center">
           <p className="text-sm font-bold text-muted">{said.who}</p>
-          <p lang="hi" className="text-2xl font-bold">{said.hi}</p>
+          {along ? <ReadAlong key={line} text={said.hi} slow={slow} /> : <p lang="hi" className="text-2xl font-bold">{said.hi}</p>}
           {english && <p className="text-muted">{said.en}</p>}
-          <button type="button" className="btn justify-self-center" onClick={() => say(said, slow)}>🔊 फिर सुनो</button>
+          {!along && <button type="button" className="btn justify-self-center" onClick={() => say(said, slow)}>🔊 फिर सुनो</button>}
           <button type="button" className="btn btn-go btn-big" onClick={forward}>आगे ▶</button>
         </div>
       ) : (
@@ -174,36 +201,40 @@ function Part({ scene, english, slow, onAnswer, onDone }: { scene: Scene; englis
   );
 }
 
-export default function Story({ p, update }: { p: Progress; update: Update }) {
-  const [story, setStory] = useState<Data>();
-  const [parts, setParts] = useState<Scene[]>([]);
+export default function Story({ p, update, start, onDone }: { p: Progress; update: Update; start?: string; onDone?: () => void }) {
+  const first = ALL.find((s) => s.id === start);
+  const [story, setStory] = useState<(typeof ALL)[number] | undefined>(first);
+  const [parts, setParts] = useState<Scene[]>(first ? [...first.scenes, ...first.games] : []);
   const [at, setAt] = useState(0);
   const [slow, setSlow] = useState(false);
   const [misses, setMisses] = useState(0);
   const [revising, setRevising] = useState(false);
   // stop talking when the child walks away
   useEffect(() => hush, []);
-  const open = (s: Data, list: Scene[], from: number, revise = false) => { play("go"); setStory(s); setParts(list); setAt(from); setRevising(revise); setMisses(0); };
+  const open = (s: (typeof ALL)[number], list: Scene[], from: number, revise = false) => { play("go"); setStory(s); setParts(list); setAt(from); setRevising(revise); setMisses(0); };
   if (!story)
     return (
       <div className="grid gap-4 text-center">
         <h1 className="text-3xl font-extrabold">📖 कहानी</h1>
-        {STORIES.map((s) => {
+        {ALL.map((s) => {
+          const shut = s.needs?.filter((c) => !p.letters[c]);
           const mine = p.stories[s.id], all = [...s.scenes, ...s.games];
           return (
             <section key={s.id} className="card grid gap-3">
-              <img src={art("cover")} alt="" className="w-full rounded-2xl" />
+              {!s.needs && <img src={art("cover")} alt="" className="w-full rounded-2xl" />}
               <h2 className="text-2xl font-extrabold">{s.title}</h2>
               <p className="text-muted">{s.en} · Level {s.level}{mine?.done && ` · ${"⭐".repeat(p.nodes[`story:${s.id}`] ?? 0)}`}</p>
+              {shut?.length ? <p className="text-lg font-bold">🔒 <span lang="hi">{shut.join(" ")}</span> 🌷</p> : <>
               {mine?.at > 0 && <button type="button" className="btn btn-go btn-big" onClick={() => open(s, all, mine.at)}>▶ आगे बढ़ो (Continue)</button>}
               <button type="button" className="btn btn-main btn-big" onClick={() => open(s, all, 0)}>▶ शुरू करो (Start)</button>
               {mine?.done && mine.done < dayKey() && <button type="button" className="btn btn-big" onClick={() => open(s, [s.scenes[s.scenes.length - 1]], 0, true)}>🔁 नाम याद करो (Revise)</button>}
+              </>}
             </section>
           );
         })}
       </div>
     );
-  const back = <button type="button" className="btn justify-self-start" onClick={() => setStory(undefined)}>⬅ Stories</button>;
+  const back = start ? <span /> : <button type="button" className="btn justify-self-start" onClick={() => setStory(undefined)}>⬅ Stories</button>;
   const scene = parts[at];
   if (!scene)
     return (
@@ -212,7 +243,8 @@ export default function Story({ p, update }: { p: Progress; update: Update }) {
         <span className="text-7xl" aria-hidden><Pic pic="🎁" name="chest" /></span>
         <h2 className="text-3xl font-extrabold">शाबाश! {story.title}</h2>
         {!revising && <p className="text-5xl" role="img" aria-label={`${p.nodes[`story:${story.id}`] ?? 0} stars`}>{"⭐".repeat(p.nodes[`story:${story.id}`] ?? 0)}</p>}
-        <p className="card text-xl">{Object.keys(story.words).join(" · ")}</p>
+        {!story.along && <p className="card text-xl">{Object.keys(story.words).join(" · ")}</p>}
+        {onDone && <button type="button" className="btn btn-go btn-big z-10" onClick={onDone}>आगे ▶</button>}
         {back}
       </div>
     );
@@ -230,7 +262,7 @@ export default function Story({ p, update }: { p: Progress; update: Update }) {
       <div className="grid gap-3">
         <div className="flex items-center justify-between gap-2">{back}<b>{at + 1} / {parts.length}</b><button type="button" className={`btn ${slow ? "border-rani!" : ""}`} aria-pressed={slow} onClick={() => setSlow(!slow)}>🐢 धीरे</button></div>
         <h2 className="text-center text-xl font-extrabold">{at >= story.scenes.length && !revising ? "🎮 " : ""}{scene.title}</h2>
-        <Part key={`${at}${scene.title}`} scene={scene} english={p.english} slow={slow} onDone={done}
+        <Part key={`${at}${scene.title}`} scene={scene} english={p.english} slow={slow} along={story.along} onDone={done}
           onAnswer={(word, ok) => { if (!ok) setMisses((n) => n + 1); update((x) => storyStep(x, story.id, { words: { [word]: ok } })); }} />
       </div>
     </MotionConfig>

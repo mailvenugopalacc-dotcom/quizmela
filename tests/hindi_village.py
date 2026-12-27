@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 URL, OUT = sys.argv[1], Path(sys.argv[2] if len(sys.argv) > 2 else "/tmp/village-shots")
 OUT.mkdir(parents=True, exist_ok=True)
 STUB = """window.__said=[];window.SpeechSynthesisUtterance=function(t){this.text=t};
-Object.defineProperty(window,'speechSynthesis',{value:{speak:u=>window.__said.push(u.text),cancel(){},getVoices:()=>[{lang:'hi-IN'}],addEventListener(){},removeEventListener(){}}});"""
+Object.defineProperty(window,'speechSynthesis',{value:{speak:u=>{window.__said.push(u.text);setTimeout(()=>u.onend&&u.onend(),30)},cancel(){},getVoices:()=>[{lang:'hi-IN'}],addEventListener(){},removeEventListener(){}}});"""
 SCRIPT = {
     "hello": ["dadi", "ok", "ravi", "ok", "chiku", "ok"],
     "kitchen": ["dadi", "wrong:doodh#1", "take:paani#0", "dadi", "take:roti#2", "dadi", "take:doodh#1", "billi"],
