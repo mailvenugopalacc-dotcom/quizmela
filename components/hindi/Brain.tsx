@@ -66,7 +66,7 @@ function Turn({ r, kind, slow, first, opening, onDone }: { opening: boolean; r: 
     <div className="grid gap-3">
       {/* the empty garden shrinks while remembering, so every jar fits on a phone */}
       <Garden low={recall && !over}>
-        <p className="text-center font-bold" role="status">{over ? tr("शाबाश! सब मिल गए।", "ಭೇಷ್! ಎಲ್ಲಾ ಸಿಕ್ಕವು.") : !recall ? `${tr("याद करो", "ನೆನಪಿಡು")} · Remember these` : s ? `${tr("वाक्य फिर से बनाओ", "ವಾಕ್ಯ ಮತ್ತೆ ಮಾಡು")} · Build it again` : `${tr("जो देखे थे, उन्हें छुओ", "ನೋಡಿದವನ್ನು ಮುಟ್ಟು")} · ${found.length} / ${r.show.length}`}</p>
+        <p className="text-center font-bold" role="status">{over ? tr("शाबाश! सब मिल गए।", "ಭೇಷ್! ಎಲ್ಲಾ ಸಿಕ್ಕವು.", "శభాష్! అన్నీ దొరికాయి.") : !recall ? `${tr("याद करो", "ನೆನಪಿಡು", "గుర్తుంచుకో")} · Remember these` : s ? `${tr("वाक्य फिर से बनाओ", "ವಾಕ್ಯ ಮತ್ತೆ ಮಾಡು", "వాక్యం మళ్ళీ చేయి")} · Build it again` : `${tr("जो देखे थे, उन्हें छुओ", "ನೋಡಿದವನ್ನು ಮುಟ್ಟು", "చూసిన వాటిని తాకు")} · ${found.length} / ${r.show.length}`}</p>
         <div className={`mt-3 flex flex-wrap content-center items-center justify-center gap-3 transition-[min-height] delay-1000 duration-500 ${recall && !over ? "min-h-0" : "min-h-56"}`}>
           <AnimatePresence>
             {(!recall || over) && (s ? [{ hi: said, en: s.en, pic: s.pic }] : r.show).map((w, i) => (
@@ -83,17 +83,17 @@ function Turn({ r, kind, slow, first, opening, onDone }: { opening: boolean; r: 
       </Garden>
       {!recall ? (
         <div className="grid gap-2">
-          <button type="button" className="btn justify-self-center" onClick={() => speak(said, slow)}>🔊 {tr("फिर सुनो", "ಮತ್ತೆ ಕೇಳು")}</button>
-          <button type="button" className="btn btn-go btn-big relative" onClick={hide}>{tr("याद हो गया", "ನೆನಪಾಯಿತು")} ▶
+          <button type="button" className="btn justify-self-center" onClick={() => speak(said, slow)}>🔊 {tr("फिर सुनो", "ಮತ್ತೆ ಕೇಳು", "మళ్ళీ విను")}</button>
+          <button type="button" className="btn btn-go btn-big relative" onClick={hide}>{tr("याद हो गया", "ನೆನಪಾಯಿತು", "గుర్తుండిపోయింది")} ▶
             {first && <motion.span aria-hidden className="absolute right-6 top-8 text-4xl" animate={{ y: [8, -4, 8] }} transition={{ duration: 1, repeat: Infinity }}>👆</motion.span>}
           </button>
         </div>
       ) : over ? (
-        <button type="button" className="btn btn-go btn-big" onClick={() => onDone(misses, seconds.current, unsure)}>{tr("आगे", "ಮುಂದೆ")} ▶</button>
+        <button type="button" className="btn btn-go btn-big" onClick={() => onDone(misses, seconds.current, unsure)}>{tr("आगे", "ಮುಂದೆ", "ముందుకు")} ▶</button>
       ) : s ? (
         <div className="grid gap-2">
           <Builder answer={said} parts={s.tiles} extra={s.extra} gap=" " good={() => { play("right"); took(); setBuilt(true); }} bad={() => { play("wrong"); setMisses(misses + 1); }} />
-          {misses > 0 && <p role="status" className="card text-center">{s.pic} {tr("सही वाक्य", "ಸರಿಯಾದ ವಾಕ್ಯ")}: <b lang={LANG}>{said}</b><span className="block text-muted">{s.en}. {tr("अब इसे बनाओ।", "ಈಗ ಇದನ್ನು ಮಾಡು.")}</span></p>}
+          {misses > 0 && <p role="status" className="card text-center">{s.pic} {tr("सही वाक्य", "ಸರಿಯಾದ ವಾಕ್ಯ", "సరైన వాక్యం")}: <b lang={LANG}>{said}</b><span className="block text-muted">{s.en}. {tr("अब इसे बनाओ।", "ಈಗ ಇದನ್ನು ಮಾಡು.", "ఇప్పుడు దీన్ని చేయి.")}</span></p>}
         </div>
       ) : (
         <>
@@ -109,7 +109,7 @@ function Turn({ r, kind, slow, first, opening, onDone }: { opening: boolean; r: 
               );
             })}
           </div>
-          {last && <p role="status" className="card text-center">{last.pic} <b lang={LANG}>{last.hi}</b> ({last.en}) {tr("नहीं दिखा था।", "ತೋರಿಸಿರಲಿಲ್ಲ.")}<span className="block text-muted">That one was not shown. Try another jar.</span></p>}
+          {last && <p role="status" className="card text-center">{last.pic} <b lang={LANG}>{last.hi}</b> ({last.en}) {tr("नहीं दिखा था।", "ತೋರಿಸಿರಲಿಲ್ಲ.", "చూపించలేదు.")}<span className="block text-muted">That one was not shown. Try another jar.</span></p>}
         </>
       )}
     </div>
@@ -150,7 +150,7 @@ export default function Brain({ p, update }: { p: Progress; update: Update }) {
 
   const bar = (
     <div className="flex items-center justify-between gap-2">
-      {turn ? <button type="button" className="btn btn-icon" aria-label="Leave game" onClick={() => setTurn(null)}>✕</button> : <h1 className="text-2xl font-extrabold">🧠 {tr("शब्द स्मृति", "ಪದ ನೆನಪು")}</h1>}
+      {turn ? <button type="button" className="btn btn-icon" aria-label="Leave game" onClick={() => setTurn(null)}>✕</button> : <h1 className="text-2xl font-extrabold">🧠 {tr("शब्द स्मृति", "ಪದ ನೆನಪು", "పదాల జ్ఞాపకం")}</h1>}
       {turn && <b>Level {turn.level + 1} · {turn.n + 1}/{ROUNDS}</b>}
       <span className="flex gap-1">
         <button type="button" className={`btn btn-icon ${slow ? "border-rani!" : ""}`} aria-pressed={slow} aria-label="Slow voice" onClick={() => setSlow(!slow)}>🐢</button>
@@ -168,9 +168,9 @@ export default function Brain({ p, update }: { p: Progress; update: Update }) {
               <Confetti />
               <p className="flex text-5xl" role="img" aria-label={`${end.stars} stars`}>{Array.from({ length: end.stars }, (_, i) => <motion.span key={i} initial={{ y: -80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.3 + i * 0.35, type: "spring" }}>⭐</motion.span>)}</p>
               <p className="text-3xl font-extrabold">Score {end.score}<span className="block text-lg text-muted">Best {stat.best}</span></p>
-              {stat.level !== end.from && <motion.p role="status" initial={{ rotateX: 90 }} animate={{ rotateX: 0 }} transition={{ delay: 1.2 }} className="card border-go! text-xl font-bold">{stat.level > end.from ? tr("🎉 नया स्तर! ", "🎉 ಹೊಸ ಹಂತ! ") : tr("आसान स्तर पर अभ्यास · ", "ಸುಲಭ ಹಂತದಲ್ಲಿ ಅಭ್ಯಾಸ · ")}Level {stat.level + 1}: {LEVELS[stat.level].name}</motion.p>}
+              {stat.level !== end.from && <motion.p role="status" initial={{ rotateX: 90 }} animate={{ rotateX: 0 }} transition={{ delay: 1.2 }} className="card border-go! text-xl font-bold">{stat.level > end.from ? tr("🎉 नया स्तर! ", "🎉 ಹೊಸ ಹಂತ! ", "🎉 కొత్త స్థాయి! ") : tr("आसान स्तर पर अभ्यास · ", "ಸುಲಭ ಹಂತದಲ್ಲಿ ಅಭ್ಯಾಸ · ", "సులభ స్థాయిలో సాధన · ")}Level {stat.level + 1}: {LEVELS[stat.level].name}</motion.p>}
               {end.words.length > 0 && <div className="flex flex-wrap justify-center gap-2">{end.words.map((w) => <button type="button" key={w.hi} className="btn whitespace-normal" onClick={() => speak(w.hi, slow)}><span aria-hidden>{w.pic}</span> {w.hi} · {w.en}</button>)}</div>}
-              <button type="button" className="btn btn-go btn-big z-10" onClick={start}>▶ {tr("फिर खेलो", "ಮತ್ತೆ ಆಡು")} (Play again)</button>
+              <button type="button" className="btn btn-go btn-big z-10" onClick={start}>▶ {tr("फिर खेलो", "ಮತ್ತೆ ಆಡು", "మళ్ళీ ఆడు")} (Play again)</button>
             </div>
           ) : (
             <Garden>
@@ -179,7 +179,7 @@ export default function Brain({ p, update }: { p: Progress; update: Update }) {
                 <p className="text-xl font-bold">Level {stat.level + 1}: {LEVELS[stat.level].name}</p>
                 <div className="flex gap-1" role="img" aria-label={`Level ${stat.level + 1} of ${LEVELS.length}`}>{LEVELS.map((l, i) => <span key={l.name} className={`h-3 w-7 rounded-full ${i <= stat.level ? "bg-marigold" : "bg-white/30"}`} />)}</div>
                 {stat.best > 0 && <p>Best {stat.best}</p>}
-                <button type="button" className="btn btn-go btn-big" onClick={start}>▶ {tr("खेलो", "ಆಡು")} (Play)</button>
+                <button type="button" className="btn btn-go btn-big" onClick={start}>▶ {tr("खेलो", "ಆಡು", "ఆడు")} (Play)</button>
               </div>
             </Garden>
           )}

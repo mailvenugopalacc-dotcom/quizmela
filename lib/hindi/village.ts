@@ -1,4 +1,5 @@
 import knText from "../kannada/village.json";
+import teText from "../telugu/village.json";
 import { tr } from "../lang";
 // The three village missions. Pure data and rules, so they can be tested without any graphics.
 export type Kind = "paani" | "doodh" | "roti" | "aam" | "seb" | "lal" | "neela" | "peela";
@@ -39,14 +40,15 @@ const HINDI_MISSIONS: Mission[] = [
   ] },
 ];
 
-// the same village in Kannada: each Hindi string swapped for its line in lib/kannada/village.json
-const inKannada = <T,>(v: T): T => (typeof v === "string" ? ((knText as Record<string, string>)[v] ?? v)
-  : Array.isArray(v) ? v.map(inKannada)
-  : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, inKannada(x)]))
+// the same village in Kannada or Telugu: each Hindi string swapped for its line in that language's village.json
+const DICT = tr({} as Record<string, string>, knText, teText);
+const translated = <T,>(v: T): T => (typeof v === "string" ? (DICT[v] ?? v)
+  : Array.isArray(v) ? v.map(translated)
+  : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, translated(x)]))
   : v) as T;
-export const THINGS = tr(HINDI_THINGS, inKannada(HINDI_THINGS));
-export const PEOPLE = tr(HINDI_PEOPLE, inKannada(HINDI_PEOPLE));
-export const MISSIONS = tr(HINDI_MISSIONS, inKannada(HINDI_MISSIONS));
+export const THINGS = tr(HINDI_THINGS, translated(HINDI_THINGS), translated(HINDI_THINGS));
+export const PEOPLE = tr(HINDI_PEOPLE, translated(HINDI_PEOPLE), translated(HINDI_PEOPLE));
+export const MISSIONS = tr(HINDI_MISSIONS, translated(HINDI_MISSIONS), translated(HINDI_MISSIONS));
 
 export type Quest = { step: number; heard: boolean; carrying: Kind | null; got: number; mistakes: number; done: boolean };
 export const start = (): Quest => ({ step: 0, heard: false, carrying: null, got: 0, mistakes: 0, done: false });

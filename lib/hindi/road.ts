@@ -32,7 +32,20 @@ const KN_LETTERS: Letter[] = [
   l("ಅ", "ಅನಾನಸ್", "🍍", "ಅರಸ", "ಅ|ರ|ಸ", "🤴", "ಆ|ಲ|ಉ"),
   l("ಆ", "ಆನೆ", "🐘", "ಆಸನ", "ಆ|ಸ|ನ", "🪑", "ಅ|ಈ|ಉ"),
 ];
-export const LETTERS = tr(HINDI_LETTERS, KN_LETTERS);
+// Telugu: ten letters of its own, again chosen so that they make real words with no vowel signs
+const TE_LETTERS: Letter[] = [
+  l("వ", "వల", "🥅", "వల", "వ|ల", "🥅", "ప|ఫ|మ"),
+  l("ల", "లత", "🌿", "వల", "వ|ల", "🥅", "ళ|న|బ"),
+  l("త", "తల", "👧", "తల", "త|ల", "👧", "ట|క|భ"),
+  l("న", "నగ", "💍", "తన", "త|న", "🙋", "స|చ|వ"),
+  l("గ", "గడప", "🚪", "నగ", "న|గ", "💍", "శ|ఠ|ర"),
+  l("ద", "దండ", "📿", "గద", "గ|ద", "🏏", "ధ|థ|డ"),
+  l("జ", "జడ", "👧", "గజ", "గ|జ", "🐘", "ఒ|ఙ|బ"),
+  l("డ", "డబ్బా", "🥫", "జడ", "జ|డ", "👧", "ఢ|ద|ఠ"),
+  l("అ", "అనాస", "🍍", "అల", "అ|ల", "🌊", "ఆ|ఒ|ఉ"),
+  l("ఆ", "ఆవు", "🐄", "ఆవ", "ఆ|వ", "🌼", "అ|ఔ|ఈ"),
+];
+export const LETTERS = tr(HINDI_LETTERS, KN_LETTERS, TE_LETTERS);
 export const letterOf = (ch: string) => LETTERS.find((x) => x.ch === ch)!;
 export const MASTERY_DAYS = 3;
 /** 0 not planted, 1 sprout, 2 flower (found first time on three different days). */
@@ -72,8 +85,15 @@ const KN_SIGNS: Sign[] = [
   s("ು", "ಉ", "🍜", "ಹುಲಿ/ಹಲಿ/🐅 ಗುಡಿ/ಗಡಿ/🛕"),
   s("ೂ", "ಊ", "🥣", "ಹೂವು/ಹುವು/🌸 ಸೂಜಿ/ಸುಜಿ/🪡 ಮೂಗು/ಮುಗು/👃"),
 ];
-export const SIGNS = tr(HINDI_SIGNS, KN_SIGNS);
-export const CONSONANTS = tr(["न", "ल", "म", "र", "क", "घ", "प", "स"], ["ಮ", "ರ", "ನ", "ದ", "ಸ", "ಜ", "ಲ", "ಬ"]);
+const TE_SIGNS: Sign[] = [
+  s("ా", "ఆ", "🍛", "పాలు/పలు/🥛 కాకి/కకి/🐦‍⬛ తాళం/తళం/🔒 కాలు/కలు/🦵 జామ/జమ/🍈"),
+  s("ి", "ఇ", "🍲", "చిలుక/చలుక/🦜 పిల్లి/పల్లి/🐈 గిన్నె/గన్నె/🥣"),
+  s("ీ", "ఈ", "🥘", "చీమ/చిమ/🐜 వీణ/విణ/🪕 సీసా/సిసా/🍾"),
+  s("ు", "ఉ", "🍜", "పులి/పలి/🐅 గుడి/గడి/🛕 కుండ/కండ/🏺"),
+  s("ూ", "ఊ", "🥣", "పూలు/పులు/🌸 సూది/సుది/🪡 దూది/దుది/☁️"),
+];
+export const SIGNS = tr(HINDI_SIGNS, KN_SIGNS, TE_SIGNS);
+export const CONSONANTS = tr(["न", "ल", "म", "र", "क", "घ", "प", "स"], ["ಮ", "ರ", "ನ", "ದ", "ಸ", "ಜ", "ಲ", "ಬ"], ["వ", "ల", "త", "న", "గ", "ద", "జ", "డ"]);
 export const signOf = (sign: string) => SIGNS.find((x) => x.sign === sign)!;
 export const PASS = 0.8;
 /** A sign is learned once a whole sitting was at least 80% right first time. */

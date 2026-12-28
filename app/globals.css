@@ -20,6 +20,7 @@
   body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 1.0625rem; }
   h1, h2, h3 { font-family: var(--font-display); line-height: 1.2; }
   :focus-visible { outline: 3px solid var(--color-marigold); outline-offset: 2px; }
+  [data-reading] { outline: 4px solid var(--color-marigold); outline-offset: 2px; }
 }
 @layer components {
   .screen { @apply min-h-dvh bg-bg text-ink; }

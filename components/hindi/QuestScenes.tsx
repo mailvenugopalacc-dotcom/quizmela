@@ -108,11 +108,13 @@ const CHANGE: Record<string, TargetAndTransition> = {
   "लंबा करो": { height: 170, width: 80 }, "चौड़ा करो": { width: 220, height: 80 }, "गोल करो": { borderRadius: 100 }, "तिरछा करो": { rotate: 30 }, "गायब करो": { opacity: 0 }, "वापस लाओ": { opacity: 1 },
   "ದೊಡ್ಡದು ಮಾಡು": { scale: 1.6 }, "ಚಿಕ್ಕದು ಮಾಡು": { scale: 0.5 }, "ಕೆಂಪು ಮಾಡು": { backgroundColor: "#e5383b" }, "ನೀಲಿ ಮಾಡು": { backgroundColor: "#3a78e0" }, "ಹಸಿರು ಮಾಡು": { backgroundColor: "#3fae58" }, "ಹಳದಿ ಮಾಡು": { backgroundColor: "#ffd23f" },
   "ಉದ್ದ ಮಾಡು": { height: 170, width: 80 }, "ಅಗಲ ಮಾಡು": { width: 220, height: 80 }, "ದುಂಡಗೆ ಮಾಡು": { borderRadius: 100 }, "ಓರೆ ಮಾಡು": { rotate: 30 }, "ಮಾಯ ಮಾಡು": { opacity: 0 }, "ಮತ್ತೆ ತೋರಿಸು": { opacity: 1 },
+  "పెద్దది చేయి": { scale: 1.6 }, "చిన్నది చేయి": { scale: 0.5 }, "ఎర్రగా చేయి": { backgroundColor: "#e5383b" }, "నీలంగా చేయి": { backgroundColor: "#3a78e0" }, "పచ్చగా చేయి": { backgroundColor: "#3fae58" }, "పసుపుగా చేయి": { backgroundColor: "#ffd23f" },
+  "పొడవుగా చేయి": { height: 170, width: 80 }, "వెడల్పుగా చేయి": { width: 220, height: 80 }, "గుండ్రంగా చేయి": { borderRadius: 100 }, "వంకరగా చేయి": { rotate: 30 }, "మాయం చేయి": { opacity: 0 }, "మళ్ళీ చూపించు": { opacity: 1 },
 };
 /** The toy changes the way it is told to. */
 function Workshop({ item, won, hint, miss, win }: Play) {
   const [cards] = useState(() => shuffle([...item.a, ...shuffle(item.pool!.filter((c) => !item.a.includes(c))).slice(0, item.n! - item.a.length)]));
-  const back = item.a[0] === "वापस लाओ" || item.a[0] === "ಮತ್ತೆ ತೋರಿಸು";
+  const back = item.a[0] === "वापस लाओ" || item.a[0] === "ಮತ್ತೆ ತೋರಿಸು" || item.a[0] === "మళ్ళీ చూపించు";
   return (
     <>
       <div className="grid h-52 place-items-center" role="img" aria-label={won ? `The toy: ${item.a[0]}` : "The toy waits"}>
@@ -165,7 +167,7 @@ function Maze({ item, won, hint, miss, step, win }: Play) {
   );
 }
 
-const STEP: Record<string, number> = { "दाएँ": 1, "बाएँ": -1, "ऊपर": -4, "नीचे": 4, "ಬಲ": 1, "ಎಡ": -1, "ಮೇಲೆ": -4, "ಕೆಳಗೆ": 4 };
+const STEP: Record<string, number> = { "दाएँ": 1, "बाएँ": -1, "ऊपर": -4, "नीचे": 4, "ಬಲ": 1, "ಎಡ": -1, "ಮೇಲೆ": -4, "ಕೆಳಗೆ": 4, "కుడి": 1, "ఎడమ": -1, "పైకి": -4, "కిందికి": 4 };
 /** Follow the map's words, square by square. */
 function Grid({ item, won, hint, miss, step, win }: Play) {
   const [at, setAt] = useState(item.start!);

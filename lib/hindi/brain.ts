@@ -1,5 +1,6 @@
 // Brain games: levels, rounds and the difficulty rules. Pure, so they can be tested. Words live in brain.json.
 import knContent from "../kannada/brain.json";
+import teContent from "../telugu/brain.json";
 import { tr } from "../lang";
 import hiContent from "./brain.json";
 import { shuffle } from "./lesson";
@@ -7,7 +8,7 @@ import { addDays, dayKey } from "./progress";
 
 export type BrainWord = { hi: string; en: string; pic: string; category: string };
 export type BrainSentence = { tiles: string[]; en: string; pic: string; extra: string[] };
-export const CONTENT: { words: BrainWord[]; alike: BrainWord[][]; sentences: BrainSentence[] } = tr(hiContent, knContent);
+export const CONTENT: { words: BrainWord[]; alike: BrainWord[][]; sentences: BrainSentence[] } = tr(hiContent, knContent, teContent);
 
 /** `show` words to remember among `jars` choices. */
 export const LEVELS = [

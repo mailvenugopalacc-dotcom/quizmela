@@ -1,5 +1,6 @@
 import { KN_WORDS, KN_WORLDS } from "../kannada/content";
-import { KN, tr } from "../lang";
+import { KN, TE, tr } from "../lang";
+import { TE_WORDS, TE_WORLDS } from "../telugu/content";
 // The 12 worlds. `parts` are the tiles for word building (written out, because browsers split conjuncts differently).
 export type Word = { id: string; hi: string; rom: string; en: string; pic: string; parts: string[] };
 export type Sentence = { tiles: string[]; en: string; pic: string };
@@ -60,13 +61,13 @@ const HINDI_WORLDS: World[] = [
     w("गाना", "गा|ना", "gaana", "song", "🎵"), w("शाबाश", "शा|बा|श", "shaabaash", "well done", "👏"),
   ], [s("यह मेरा घर है", "This is my home", "🏠"), s("मुझे गाना अच्छा लगता है", "I like songs", "🎵")]),
 ];
-/** The same words and sentences in Kannada, on the Kannada page. */
+/** The same words and sentences in Kannada or Telugu, on that page. */
 const kannada = (x: Word): Word => {
-  const [hi, parts, rom, en] = KN_WORDS[x.id];
+  const [hi, parts, rom, en] = (TE ? TE_WORDS : KN_WORDS)[x.id];
   return { ...x, hi, rom, en: en ?? x.en, parts: parts.split("|") };
 };
-export const WORLDS: World[] = !KN ? HINDI_WORLDS : HINDI_WORLDS.map((x) => {
-  const [name, ...sentences] = KN_WORLDS[x.id];
+export const WORLDS: World[] = !KN && !TE ? HINDI_WORLDS : HINDI_WORLDS.map((x) => {
+  const [name, ...sentences] = (TE ? TE_WORLDS : KN_WORLDS)[x.id];
   return { ...x, hi: name, words: x.words.map(kannada), sentences: x.sentences.map((y, i) => ({ ...y, tiles: sentences[i].split(" ") })) };
 });
 /** The story that links the worlds: each friend has lost something the child helps bring back. */
@@ -80,7 +81,7 @@ export const STORY: Record<string, string> = {
 };
 /** Extra fruit for the slicing game only; not part of any lesson. */
 const HINDI_FRUIT = [w("केला", "के|ला", "kela", "banana", "🍌"), w("अंगूर", "अं|गू|र", "angoor", "grapes", "🍇"), w("संतरा", "सं|त|रा", "santara", "orange", "🍊")];
-export const FRUIT_EXTRA = tr(HINDI_FRUIT, HINDI_FRUIT.map(kannada));
+export const FRUIT_EXTRA = tr(HINDI_FRUIT, HINDI_FRUIT.map(kannada), TE ? HINDI_FRUIT.map(kannada) : undefined);
 export const ALL_WORDS = [...WORLDS.flatMap((x) => x.words), ...FRUIT_EXTRA];
 export const wordById = (id: string) => ALL_WORDS.find((x) => x.id === id)!;
 /** Words that name a thing, so "this is …" and "where is …?" make sense. */

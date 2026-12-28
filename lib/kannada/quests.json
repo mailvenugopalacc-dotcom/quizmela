@@ -7395,7 +7395,7 @@
    "icon": "🗺️",
    "group": "Reading and stories",
    "scene": "grid",
-   "story": "Follow the map's words: बाएँ, दाएँ, ऊपर, नीचे. The treasure waits at the end.",
+   "story": "Follow the map's words: ಎಡ, ಬಲ, ಮೇಲೆ, ಕೆಳಗೆ. The treasure waits at the end.",
    "rounds": 4,
    "fixed": false,
    "free": false,

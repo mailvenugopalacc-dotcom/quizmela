@@ -31,7 +31,7 @@ export default function Quests({ p, update, onBack }: { p: Progress; update: Upd
   const game = list.find((g) => g.id === open);
   if (game) return <Quest key={game.id} game={game} p={p} update={update} onBack={() => setOpen("")} />;
   const next = suggest(p, list);
-  const cards = [{ id: "treasure", title: tr("खज़ाना खोज", "ನಿಧಿ ಹುಡುಕಾಟ"), en: "Treasure Hunt", icon: "💎", group: "Words" }, ...GAMES];
+  const cards = [{ id: "treasure", title: tr("खज़ाना खोज", "ನಿಧಿ ಹುಡುಕಾಟ", "నిధి వేట"), en: "Treasure Hunt", icon: "💎", group: "Words" }, ...GAMES];
   return (
     <div className="grid gap-3">
       <button type="button" className="btn justify-self-start" onClick={onBack}>⬅ Back</button>
@@ -52,7 +52,7 @@ export default function Quests({ p, update, onBack }: { p: Progress; update: Upd
   );
 }
 
-const SHELVES: [string, string][] = [["Words", tr("शब्द", "ಪದಗಳು")], ["Grammar", tr("व्याकरण", "ವ್ಯಾಕರಣ")], ["Verbs and describing words", tr("क्रिया और विशेषण", "ಕ್ರಿಯಾಪದ ಮತ್ತು ವಿಶೇಷಣ")], ["Sentences", tr("वाक्य", "ವಾಕ್ಯ")], ["Letters and matra", tr("अक्षर और मात्रा", "ಅಕ್ಷರ ಮತ್ತು ಕಾಗುಣಿತ")], ["Reading and stories", tr("पढ़ो और कहानी", "ಓದು ಮತ್ತು ಕಥೆ")], ["Listening", tr("सुनो", "ಕೇಳು")], ["Speaking", tr("बोलो", "ಹೇಳು")], ["Creative", tr("खुद बनाओ", "ನೀನೇ ಮಾಡು")]];
+const SHELVES: [string, string][] = [["Words", tr("शब्द", "ಪದಗಳು", "పదాలు")], ["Grammar", tr("व्याकरण", "ವ್ಯಾಕರಣ", "వ్యాకరణం")], ["Verbs and describing words", tr("क्रिया और विशेषण", "ಕ್ರಿಯಾಪದ ಮತ್ತು ವಿಶೇಷಣ", "క్రియలు, విశేషణాలు")], ["Sentences", tr("वाक्य", "ವಾಕ್ಯ", "వాక్యాలు")], ["Letters and matra", tr("अक्षर और मात्रा", "ಅಕ್ಷರ ಮತ್ತು ಕಾಗುಣಿತ", "అక్షరాలు, గుణింతాలు")], ["Reading and stories", tr("पढ़ो और कहानी", "ಓದು ಮತ್ತು ಕಥೆ", "చదువు, కథలు")], ["Listening", tr("सुनो", "ಕೇಳು", "విను")], ["Speaking", tr("बोलो", "ಹೇಳು", "చెప్పు")], ["Creative", tr("खुद बनाओ", "ನೀನೇ ಮಾಡು", "నువ్వే చేయి")]];
 
 function Quest({ game, p, update, onBack }: { game: Game; p: Progress; update: Update; onBack: () => void }) {
   const t = words(game.title);
@@ -122,7 +122,7 @@ function Round({ game, level, item, english, mic, done }: { game: Game; level: L
   const [note, setNote] = useState("");
   const [began] = useState(() => Date.now());
   const later = useTimers();
-  useEffect(() => { if (!item.quiet) later(() => speak(item.clue), 350); }, []);
+  useEffect(() => { later(() => speak(item.clue), 350); }, []);
   const Scene = SCENE[game.scene];
   const t = words(item.clue);
   const props: Play = {
@@ -203,6 +203,8 @@ const MOVE: Record<string, TargetAndTransition> = {
   "कूदो": { y: [0, -70, 0, -40, 0] }, "बैठो": { y: 30, scaleY: 0.7 }, "सोओ": { rotate: 90, y: 30 }, "नाचो": { rotate: [0, -20, 20, -20, 20, 0] }, "दौड़ो": { x: [0, 120, -120, 0] },
   "ಜಿಗಿ": { y: [0, -70, 0, -40, 0] }, "ಕೂರು": { y: 30, scaleY: 0.7 }, "ಮಲಗು": { rotate: 90, y: 30 }, "ಕುಣಿ": { rotate: [0, -20, 20, -20, 20, 0] }, "ಓಡು": { x: [0, 120, -120, 0] },
   "ನಗು": { scale: [1, 1.2, 1, 1.2, 1] }, "ಅಳು": { x: [0, -8, 8, -8, 8, 0] }, "ಹಾಡು": { rotate: [0, -8, 8, 0] }, "ಚಪ್ಪಾಳೆ ತಟ್ಟು": { scale: [1, 0.9, 1, 0.9, 1] },
+  "దూకు": { y: [0, -70, 0, -40, 0] }, "కూర్చో": { y: 30, scaleY: 0.7 }, "పడుకో": { rotate: 90, y: 30 }, "ఆడు": { rotate: [0, -20, 20, -20, 20, 0] }, "పరుగెత్తు": { x: [0, 120, -120, 0] },
+  "నవ్వు": { scale: [1, 1.2, 1, 1.2, 1] }, "ఏడువు": { x: [0, -8, 8, -8, 8, 0] }, "పాడు": { rotate: [0, -8, 8, 0] }, "చప్పట్లు కొట్టు": { scale: [1, 0.9, 1, 0.9, 1] },
   "हँसो": { scale: [1, 1.2, 1, 1.2, 1] }, "रोओ": { x: [0, -8, 8, -8, 8, 0] }, "गाओ": { rotate: [0, -8, 8, 0] }, "ताली बजाओ": { scale: [1, 0.9, 1, 0.9, 1] },
 };
 function Arena({ item, won, hint, miss, step, win }: Play) {
@@ -358,7 +360,7 @@ function Order(props: Play) {
   );
 }
 
-const SUSPECT: Record<string, string> = { "बिल्ली": "🐱", "बंदर": "🐒", "तोता": "🦜", "ಬೆಕ್ಕು": "🐱", "ಕೋತಿ": "🐒", "ಗಿಳಿ": "🦜" };
+const SUSPECT: Record<string, string> = { "बिल्ली": "🐱", "बंदर": "🐒", "तोता": "🦜", "ಬೆಕ್ಕು": "🐱", "ಕೋತಿ": "🐒", "ಗಿಳಿ": "🦜", "పిల్లి": "🐱", "కోతి": "🐒", "చిలుక": "🦜" };
 function Mansion({ item, won, hint, miss, win }: Play) {
   const t = words(item.a[0]);
   const tap = (where: string) => {

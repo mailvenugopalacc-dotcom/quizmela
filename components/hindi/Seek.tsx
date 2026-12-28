@@ -66,7 +66,7 @@ export default function Seek({ p, update, onBack }: { p: Progress; update: Updat
       <div className="grid justify-items-center gap-4 text-center">
         <button type="button" className="btn justify-self-start" onClick={onBack}>⬅ Back</button>
         <Buddy who="mor" size={120} mood="cheer" />
-        <h1 lang={LANG} className="text-4xl font-extrabold">{tr("खज़ाना खोज", "ನಿಧಿ ಹುಡುಕಾಟ")}</h1>
+        <h1 lang={LANG} className="text-4xl font-extrabold">{tr("खज़ाना खोज", "ನಿಧಿ ಹುಡುಕಾಟ", "నిధి వేట")}</h1>
         <p className="text-xl">Mayura&apos;s treasure is scattered. Listen to the clue and find it!</p>
         <div className="grid w-full grid-cols-3 gap-2" role="group" aria-label="Level">
           {LEVELS.map((l, i) => (
@@ -75,7 +75,7 @@ export default function Seek({ p, update, onBack }: { p: Progress; update: Updat
             </button>
           ))}
         </div>
-        <button type="button" data-start className="btn btn-go btn-big w-full text-3xl" onClick={() => start(level)}>{tr("▶ चलो", "▶ ಹೋಗೋಣ")}</button>
+        <button type="button" data-start className="btn btn-go btn-big w-full text-3xl" onClick={() => start(level)}>{tr("▶ चलो", "▶ ಹೋಗೋಣ", "▶ పద")}</button>
       </div>
     );
 
@@ -84,7 +84,7 @@ export default function Seek({ p, update, onBack }: { p: Progress; update: Updat
     return (
       <div className="grid justify-items-center gap-4 pt-6 text-center">
         <Confetti />
-        <h1 lang={LANG} className="text-4xl font-extrabold">{tr("शाबाश!", "ಭೇಷ್!")}</h1>
+        <h1 lang={LANG} className="text-4xl font-extrabold">{tr("शाबाश!", "ಭೇಷ್!", "శభాష్!")}</h1>
         <p className="text-5xl" aria-label={`${starsFor(misses)} stars`}>{"⭐".repeat(starsFor(misses))}</p>
         <p className="text-xl">{firstTry(results)} of {results.length} found first time.</p>
         <ul className="flex flex-wrap justify-center gap-2" aria-label="Treasure found">{rounds.map((r) => { const t = r.things[r.answer]; return <li key={r.clue} lang={LANG} className="card grid justify-items-center p-2">{t.colour ? <Drawing name={t.name} fill={COLOURS[t.colour]} /> : <span aria-hidden className="text-4xl">{t.pic}</span>}<b className="text-sm">{describe(t)}</b></li>; })}</ul>
@@ -143,7 +143,7 @@ function Hunt({ round, found, english, onFound, onQuit }: { round: Round; found:
         <span lang={LANG} className="text-2xl font-extrabold"><span aria-hidden>🔊 </span>{round.clue}</span>
         {english && <span className="text-sm text-muted">{round.en}</span>}
       </button>
-      <p role="status" lang={LANG} className="min-h-8 text-center text-lg font-bold text-rani">{wrong >= 0 ? thisIs(round.things[wrong]) : won ? tr("शाबाश!", "ಭೇಷ್!") : ""}</p>
+      <p role="status" lang={LANG} className="min-h-8 text-center text-lg font-bold text-rani">{wrong >= 0 ? thisIs(round.things[wrong]) : won ? tr("शाबाश!", "ಭೇಷ್!", "శభాష్!") : ""}</p>
       <div className="relative h-[27rem] overflow-hidden rounded-3xl border-4 border-line bg-cover bg-center" style={{ backgroundImage: "url(/hindi/story/bg-orchard.webp)" }}>
         {places && (Object.keys(ANCHORS) as Anchor[]).map((a) => (
           <div key={a} className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-3xl ${hint >= 2 && target.at![0] === a ? "bg-marigold/50 ring-4 ring-marigold" : ""}`} style={{ left: `${ANCHORS[a].x}%` }}><Furniture what={a} /></div>

@@ -21,7 +21,7 @@ with sync_playwright() as p:
             page.wait_for_timeout(16)
         cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
     def open_game(g):
-        page.get_by_role("button", name="Games").tap(); page.locator(f'[data-game="{g}"]').tap(); page.get_by_role("button", name="Start").tap(); page.wait_for_timeout(900)
+        page.get_by_role("button", name="🎮 Games").tap(); page.locator(f'[data-game="{g}"]').tap(); page.get_by_role("button", name="Start").tap(); page.wait_for_timeout(900)
     mid = lambda r: (r["x"] + r["width"] / 2, r["y"] + r["height"] / 2)
 
     open_game("slice")

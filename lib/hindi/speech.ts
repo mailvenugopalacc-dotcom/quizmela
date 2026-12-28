@@ -3,8 +3,10 @@
 import clips from "./voice.json";
 import { isKannada } from "./words";
 
+const isTelugu = (text: string) => /[\u0c00-\u0c7f]/.test(text);
+
 const synth = () => (typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null);
-type Lang = "hi-IN" | "en-IN" | "kn-IN";
+type Lang = "hi-IN" | "en-IN" | "kn-IN" | "te-IN";
 const voice = (code: string) => synth()?.getVoices().find((v) => v.lang.toLowerCase().startsWith(code));
 export const hindiVoice = () => voice("hi");
 
@@ -32,6 +34,7 @@ export function hush() {
 export function speak(text: string, slow = false, lang: Lang = "hi-IN", pitch = 1, then?: () => void) {
   hush();
   if (isKannada(text)) lang = "kn-IN";
+  if (isTelugu(text)) lang = "te-IN";
   const urls = lang === "hi-IN" && typeof Audio !== "undefined" ? clipsFor(text) : [];
   if (!urls.length) return say(text, slow, lang, pitch, then);
   const mine = turn;
@@ -50,7 +53,7 @@ export function speak(text: string, slow = false, lang: Lang = "hi-IN", pitch = 
 
 /** Reads one line after another: an instruction, then the word. A line nothing here can read is left out. */
 export function speakAll(lines: string[], slow = false) {
-  const [first, ...rest] = lines.filter((l) => clipsFor(l).length || voice(isKannada(l) ? "kn" : "hi"));
+  const [first, ...rest] = lines.filter((l) => clipsFor(l).length || voice(isKannada(l) ? "kn" : isTelugu(l) ? "te" : "hi"));
   if (!first) return lines.length ? speak(lines[lines.length - 1], slow) : undefined;
   speak(first, slow, "hi-IN", 1, rest.length ? () => speakAll(rest, slow) : undefined);
 }
@@ -80,7 +83,7 @@ export function listenFor(word: string): Promise<boolean> {
     try {
       const R = recogniser()!;
       const r = new R();
-      r.lang = isKannada(word) ? "kn-IN" : "hi-IN";
+      r.lang = isKannada(word) ? "kn-IN" : isTelugu(word) ? "te-IN" : "hi-IN";
       r.maxAlternatives = 5;
       let heard = false;
       r.onresult = (e) => { heard = Array.from(e.results[0] as ArrayLike<{ transcript: string }>).some((a) => a.transcript.includes(word)); };

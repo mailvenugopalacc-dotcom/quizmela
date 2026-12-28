@@ -93,9 +93,9 @@ export function ParrotGame({ data, good }: Round<Parrot>) {
       <motion.p className="text-8xl" aria-hidden animate={heard ? { rotate: [0, -15, 15, -15, 0] } : {}}>🦜</motion.p>
       <button type="button" className="btn whitespace-normal text-3xl" onClick={() => speak(data.say, true)}>{data.pic} {data.say} 🔊</button>
       <p className="text-muted">{data.en}</p>
-      {mic ? <button type="button" className="btn btn-main" onClick={recording ? stop : record}>{recording ? tr("⏹️ रोको (Stop)", "⏹️ ನಿಲ್ಲಿಸು (Stop)") : tr("🎤 बोलो (Record)", "🎤 ಹೇಳು (Record)")}</button>
+      {mic ? <button type="button" className="btn btn-main" onClick={recording ? stop : record}>{recording ? tr("⏹️ रोको (Stop)", "⏹️ ನಿಲ್ಲಿಸು (Stop)", "⏹️ ఆపు (Stop)") : tr("🎤 बोलो (Record)", "🎤 ಹೇಳು (Record)", "🎤 చెప్పు (Record)")}</button>
         : <p>The microphone is off here. Say it aloud to the parrot.</p>}
-      {(heard || !mic) && <button type="button" className="btn btn-go" onClick={() => good(`${data.say}: ${data.en}`)}>{tr("✓ मैंने बोला", "✓ ನಾನು ಹೇಳಿದೆ")} (I said it)</button>}
+      {(heard || !mic) && <button type="button" className="btn btn-go" onClick={() => good(`${data.say}: ${data.en}`)}>{tr("✓ मैंने बोला", "✓ ನಾನು ಹೇಳಿದೆ", "✓ నేను చెప్పాను")} (I said it)</button>}
     </div>
   );
 }

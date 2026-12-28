@@ -4,12 +4,13 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 URL, OUT = sys.argv[1], Path(sys.argv[2] if len(sys.argv) > 2 else "/tmp/hindi-shots")
-KN = "--kn" in sys.argv
-PAGE, KEY = ("/kannada", "quizmela-kannada") if KN else ("/hindi", "quizmela-hindi")
-def tr(hi, kn): return kn if KN else hi
+KN, TE = "--kn" in sys.argv, "--te" in sys.argv
+PAGE, KEY = ("/kannada", "quizmela-kannada") if KN else ("/telugu", "quizmela-telugu") if TE else ("/hindi", "quizmela-hindi")
+def tr(hi, kn, te=None): return te if TE else kn if KN else hi
 OUT.mkdir(parents=True, exist_ok=True)
 src = (Path(__file__).parent.parent / "lib/hindi/content.ts").read_text()
 ID = {hi: rom for hi, rom in re.findall(r'w\("([^"]+)", "[^"]+", "([^"]+)"', src)}
+if TE: ID = {word: key for key, word in re.findall(r'(\w+): \["([^"]+)", "[^"]+", "[^"]+"', (Path(__file__).parent.parent / "lib/telugu/content.ts").read_text().split("TE_WORLDS:")[0])}
 if KN: ID = {word: key for key, word in re.findall(r'(\w+): \["([^"]+)", "[^"]+", "[^"]+"', (Path(__file__).parent.parent / "lib/kannada/content.ts").read_text().split("KN_WORLDS:")[0])}
 WORLDS = re.findall(r'world\("(\w+)", "([^"]+)"', src)
 NODES = ["learn", "words", "listen", "play", "build", "speak", "review", "boss"]
@@ -22,7 +23,7 @@ seen, problems = set(), []
 
 def said(page):
     for text in reversed(page.evaluate("window.__said")):
-        m = re.match(tr(r"^(?:मुझे (\S+) चाहिए|(\S+) कहाँ है\?|सुनो: (\S+))$", r"^(?:ನನಗೆ (\S+) ಬೇಕು|(\S+) ಎಲ್ಲಿದೆ\?|ಕೇಳು: (\S+))$"), text)
+        m = re.match(tr(r"^(?:मुझे (\S+) चाहिए|(\S+) कहाँ है\?|सुनो: (\S+))$", r"^(?:ನನಗೆ (\S+) ಬೇಕು|(\S+) ಎಲ್ಲಿದೆ\?|ಕೇಳು: (\S+))$", r"^(?:నాకు (\S+) కావాలి|(\S+) ఎక్కడ ఉంది\?|విను: (\S+))$"), text)
         if m and (m[1] or m[2] or m[3]) in ID: return ID[m[1] or m[2] or m[3]]
         if text in ID: return ID[text]
 
@@ -117,7 +118,7 @@ def lesson(page, node):
     click(page.get_by_role("button", name="Let's go"))
     for _ in range(120):
         page.wait_for_timeout(450)
-        if page.get_by_role("heading", name=tr("शाबाश!", "ಭೇಷ್!")).count() or page.get_by_role("heading", name="Boss beaten").count(): break
+        if page.get_by_role("heading", name=tr("शाबाश!", "ಭೇಷ್!", "భేష్!")).count() or page.get_by_role("heading", name="Boss beaten").count(): break
         h = page.locator("h2")
         if not h.count(): continue
         title = h.first.inner_text().strip()
@@ -163,7 +164,7 @@ with sync_playwright() as p:
             click(page.locator("nav").get_by_role("button", name="Games")); click(page.locator(f'[data-game="{game}"]')); click(page.get_by_role("button", name="Start"))
             for _ in range(60):
                 page.wait_for_timeout(1900)
-                if page.get_by_role("heading", name=tr("शाबाश!", "ಭೇಷ್!")).count(): break
+                if page.get_by_role("heading", name=tr("शाबाश!", "ಭೇಷ್!", "భేష్!")).count(): break
                 h = page.locator("h2")
                 title = h.first.inner_text().strip()
                 if title not in seen:
