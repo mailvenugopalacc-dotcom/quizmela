@@ -11,6 +11,7 @@ import { DEFAULT_SETTINGS, type Quiz } from "../../lib/types";
 import Gate from "./Gate";
 import type { Update } from "./HindiApp";
 import Worksheet from "./Worksheet";
+import { KN, tr } from "../../lib/lang";
 
 export default function Parent(props: { p: Progress; update: Update }) {
   return <Gate><Report {...props} /></Gate>;
@@ -18,10 +19,10 @@ export default function Parent(props: { p: Progress; update: Update }) {
 
 /** A lesson's words as a live quiz, so a family can play it together with a PIN. */
 export const familyQuiz = (w: World): Quiz => ({
-  title: `Hindi: ${w.name}`, category: "Hindi", tags: ["hindi", "kids"], description: "Picture questions from Hindi Mela", status: "published", theme: "dark",
+  title: `${tr("Hindi", "Kannada")}: ${w.name}`, category: tr("Hindi", "Kannada"), tags: [tr("hindi", "kannada"), "kids"], description: `Picture questions from ${tr("Hindi", "Kannada")} Mela`, status: "published", theme: "dark",
   settings: DEFAULT_SETTINGS, coverUrl: "", difficulty: "easy", visibility: "private",
   questions: w.words.map((word) => ({
-    type: "multiple", text: `${word.pic} इसे हिंदी में क्या कहते हैं?`, explanation: `${word.hi} (${word.rom}) = ${word.en}`, timeLimit: 30, points: 1000, imageUrl: "", videoUrl: "", difficulty: "easy",
+    type: "multiple", text: `${word.pic} ${tr("इसे हिंदी में क्या कहते हैं?", "ಇದಕ್ಕೆ ಕನ್ನಡದಲ್ಲಿ ಏನು ಹೇಳುತ್ತಾರೆ?")}`, explanation: `${word.hi} (${word.rom}) = ${word.en}`, timeLimit: 30, points: 1000, imageUrl: "", videoUrl: "", difficulty: "easy",
     options: shuffle([word, ...shuffle(ALL_WORDS.filter((x) => w.words.includes(x) && x !== word)).slice(0, 3)]).map((x) => ({ text: x.hi, correct: x === word })),
   })),
 });
@@ -37,7 +38,7 @@ function Report({ p, update }: { p: Progress; update: Update }) {
   const top = Math.max(1, ...week.map((x) => x.d.xp));
   const facts: [string, string | number][] = [
     ["Lessons completed", `${PATH.filter((id) => p.nodes[id]).length} of ${PATH.length}`], ["Words learned", learned(p).length], ["Right after listening", total("listen")],
-    ["Words said aloud", total("spoken")], ["Village missions", `${Object.keys(p.nodes).filter((n) => n.startsWith("village:")).length} of 3`], ["Time spent", `${Math.round(total("seconds") / 60)} min`],
+    ["Words said aloud", total("spoken")], ...(KN ? [] : [["Village missions", `${Object.keys(p.nodes).filter((n) => n.startsWith("village:")).length} of 3`] as [string, string]]), ["Time spent", `${Math.round(total("seconds") / 60)} min`],
   ];
   async function host() {
     setNote("Making the quiz…");
@@ -50,7 +51,7 @@ function Report({ p, update }: { p: Progress; update: Update }) {
   }
   return (
     <div className="grid gap-4 select-text">
-      {!hindiVoice() && <p role="status" className="card border-warn! p-3 text-base">This device has no Hindi voice. Recorded lines still play; a line without a recording is silent. To add one, open the text-to-speech or spoken-content settings, add Hindi, then reopen this page.</p>}
+      {!KN && !hindiVoice() && <p role="status" className="card border-warn! p-3 text-base">This device has no Hindi voice. Recorded lines still play; a line without a recording is silent. To add one, open the text-to-speech or spoken-content settings, add Hindi, then reopen this page.</p>}
       <section className="card grid gap-2"><h2 className="text-2xl font-extrabold">Progress on this device</h2>
         {facts.map(([k, v]) => <p key={k} className="flex justify-between"><span>{k}</span><b>{v}</b></p>)}
       </section>
@@ -92,7 +93,7 @@ function Report({ p, update }: { p: Progress; update: Update }) {
         </>}
       </section>
       {/* the Android app cannot print */}
-      {!(window as any).HindiAndroid && <section className="card grid gap-2"><h2 className="text-xl font-extrabold">Printable worksheets</h2>
+      {!KN && !(window as any).HindiAndroid && <section className="card grid gap-2"><h2 className="text-xl font-extrabold">Printable worksheets</h2>
         <p className="text-muted">Trace, match and circle on paper, for any world.</p>
         <button className="btn" onClick={() => setSheet(true)}>Open worksheets</button>
       </section>}

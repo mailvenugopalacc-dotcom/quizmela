@@ -11,6 +11,7 @@ import { play } from "../../lib/sound";
 import Buddy from "./Buddy";
 import type { Update } from "./HindiApp";
 import { Instruction, RIGHT, TILE, useTimers } from "./shared";
+import { LANG, tr } from "../../lib/lang";
 
 const BED = ["🌰", "🌱", "🌸"];
 const SIZE = 300;
@@ -32,7 +33,7 @@ function Pick({ letter, count, english, onDone }: { letter: Letter; count: numbe
       <Instruction task="letter" english={english} />
       <button type="button" className="btn btn-go btn-big justify-self-center" onClick={() => speak(letter.ch)}>🔊 Hear</button>
       <div className="grid grid-cols-2 gap-3">{choices.map((c) => (
-        <motion.button type="button" key={c} lang="hi" data-choice={c === letter.ch ? "right" : "wrong"} disabled={wrong.includes(c)} onClick={() => pick(c)} animate={wrong.includes(c) ? { x: [0, -8, 8, 0] } : {}} className={`${TILE} text-7xl font-extrabold disabled:opacity-30 ${won && c === letter.ch ? RIGHT : ""}`}>{c}</motion.button>
+        <motion.button type="button" key={c} lang={LANG} data-choice={c === letter.ch ? "right" : "wrong"} disabled={wrong.includes(c)} onClick={() => pick(c)} animate={wrong.includes(c) ? { x: [0, -8, 8, 0] } : {}} className={`${TILE} text-7xl font-extrabold disabled:opacity-30 ${won && c === letter.ch ? RIGHT : ""}`}>{c}</motion.button>
       ))}</div>
     </div>
   );
@@ -90,9 +91,9 @@ function Trace({ letter, english, onDone }: { letter: Letter; english: boolean; 
           onPointerMove={(e) => last.current && draw(at(e))} onPointerUp={lift} onPointerCancel={lift} />
       </div>
       <div className="flex gap-2">
-        <button type="button" className="btn" onClick={clear}>🧽 फिर से</button>
+        <button type="button" className="btn" onClick={clear}>🧽 {tr("फिर से", "ಮತ್ತೆ")}</button>
         {/* a child is never stuck: after two fresh starts they may move on */}
-        {tries >= 2 && !won && <button type="button" className="btn" onClick={onDone}>आगे ▶</button>}
+        {tries >= 2 && !won && <button type="button" className="btn" onClick={onDone}>{tr("आगे", "ಮುಂದೆ")} ▶</button>}
       </div>
     </div>
   );
@@ -115,8 +116,8 @@ function Blend({ letter, english, onDone }: { letter: Letter; english: boolean; 
     <div className="grid gap-3 text-center">
       <Instruction task="build" english={english} />
       <button type="button" className="card cursor-pointer text-6xl" aria-label={`Hear ${letter.word}`} onClick={() => speak(letter.word)}>{letter.wordPic}</button>
-      <output lang="hi" className="block min-h-16 text-5xl font-extrabold" aria-label="Your word">{done ? letter.word : used.map((i) => letter.parts[i]).join(" + ")}</output>
-      <div className="flex justify-center gap-3">{tiles.map(({ c, i }) => <motion.button type="button" key={i} lang="hi" data-part={c} disabled={used.includes(i)} onClick={() => tap(c, i)} whileTap={{ scale: 0.9 }} className={`${TILE} w-24 text-5xl font-extrabold disabled:opacity-30`}>{c}</motion.button>)}</div>
+      <output lang={LANG} className="block min-h-16 text-5xl font-extrabold" aria-label="Your word">{done ? letter.word : used.map((i) => letter.parts[i]).join(" + ")}</output>
+      <div className="flex justify-center gap-3">{tiles.map(({ c, i }) => <motion.button type="button" key={i} lang={LANG} data-part={c} disabled={used.includes(i)} onClick={() => tap(c, i)} whileTap={{ scale: 0.9 }} className={`${TILE} w-24 text-5xl font-extrabold disabled:opacity-30`}>{c}</motion.button>)}</div>
     </div>
   );
 }
@@ -143,10 +144,10 @@ function Lesson({ ch, english, update, onDone, only }: { ch: string; english: bo
       <div className="grid justify-items-center gap-3 text-center">
         <motion.p initial={{ y: -90, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="text-6xl" aria-hidden>🌰</motion.p>
         <button type="button" className="card w-full cursor-pointer" onClick={() => speakAll([letter.ch, letter.example])}>
-          <span lang="hi" className="block text-8xl font-extrabold">{letter.ch}</span>
-          <span lang="hi" className="block text-3xl font-bold">{letter.pic} {letter.ch} से {letter.example} 🔊</span>
+          <span lang={LANG} className="block text-8xl font-extrabold">{letter.ch}</span>
+          <span lang={LANG} className="block text-3xl font-bold">{letter.pic} {letter.ch} {tr("से", "—")} {letter.example} 🔊</span>
         </button>
-        <button type="button" className="btn btn-go btn-big" onClick={() => setStep(0)}>आगे ▶</button>
+        <button type="button" className="btn btn-go btn-big" onClick={() => setStep(0)}>{tr("आगे", "ಮುಂದೆ")} ▶</button>
       </div>
     );
   if (step === 0) return <Pick key="two" letter={letter} count={2} english={english} onDone={() => setStep(1)} />;
@@ -157,8 +158,8 @@ function Lesson({ ch, english, update, onDone, only }: { ch: string; english: bo
     <div className="grid justify-items-center gap-3 text-center">
       <Buddy who="mor" size={130} mood="cheer" />
       <p className="text-7xl" aria-hidden><motion.span className="inline-block" initial={{ scale: 0 }} animate={{ scale: 1 }}>🌱</motion.span></p>
-      <h2 lang="hi" className="text-4xl font-extrabold">शाबाश! {letter.ch}</h2>
-      <button type="button" className="btn btn-go btn-big" onClick={onDone}>आगे ▶</button>
+      <h2 lang={LANG} className="text-4xl font-extrabold">{tr("शाबाश!", "ಭೇಷ್!")} {letter.ch}</h2>
+      <button type="button" className="btn btn-go btn-big" onClick={onDone}>{tr("आगे", "ಮುಂದೆ")} ▶</button>
     </div>
   );
 }
@@ -170,19 +171,19 @@ export default function Garden({ p, update, start, only, onDone }: { p: Progress
   if (open)
     return (
       <div className="grid gap-3">
-        {!start && <button type="button" className="btn justify-self-start" onClick={() => setOpen("")}>⬅ बाग</button>}
+        {!start && <button type="button" className="btn justify-self-start" onClick={() => setOpen("")}>⬅ {tr("बाग", "ತೋಟ")}</button>}
         <Lesson key={open} ch={open} only={only} english={p.english} update={update} onDone={() => (onDone ? onDone() : setOpen(""))} />
       </div>
     );
   return (
     <div className="grid gap-3 text-center">
-      <h1 lang="hi" className="text-3xl font-extrabold">🌷 अक्षर बाग</h1>
+      <h1 lang={LANG} className="text-3xl font-extrabold">🌷 {tr("अक्षर बाग", "ಅಕ್ಷರ ತೋಟ")}</h1>
       <div className="grid grid-cols-3 gap-3">{LETTERS.map((x) => {
         const s = stage(p, x.ch), shut = !p.letters[x.ch] && x.ch !== next;
         return (
           <button type="button" key={x.ch} data-letter={x.ch} disabled={shut} onClick={() => { play("go"); setOpen(x.ch); }} aria-label={`${x.ch}, ${shut ? "locked" : ["new", "sprouted", "flowering"][s]}`}
             className={`${TILE} disabled:opacity-40 ${x.ch === next ? "border-rani!" : ""}`}>
-            <span lang="hi" className="text-4xl font-extrabold">{x.ch}</span><span aria-hidden className="text-3xl">{shut ? "🔒" : BED[s]}</span>
+            <span lang={LANG} className="text-4xl font-extrabold">{x.ch}</span><span aria-hidden className="text-3xl">{shut ? "🔒" : BED[s]}</span>
           </button>
         );
       })}</div>

@@ -1,3 +1,5 @@
+import { KN_ACTIVITIES, KN_EXPLAIN, KN_PLACES, KN_THINGS, KN_TOPICS } from "../kannada/grammar";
+import { tr } from "../lang";
 // Grammar Palace content. Each activity is data for one of five game engines (components/hindi/Grammar.tsx),
 // so a new lesson is a new entry here, not new game code.
 import { type Clue, type Match, MORE, type Order, type Parrot, type Pet, type Punct, type Scene, type Spell, type Talk } from "./adventure";
@@ -26,7 +28,7 @@ export type Activity = Base & (
   | { engine: "parrot"; rounds: Parrot[] }
 );
 
-export const TOPICS: { id: string; world: string; hi: string; en: string }[] = [
+const HINDI_TOPICS: { id: string; world: string; hi: string; en: string }[] = [
   { id: "akshar", world: "अक्षर नगर", hi: "अक्षर", en: "Letters and spelling" },
   { id: "matra", world: "अक्षर नगर", hi: "मात्राएँ", en: "Vowel signs" },
   { id: "bazaar", world: "संवाद बाज़ार", hi: "बातचीत", en: "Role-play" },
@@ -43,8 +45,8 @@ export const TOPICS: { id: string; world: string; hi: string; en: string }[] = [
   { id: "poetry", world: "साहित्य संसार", hi: "अलंकार", en: "Poetry" },
 ];
 
-export const THINGS_IN_ROOM: Record<string, string> = { "गेंद": "⚽", "किताब": "📕", "सेब": "🍎", "बिल्ली": "🐱" };
-export const PLACES: { id: string; label: string }[] = [
+const HINDI_THINGS: Record<string, string> = { "गेंद": "⚽", "किताब": "📕", "सेब": "🍎", "बिल्ली": "🐱" };
+const HINDI_PLACES: { id: string; label: string }[] = [
   { id: "table-top", label: "मेज़ के ऊपर" }, { id: "chair-top", label: "कुर्सी के ऊपर" }, { id: "bed-top", label: "पलंग के ऊपर" },
   { id: "table-under", label: "मेज़ के नीचे" }, { id: "chair-under", label: "कुर्सी के नीचे" }, { id: "bed-under", label: "पलंग के नीचे" },
   { id: "box-in", label: "डिब्बे के अंदर" }, { id: "box-beside", label: "डिब्बे के पास" },
@@ -56,7 +58,7 @@ const r = (sentence: string, wrong: number, parts: string, extra: string, why: s
 const c = (say: string, thing: string, place: string, why: string): Command => ({ say, thing, place, why });
 const basket = (baskets: string[], rows: [string, number, string][]): Sort => ({ baskets, items: rows.map(([text, b, why]) => ({ text, basket: b, why })) });
 
-export const ACTIVITIES: Activity[] = [
+const HINDI_ACTIVITIES: Activity[] = [
   { id: "matra-build", topic: "matra", engine: "matra", title: "मात्रा कारखाना", goal: "Put the right vowel signs on the letters to make the word for the picture.", how: "Tap a letter, then tap a मात्रा.", hint: "Say the word slowly. Which vowel do you hear after each letter?",
     rounds: [m("🌸", "flower", "फ+ू|ल+"), m("🐄", "cow", "ग+ा|य+"), m("🦚", "peacock", "म+ो|र+"), m("📖", "book", "क+ि|त+ा|ब+"), m("🦋", "butterfly", "त+ि|त+|ल+ी"), m("🎎", "doll", "ग+ु|ड़+ि|य+ा"), m("⛵", "boat", "न+ौ|क+ा")] },
 
@@ -85,7 +87,7 @@ export const ACTIVITIES: Activity[] = [
 ];
 
 /** Every topic said twice: once for a young child, once for an older one. */
-export const EXPLAIN: Record<string, [easy: string, more: string]> = {
+const HINDI_EXPLAIN: Record<string, [easy: string, more: string]> = {
   akshar: ["Letters are the building blocks. Join them and you get words.", "Hindi has vowels (स्वर) that stand alone and consonants (व्यंजन) that carry a vowel. A halant (्) joins two consonants."],
   matra: ["A little mark changes a letter's sound: क becomes का.", "A मात्रा is the short form of a vowel, written before, after, above or below its consonant. ि is written first but said second."],
   bazaar: ["Ask nicely, listen well and count.", "आप is polite and तुम is friendly. मुझे … चाहिए means I want, and …दीजिए is a polite request."],
@@ -101,3 +103,9 @@ export const EXPLAIN: Record<string, [easy: string, more: string]> = {
   reading: ["Read, then look back to find the answer.", "Good readers point to the sentence that proves their answer instead of guessing."],
   poetry: ["Poems dress up words to make them pretty.", "अलंकार are ornaments: उपमा compares, अनुप्रास repeats a sound and मानवीकरण treats a thing as a person."],
 };
+
+export const TOPICS = tr(HINDI_TOPICS, KN_TOPICS);
+export const THINGS_IN_ROOM = tr(HINDI_THINGS, KN_THINGS);
+export const PLACES = tr(HINDI_PLACES, KN_PLACES);
+export const ACTIVITIES = tr(HINDI_ACTIVITIES, KN_ACTIVITIES);
+export const EXPLAIN = tr(HINDI_EXPLAIN, KN_EXPLAIN);

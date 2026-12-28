@@ -25,7 +25,7 @@ def button(page, text):
     return page.get_by_role("button", name=text)
 
 def open_smriti(page):
-    page.get_by_role("button", name="Games").click()
+    page.locator("nav").get_by_role("button", name="Games").click()
     page.locator("[data-brain=smriti]").click()
 
 def stat(page):

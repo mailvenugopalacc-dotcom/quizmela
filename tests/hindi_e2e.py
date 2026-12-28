@@ -4,21 +4,25 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 URL, OUT = sys.argv[1], Path(sys.argv[2] if len(sys.argv) > 2 else "/tmp/hindi-shots")
+KN = "--kn" in sys.argv
+PAGE, KEY = ("/kannada", "quizmela-kannada") if KN else ("/hindi", "quizmela-hindi")
+def tr(hi, kn): return kn if KN else hi
 OUT.mkdir(parents=True, exist_ok=True)
 src = (Path(__file__).parent.parent / "lib/hindi/content.ts").read_text()
 ID = {hi: rom for hi, rom in re.findall(r'w\("([^"]+)", "[^"]+", "([^"]+)"', src)}
+if KN: ID = {word: key for key, word in re.findall(r'(\w+): \["([^"]+)", "[^"]+", "[^"]+"', (Path(__file__).parent.parent / "lib/kannada/content.ts").read_text().split("KN_WORLDS:")[0])}
 WORLDS = re.findall(r'world\("(\w+)", "([^"]+)"', src)
 NODES = ["learn", "words", "listen", "play", "build", "speak", "review", "boss"]
 ALL = [f"{w}:{n}" for w, _ in WORLDS for n in NODES]
 STUB = """window.__said=[];window.SpeechSynthesisUtterance=function(t){this.text=t};
-Object.defineProperty(window,'speechSynthesis',{value:{speak:u=>{window.__said.push(u.text);setTimeout(()=>u.onend&&u.onend(),30)},cancel(){},getVoices:()=>[{lang:'hi-IN'}],addEventListener(){},removeEventListener(){}}});"""
+Object.defineProperty(window,'speechSynthesis',{value:{speak:u=>{window.__said.push(u.text);setTimeout(()=>u.onend&&u.onend(),30)},cancel(){},getVoices:()=>[{lang:'hi-IN'},{lang:'kn-IN'}],addEventListener(){},removeEventListener(){}}});"""
 # these tests read what was said from __said, so make recorded clips fail over to the (stubbed) device voice
 STUB += "HTMLMediaElement.prototype.play=()=>Promise.reject();"
 seen, problems = set(), []
 
 def said(page):
     for text in reversed(page.evaluate("window.__said")):
-        m = re.match(r"^(?:मुझे (\S+) चाहिए|(\S+) कहाँ है\?|सुनो: (\S+))$", text)
+        m = re.match(tr(r"^(?:मुझे (\S+) चाहिए|(\S+) कहाँ है\?|सुनो: (\S+))$", r"^(?:ನನಗೆ (\S+) ಬೇಕು|(\S+) ಎಲ್ಲಿದೆ\?|ಕೇಳು: (\S+))$"), text)
         if m and (m[1] or m[2] or m[3]) in ID: return ID[m[1] or m[2] or m[3]]
         if text in ID: return ID[text]
 
@@ -113,7 +117,7 @@ def lesson(page, node):
     click(page.get_by_role("button", name="Let's go"))
     for _ in range(120):
         page.wait_for_timeout(450)
-        if page.get_by_role("heading", name="शाबाश!").count() or page.get_by_role("heading", name="Boss beaten").count(): break
+        if page.get_by_role("heading", name=tr("शाबाश!", "ಭೇಷ್!")).count() or page.get_by_role("heading", name="Boss beaten").count(): break
         h = page.locator("h2")
         if not h.count(): continue
         title = h.first.inner_text().strip()
@@ -141,7 +145,7 @@ with sync_playwright() as p:
     page.add_init_script(STUB)
     page.on("pageerror", lambda e: problems.append(f"page error: {e}"))
     page.on("console", lambda m: m.type == "error" and problems.append(f"console: {m.text}"))
-    page.goto(URL + "/hindi")
+    page.goto(URL + PAGE)
     page.screenshot(path=OUT / "welcome.png")
     click(page.get_by_role("button", name="Gaju"))
     click(page.get_by_role("button", name="Play"))
@@ -149,15 +153,17 @@ with sync_playwright() as p:
     assert page.locator(f'[data-node="{ALL[1]}"]').is_disabled(), "second lesson should start locked"
     lo, hi = (int(x) for x in next((a[9:] for a in sys.argv if a.startswith("--worlds=")), "0-1").split("-"))
     if lo:  # open the path up to the first world being played
-        page.evaluate("ids => { const p = JSON.parse(localStorage.getItem('quizmela-hindi')); for (const i of ids) p.nodes[i] = 2; localStorage.setItem('quizmela-hindi', JSON.stringify(p)); }", ALL[:lo * len(NODES)])
+        page.evaluate("([key, ids]) => { const p = JSON.parse(localStorage.getItem(key)); for (const i of ids) p.nodes[i] = 2; localStorage.setItem(key, JSON.stringify(p)); }", [KEY, ALL[:lo * len(NODES)]])
         page.reload(); page.wait_for_timeout(800)
-    for node in ALL[lo * len(NODES):hi * len(NODES)]: lesson(page, node)
+    for node in ALL[lo * len(NODES):hi * len(NODES)]:
+        lesson(page, node)
+        if problems: print("PROBLEMS so far:", problems, flush=True)
     if "--games" in sys.argv:
         for game in ["jungle", "build", "slice", "monster", "memory", "race", "find", "sentence", "echo"]:
-            click(page.get_by_role("button", name="Games")); click(page.locator(f'[data-game="{game}"]')); click(page.get_by_role("button", name="Start"))
+            click(page.locator("nav").get_by_role("button", name="Games")); click(page.locator(f'[data-game="{game}"]')); click(page.get_by_role("button", name="Start"))
             for _ in range(60):
                 page.wait_for_timeout(1900)
-                if page.get_by_role("heading", name="शाबाश!").count(): break
+                if page.get_by_role("heading", name=tr("शाबाश!", "ಭೇಷ್!")).count(): break
                 h = page.locator("h2")
                 title = h.first.inner_text().strip()
                 if title not in seen:
@@ -171,8 +177,8 @@ with sync_playwright() as p:
                 problems.append(f"game {game} never finished"); page.screenshot(path=OUT / "stuck.png"); continue
             print("game", game, page.get_by_text(re.compile(r"^Score \d+")).inner_text().replace("\n", " "), flush=True)
             click(page.get_by_role("button", name="All games"))
-            click(page.get_by_role("button", name="Journey"))
-    click(page.get_by_role("button", name="Games")); click(page.locator('[data-game="show"]')); click(page.get_by_role("button", name="Start"))
+            click(page.locator("nav").get_by_role("button", name="Journey"))
+    click(page.locator("nav").get_by_role("button", name="Games")); click(page.locator('[data-game="show"]')); click(page.get_by_role("button", name="Start"))
     for _ in range(80):
         page.wait_for_timeout(1900)
         if page.get_by_role("heading", name="Podium").count(): break
@@ -187,7 +193,7 @@ with sync_playwright() as p:
     print("arena podium:", page.get_by_role("heading", name="Podium").count())
     click(page.get_by_role("button", name="All games"))
     for tab in ["Today", "Rewards", "Grown-ups"]:
-        click(page.get_by_role("button", name=tab)); page.wait_for_timeout(400)
+        click(page.locator("nav").get_by_role("button", name=tab)); page.wait_for_timeout(400)
         if tab == "Grown-ups":
             a, b = map(int, re.findall(r"\d+", page.locator("label").inner_text()))
             page.get_by_role("textbox").fill(str(a * b)); click(page.get_by_role("button", name="Open"))
@@ -195,7 +201,7 @@ with sync_playwright() as p:
     click(page.get_by_role("button", name="Make family quiz")); page.wait_for_timeout(1000)
     print("family quiz signed out:", page.get_by_role("status").last.inner_text())
     page.reload(); page.wait_for_timeout(800)
-    saved = json.loads(page.evaluate("localStorage.getItem('quizmela-hindi')"))
+    saved = json.loads(page.evaluate("key => localStorage.getItem(key)", KEY))
     print("saved after reload:", len(saved["nodes"]), "lessons,", saved["xp"], "xp,", len(saved["words"]), "words")
     print("games played:", sorted(seen))
     browser.close()

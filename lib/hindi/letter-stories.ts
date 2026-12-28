@@ -1,5 +1,6 @@
 // Five short reading stories that use mostly the letters and vowel signs taught so far. Same shape as lib/hindi/stories.
 // A Hindi teacher has not yet reviewed the sentences.
+import { tr } from "../lang";
 import { LETTERS } from "./road";
 import { art, type Actor, type Story, type Thing } from "./stories";
 
@@ -17,9 +18,9 @@ function story(id: string, title: string, en: string, back: string, pics: string
     scenes: [{
       title, back: `url(${art(back)}) center bottom / cover`, camera: "pan",
       actors: pics.map((p, i) => actor(p, 20 + (i * 60) / Math.max(1, pics.length - 1))),
-      lines: lines.map(([hi, english]) => ({ who: "कहानी", hi, en: english })),
+      lines: lines.map(([hi, english]) => ({ who: tr("कहानी", "ಕಥೆ") as "कहानी", hi, en: english })),
       actions: [
-        { kind: "tap", prompt: touch[0].hi + " को छुओ।", en: "Touch it.", things: touch },
+        { kind: "tap", prompt: tr(touch[0].hi + " को छुओ।", "ಇದನ್ನು ಮುಟ್ಟು: " + touch[0].hi), en: "Touch it.", things: touch },
         { kind: "choose", prompt: ask[0], en: ask[1], options: answers, answer: 0 },
       ],
     }],
@@ -27,7 +28,7 @@ function story(id: string, title: string, en: string, back: string, pics: string
   };
 }
 
-export const LETTER_STORIES: LetterStory[] = [
+const HINDI = (): LetterStory[] => [
   story("letters_1", "नल का पानी", "Water from the tap", "bg-courtyard", ["👧", "🚰"],
     [["नल पर मीना।", "Meena is at the tap."], ["नल पर पानी।", "Water at the tap."], ["पानी पी, मीना।", "Drink the water, Meena."]],
     [t("🚰", "नल"), t("🏠", "घर", true)], ["मीना ने क्या पिया?", "What did Meena drink?"], [t("💧", "पानी"), t("🥭", "आम"), t("🌸", "कमल")]),
@@ -44,3 +45,23 @@ export const LETTER_STORIES: LetterStory[] = [
     [["काका, सूप ला।", "Uncle, bring the soup."], ["सीमा, सूप पी।", "Seema, drink the soup."], ["सूप पी कर आ।", "Come after your soup."]],
     [t("🍲", "सूप"), t("🥭", "आम", true)], ["सीमा ने क्या पिया?", "What did Seema drink?"], [t("🍲", "सूप"), t("🧃", "रस"), t("💧", "पानी")]),
 ];
+
+const KANNADA = (): LetterStory[] => [
+  story("letters_1", "ನಲ್ಲಿಯ ನೀರು", "Water from the tap", "bg-courtyard", ["👧", "🚰"],
+    [["ನಲ್ಲಿ ಬಳಿ ಮೀನಾ.", "Meena is at the tap."], ["ನಲ್ಲಿಯಲ್ಲಿ ನೀರು.", "Water at the tap."], ["ನೀರು ಕುಡಿ, ಮೀನಾ.", "Drink the water, Meena."]],
+    [t("🚰", "ನಲ್ಲಿ"), t("🏠", "ಮನೆ", true)], ["ಮೀನಾ ಏನು ಕುಡಿದಳು?", "What did Meena drink?"], [t("💧", "ನೀರು"), t("🥭", "ಮಾವು"), t("🌸", "ಕಮಲ")]),
+  story("letters_2", "ಮಾವಿನ ರಸ", "Mango juice", "bg-orchard", ["👨", "🥭", "👧"],
+    [["ಮಾಮ ಮಾವು ತಾ.", "Uncle, bring mangoes."], ["ರಾಣಿ, ಮಾವಿನ ರಸ ತಾ.", "Rani, bring mango juice."], ["ರಸ ಕುಡಿ, ಮಾಮ.", "Drink the juice, uncle."]],
+    [t("🥭", "ಮಾವು"), t("🚰", "ನಲ್ಲಿ", true)], ["ಮಾಮ ಏನು ಕುಡಿದರು?", "What did uncle drink?"], [t("🧃", "ರಸ"), t("💧", "ನೀರು"), t("🍲", "ಸಾರು")]),
+  story("letters_3", "ಅಜ್ಜನ ಮನೆ", "Grandfather's house", "bg-courtyard", ["👴", "🏠", "👧"],
+    [["ಅಜ್ಜನ ಮನೆ.", "Grandfather's house."], ["ಮನೆಯ ಮೇಲೆ ಮಾಲೆ.", "A garland on the house."], ["ಮೀರಾ, ಮಾಲೆ ತಾ.", "Meera, bring the garland."]],
+    [t("📿", "ಮಾಲೆ"), t("💧", "ನೀರು", true)], ["ಮನೆ ಯಾರದು?", "Whose house is it?"], [t("👴", "ಅಜ್ಜ"), t("👨", "ಮಾಮ"), t("👵", "ಅಜ್ಜಿ")]),
+  story("letters_4", "ಸೇತುವೆಯ ಮೇಲೆ ಅಮರ", "Amar on the bridge", "bg-orchard", ["👦", "🌉"],
+    [["ಸೇತುವೆಯ ಮೇಲೆ ಅಮರ.", "Amar is on the bridge."], ["ಅಮರ, ಮೆಲ್ಲನೆ ನಡೆ.", "Walk slowly, Amar."], ["ಸೇತುವೆಯ ಕೆಳಗೆ ನೀರು.", "Water under the bridge."]],
+    [t("🌉", "ಸೇತುವೆ"), t("🏠", "ಮನೆ", true)], ["ಅಮರ ಎಲ್ಲಿ ನಡೆದ?", "Where did Amar walk?"], [t("🌉", "ಸೇತುವೆ ಮೇಲೆ"), t("🏠", "ಮನೆಯಲ್ಲಿ"), t("🚰", "ನಲ್ಲಿ ಬಳಿ")]),
+  story("letters_5", "ಮಾಮನ ಸಾರು", "Uncle's soup", "bg-sunset", ["👨", "🍲", "👧"],
+    [["ಮಾಮ, ಸಾರು ತಾ.", "Uncle, bring the soup."], ["ಸೀಮಾ, ಸಾರು ಕುಡಿ.", "Seema, drink the soup."], ["ಸಾರು ಕುಡಿದು ಬಾ.", "Come after your soup."]],
+    [t("🍲", "ಸಾರು"), t("🥭", "ಮಾವು", true)], ["ಸೀಮಾ ಏನು ಕುಡಿದಳು?", "What did Seema drink?"], [t("🍲", "ಸಾರು"), t("🧃", "ರಸ"), t("💧", "ನೀರು")]),
+];
+
+export const LETTER_STORIES: LetterStory[] = tr(HINDI, KANNADA)();

@@ -1,13 +1,15 @@
+import knText from "../kannada/village.json";
+import { tr } from "../lang";
 // The three village missions. Pure data and rules, so they can be tested without any graphics.
 export type Kind = "paani" | "doodh" | "roti" | "aam" | "seb" | "lal" | "neela" | "peela";
-export const THINGS: Record<Kind, { hi: string; en: string; pic: string; word: string }> = {
+const HINDI_THINGS: Record<Kind, { hi: string; en: string; pic: string; word: string }> = {
   paani: { hi: "पानी", en: "water", pic: "💧", word: "paani" }, doodh: { hi: "दूध", en: "milk", pic: "🥛", word: "doodh" },
   roti: { hi: "रोटी", en: "roti", pic: "🫓", word: "roti" }, aam: { hi: "आम", en: "mango", pic: "🥭", word: "aam" },
   seb: { hi: "सेब", en: "apple", pic: "🍎", word: "seb" }, lal: { hi: "लाल फूल", en: "red flower", pic: "🌺", word: "laal" },
   neela: { hi: "नीला फूल", en: "blue flower", pic: "🪻", word: "neela" }, peela: { hi: "पीला फूल", en: "yellow flower", pic: "🌼", word: "peela" },
 };
 export type Who = "dadi" | "ravi" | "chiku" | "billi";
-export const PEOPLE: Record<Who, { name: string; pic: string; hello: string }> = {
+const HINDI_PEOPLE: Record<Who, { name: string; pic: string; hello: string }> = {
   dadi: { name: "Dadi", pic: "👵", hello: "नमस्ते बेटा!" }, ravi: { name: "Ravi the shopkeeper", pic: "👨", hello: "नमस्ते!" },
   chiku: { name: "Chiku", pic: "🐵", hello: "नमस्ते दोस्त!" }, billi: { name: "the cat", pic: "🐱", hello: "म्याऊँ!" },
 };
@@ -19,7 +21,7 @@ export type Step =
 export type Mission = { id: string; name: string; icon: string; steps: Step[] };
 
 const r = (hi: string, en: string, word: string, ok = false): Reply => ({ hi, en, word, ok });
-export const MISSIONS: Mission[] = [
+const HINDI_MISSIONS: Mission[] = [
   { id: "hello", name: "Say hello", icon: "🙏", steps: [
     { type: "reply", who: "dadi", say: "नमस्ते!", en: "Hello! Say hello back.", pic: "👵👋", options: [r("धन्यवाद", "thank you", "dhanyavaad"), r("नमस्ते", "hello", "namaste", true)] },
     { type: "reply", who: "ravi", say: "यह लो, आम!", en: "Here, a mango for you! What do you say?", pic: "🎁🥭", options: [r("धन्यवाद", "thank you", "dhanyavaad", true), r("नहीं", "no", "nahin")] },
@@ -36,6 +38,15 @@ export const MISSIONS: Mission[] = [
     { type: "fetch", who: "ravi", to: "chiku", item: "seb", say: "चिकू को सेब दो।", en: "Give Chiku an apple." },
   ] },
 ];
+
+// the same village in Kannada: each Hindi string swapped for its line in lib/kannada/village.json
+const inKannada = <T,>(v: T): T => (typeof v === "string" ? ((knText as Record<string, string>)[v] ?? v)
+  : Array.isArray(v) ? v.map(inKannada)
+  : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, inKannada(x)]))
+  : v) as T;
+export const THINGS = tr(HINDI_THINGS, inKannada(HINDI_THINGS));
+export const PEOPLE = tr(HINDI_PEOPLE, inKannada(HINDI_PEOPLE));
+export const MISSIONS = tr(HINDI_MISSIONS, inKannada(HINDI_MISSIONS));
 
 export type Quest = { step: number; heard: boolean; carrying: Kind | null; got: number; mistakes: number; done: boolean };
 export const start = (): Quest => ({ step: 0, heard: false, carrying: null, got: 0, mistakes: 0, done: false });

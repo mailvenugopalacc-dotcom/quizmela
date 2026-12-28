@@ -1,9 +1,12 @@
 "use client";
 // Recorded Hindi clips where we have them (public/hindi/voice), else the device's own voice. Also the device's recogniser.
 import clips from "./voice.json";
+import { isKannada } from "./words";
 
 const synth = () => (typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null);
-export const hindiVoice = () => synth()?.getVoices().find((v) => v.lang.toLowerCase().startsWith("hi"));
+type Lang = "hi-IN" | "en-IN" | "kn-IN";
+const voice = (code: string) => synth()?.getVoices().find((v) => v.lang.toLowerCase().startsWith(code));
+export const hindiVoice = () => voice("hi");
 
 /** The clips that read `text`: its own recording, or one for every word. Empty when we cannot say all of it. */
 export function clipsFor(text: string): string[] {
@@ -26,8 +29,9 @@ export function hush() {
 }
 
 /** `then` runs when the line has finished, unless something else was said meanwhile. */
-export function speak(text: string, slow = false, lang: "hi-IN" | "en-IN" = "hi-IN", pitch = 1, then?: () => void) {
+export function speak(text: string, slow = false, lang: Lang = "hi-IN", pitch = 1, then?: () => void) {
   hush();
+  if (isKannada(text)) lang = "kn-IN";
   const urls = lang === "hi-IN" && typeof Audio !== "undefined" ? clipsFor(text) : [];
   if (!urls.length) return say(text, slow, lang, pitch, then);
   const mine = turn;
@@ -46,17 +50,17 @@ export function speak(text: string, slow = false, lang: "hi-IN" | "en-IN" = "hi-
 
 /** Reads one line after another: an instruction, then the word. A line nothing here can read is left out. */
 export function speakAll(lines: string[], slow = false) {
-  const [first, ...rest] = lines.filter((l) => clipsFor(l).length || hindiVoice());
+  const [first, ...rest] = lines.filter((l) => clipsFor(l).length || voice(isKannada(l) ? "kn" : "hi"));
   if (!first) return lines.length ? speak(lines[lines.length - 1], slow) : undefined;
   speak(first, slow, "hi-IN", 1, rest.length ? () => speakAll(rest, slow) : undefined);
 }
 
-function say(text: string, slow: boolean, lang: "hi-IN" | "en-IN", pitch: number, then?: () => void) {
+function say(text: string, slow: boolean, lang: Lang, pitch: number, then?: () => void) {
   const s = synth();
   if (!s) return then?.();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = lang;
-  if (lang === "hi-IN") u.voice = hindiVoice() ?? null;
+  if (lang !== "en-IN") u.voice = voice(lang.slice(0, 2)) ?? null;
   u.pitch = pitch;
   u.rate = slow ? 0.55 : 0.85;
   if (then) {
@@ -76,7 +80,7 @@ export function listenFor(word: string): Promise<boolean> {
     try {
       const R = recogniser()!;
       const r = new R();
-      r.lang = "hi-IN";
+      r.lang = isKannada(word) ? "kn-IN" : "hi-IN";
       r.maxAlternatives = 5;
       let heard = false;
       r.onresult = (e) => { heard = Array.from(e.results[0] as ArrayLike<{ transcript: string }>).some((a) => a.transcript.includes(word)); };

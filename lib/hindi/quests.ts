@@ -1,5 +1,7 @@
 // The quest games after Treasure Hunt: content lives in quests.json, this deals rounds and picks what to practise.
-import data from "./quests.json";
+import knData from "../kannada/quests.json";
+import hiData from "./quests.json";
+import { tr } from "../lang";
 import { shuffle } from "./lesson";
 import type { Progress } from "./progress";
 
@@ -26,6 +28,7 @@ export type Game = {
   /** speaking and making games have no wrong answer, so nothing is scored as a skill */ free: boolean;
   /** this game's own sky and props */ back: string; deco: string;
 };
+const data = tr<{ games: unknown; pics: unknown }>(hiData, knData);
 export const GAMES = data.games as unknown as Game[];
 export const PICS = data.pics as Record<string, string>;
 
@@ -47,19 +50,19 @@ export const bins = (level: Level) => [...new Set(level.items.map((i) => i.a[0])
 /** Skill names for grown-ups: the game and level, unless a better name is given below. */
 export const SKILLS: Record<string, string> = {
   ...Object.fromEntries(GAMES.flatMap((g) => g.levels.map((l) => [l.skill, `${g.en}: ${l.en}`]))),
-  "shabd-naam": "Names of things", rang: "Colours", sthan: "Above and below", sangya: "Nouns (संज्ञा)", ling: "Gender (लिंग)",
-  kriya: "Action words", "kriya-vastu": "Action with a thing", "kriya-kram": "Two actions in order", vachan: "One and many (वचन)", vilom: "Opposites (विलोम)",
-  "matra-aa": "Vowel sign ा", "matra-i": "Vowel signs ि ी", "matra-u": "Vowel signs ु ू", vakya: "Word order", "vakya-visheshan": "Sentences with describing words",
+  "shabd-naam": "Names of things", rang: "Colours", sthan: "Above and below", sangya: tr("Nouns (संज्ञा)", "Nouns (ನಾಮಪದ)"), ling: tr("Gender (लिंग)", "Gender (ಲಿಂಗ)"),
+  kriya: "Action words", "kriya-vastu": "Action with a thing", "kriya-kram": "Two actions in order", vachan: tr("One and many (वचन)", "One and many (ವಚನ)"), vilom: tr("Opposites (विलोम)", "Opposites (ವಿರುದ್ಧ ಪದ)"),
+  "matra-aa": tr("Vowel sign ा", "Vowel sign ಾ"), "matra-i": tr("Vowel signs ि ी", "Vowel signs ಿ ೀ"), "matra-u": tr("Vowel signs ु ू", "Vowel signs ು ೂ"), vakya: "Word order", "vakya-visheshan": "Sentences with describing words",
   "vakya-sanyukt": "Two-part sentences", "padhna-sthan": "Reading place words", "padhna-nahin": "Reading 'not this, that'", "padhna-anuman": "Reading and working it out",
   "kahani-kram": "Order of events", "kahani-padhna": "Ordering written lines",
 };
 
 /** The game to suggest: the weakest skill that has had a fair try, else the first one never played. */
-export function suggest(p: Progress): { id: string; why: "practise" | "new" } | null {
-  const weak = GAMES.flatMap((g) => g.levels.map((l) => ({ id: g.id, s: p.skills[l.skill] })))
+export function suggest(p: Progress, games: Game[] = GAMES): { id: string; why: "practise" | "new" } | null {
+  const weak = games.flatMap((g) => g.levels.map((l) => ({ id: g.id, s: p.skills[l.skill] })))
     .filter((x) => x.s && x.s.total >= 4 && x.s.right < x.s.total * 0.8)
     .sort((a, b) => a.s.right / a.s.total - b.s.right / b.s.total)[0];
   if (weak) return { id: weak.id, why: "practise" };
-  const fresh = GAMES.find((g) => !p.quests[g.id]);
+  const fresh = games.find((g) => !p.quests[g.id]);
   return fresh ? { id: fresh.id, why: "new" } : null;
 }

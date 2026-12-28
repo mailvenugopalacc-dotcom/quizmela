@@ -7,6 +7,7 @@ import { shuffle } from "../../lib/hindi/lesson";
 import { speak } from "../../lib/hindi/speech";
 import { play } from "../../lib/sound";
 import { Drag, type Round } from "./parts";
+import { tr } from "../../lib/lang";
 
 const MOVES: Record<string, { y?: number[]; rotate?: number[]; scale?: number[] }> = {
   milk: { scale: [1, 1.2, 1] }, food: { scale: [1, 1.2, 1] }, ball: { y: [0, -30, 0] }, bath: { rotate: [0, -12, 12, -12, 0] },
@@ -92,9 +93,9 @@ export function ParrotGame({ data, good }: Round<Parrot>) {
       <motion.p className="text-8xl" aria-hidden animate={heard ? { rotate: [0, -15, 15, -15, 0] } : {}}>🦜</motion.p>
       <button type="button" className="btn whitespace-normal text-3xl" onClick={() => speak(data.say, true)}>{data.pic} {data.say} 🔊</button>
       <p className="text-muted">{data.en}</p>
-      {mic ? <button type="button" className="btn btn-main" onClick={recording ? stop : record}>{recording ? "⏹️ रोको (Stop)" : "🎤 बोलो (Record)"}</button>
+      {mic ? <button type="button" className="btn btn-main" onClick={recording ? stop : record}>{recording ? tr("⏹️ रोको (Stop)", "⏹️ ನಿಲ್ಲಿಸು (Stop)") : tr("🎤 बोलो (Record)", "🎤 ಹೇಳು (Record)")}</button>
         : <p>The microphone is off here. Say it aloud to the parrot.</p>}
-      {(heard || !mic) && <button type="button" className="btn btn-go" onClick={() => good(`${data.say}: ${data.en}`)}>✓ मैंने बोला (I said it)</button>}
+      {(heard || !mic) && <button type="button" className="btn btn-go" onClick={() => good(`${data.say}: ${data.en}`)}>{tr("✓ मैंने बोला", "✓ ನಾನು ಹೇಳಿದೆ")} (I said it)</button>}
     </div>
   );
 }

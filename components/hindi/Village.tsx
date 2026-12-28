@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { bump, finish, review, type Progress } from "../../lib/hindi/progress";
+import { tr } from "../../lib/lang";
 import { speak } from "../../lib/hindi/speech";
 import { answer, goal, MISSIONS, PEOPLE, start, take, THINGS, visit, type Kind, type Mission, type Quest, type Who } from "../../lib/hindi/village";
 import { play } from "../../lib/sound";
@@ -51,14 +52,14 @@ export default function Village({ p, update, onGame }: { p: Progress; update: Up
     setQ(next);
     if (next.step === q.step) return;
     play("right");
-    setNote("शाबाश!");
+    setNote(tr("शाबाश!", "ಭೇಷ್!"));
     if (next.heard && !next.done) setTimeout(() => speak(mission.steps[next.step].say), 1100);
     if (!next.done) return;
     update((x) => finish(x, `village:${mission.id}`, next.mistakes).progress);
     const { stars, coins } = finish(p, `village:${mission.id}`, next.mistakes);
     play("win");
     setWon({ stars, coins });
-    speak("शाबाश!");
+    speak(tr("शाबाश!", "ಭೇಷ್!"));
   }
   // walking up to someone talks to them
   useEffect(() => {
@@ -77,7 +78,7 @@ export default function Village({ p, update, onGame }: { p: Progress; update: Up
     const { q: next, ok } = take(mission, q, kind);
     speak(THINGS[kind].hi);
     if (!ok) {
-      if (next !== q) { play("wrong"); setNote(`यह ${THINGS[kind].hi} है। Listen again!`); update((x) => review(x, THINGS[kind].word, false)); setQ(next); }
+      if (next !== q) { play("wrong"); setNote(`${tr(`यह ${THINGS[kind].hi} है।`, `ಇದು ${THINGS[kind].hi}.`)} Listen again!`); update((x) => review(x, THINGS[kind].word, false)); setQ(next); }
       else setNote(q.carrying ? "Your hands are full!" : "Listen to the instruction first.");
       return;
     }
@@ -87,7 +88,7 @@ export default function Village({ p, update, onGame }: { p: Progress; update: Up
     const s = mission.steps[q.step];
     if (s.type === "collect") {
       update((x) => review(x, THINGS[kind].word, true, true));
-      if (s.count > 1) speak(["एक", "दो", "तीन"][q.got]);
+      if (s.count > 1) speak(tr(["एक", "दो", "तीन"], ["ಒಂದು", "ಎರಡು", "ಮೂರು"])[q.got]);
     }
     setNote("");
     apply(next);
@@ -119,7 +120,7 @@ export default function Village({ p, update, onGame }: { p: Progress; update: Up
       {step?.type === "reply" && q.heard && near === step.who && (
         <div className="grid grid-cols-2 gap-3"><p className="col-span-2 text-center text-5xl">{step.pic}</p>{step.options.map((o, i) => <button key={o.hi} data-ok={o.ok || undefined} className="btn btn-big flex-col text-3xl" onClick={() => reply(i)}>{o.hi}{p.english && <span className="text-sm">{o.en}</span>}</button>)}</div>
       )}
-      {mission && near.includes("#") && step && step.type !== "reply" && <button className="btn btn-go btn-big" onClick={pickUp}>✋ उठाओ {THINGS[nearKey as Kind].pic}</button>}
+      {mission && near.includes("#") && step && step.type !== "reply" && <button className="btn btn-go btn-big" onClick={pickUp}>✋ {tr("उठाओ", "ಎತ್ತು")} {THINGS[nearKey as Kind].pic}</button>}
       {door && <button className="btn btn-main btn-big" onClick={() => onGame(door.id)}>🚪 Open: {door.label}</button>}
       {won && <div className="card grid gap-1 text-center"><Confetti /><p className="text-3xl font-extrabold">Mission complete! {"⭐".repeat(won.stars)}</p><p>+{won.coins} 🪙</p></div>}
       <div className="grid grid-cols-3 gap-2" aria-label="Missions">

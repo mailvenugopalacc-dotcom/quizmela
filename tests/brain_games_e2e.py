@@ -21,7 +21,7 @@ try:
         page.goto(BASE + "/hindi")
         page.evaluate("localStorage.setItem('quizmela-hindi', JSON.stringify({started:true, english:true}))")
         page.reload()
-        page.get_by_role("button", name="Games").click()
+        page.locator("nav").get_by_role("button", name="Games").click()
         page.screenshot(path=f"{SHOTS}/games-tab.png", full_page=True)
         n = page.locator("[data-brain]").count()
         if n != 20: problems.append(f"brain tiles {n}")

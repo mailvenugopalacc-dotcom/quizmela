@@ -38,7 +38,7 @@ def wrong_then_note(page, where, act):
     act()
     page.wait_for_timeout(350)
     said = page.get_by_role("status").inner_text().strip()
-    check(said.endswith("।") or said.endswith("?"), f"{where}: a miss says {said!r}")
+    check(said.endswith(("।", "?", ".")), f"{where}: a miss says {said!r}")
 
 def play_round(page, game, item, where, miss):
     scene = game["scene"]
@@ -102,7 +102,7 @@ def play_round(page, game, item, where, miss):
                 for _ in range(miss): wrong_then_note(page, where, lambda: click(page, choice(page, turn["x"][0])))
             click(page, choice(page, turn["a"])); page.wait_for_timeout(200)
     elif scene == "grid":
-        move = {"दाएँ": 1, "बाएँ": -1, "ऊपर": -4, "नीचे": 4}
+        move = {"दाएँ": 1, "बाएँ": -1, "ऊपर": -4, "नीचे": 4, "ಬಲ": 1, "ಎಡ": -1, "ಮೇಲೆ": -4, "ಕೆಳಗೆ": 4}
         at = item["start"]
         for _ in range(miss): wrong_then_note(page, where, lambda: click(page, choice(page, str((at + 8) % 16))))
         for m in a:

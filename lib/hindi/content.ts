@@ -1,3 +1,5 @@
+import { KN_WORDS, KN_WORLDS } from "../kannada/content";
+import { KN, tr } from "../lang";
 // The 12 worlds. `parts` are the tiles for word building (written out, because browsers split conjuncts differently).
 export type Word = { id: string; hi: string; rom: string; en: string; pic: string; parts: string[] };
 export type Sentence = { tiles: string[]; en: string; pic: string };
@@ -8,7 +10,7 @@ const w = (hi: string, parts: string, rom: string, en: string, pic: string): Wor
 const s = (hi: string, en: string, pic: string): Sentence => ({ tiles: hi.split(" "), en, pic });
 const world = (id: string, name: string, hi: string, color: string, guide: Guide, words: Word[], sentences: Sentence[]): World => ({ id, name, hi, color, guide, words, sentences });
 
-export const WORLDS: World[] = [
+const HINDI_WORLDS: World[] = [
   world("greetings", "Hello World", "नमस्ते", "#c4165c", "mor", [
     w("नमस्ते", "न|म|स्ते", "namaste", "hello", "🙏"), w("धन्यवाद", "ध|न्य|वा|द", "dhanyavaad", "thank you", "💐"),
     w("हाँ", "हाँ", "haan", "yes", "👍"), w("नहीं", "न|हीं", "nahin", "no", "👎"),
@@ -58,6 +60,15 @@ export const WORLDS: World[] = [
     w("गाना", "गा|ना", "gaana", "song", "🎵"), w("शाबाश", "शा|बा|श", "shaabaash", "well done", "👏"),
   ], [s("यह मेरा घर है", "This is my home", "🏠"), s("मुझे गाना अच्छा लगता है", "I like songs", "🎵")]),
 ];
+/** The same words and sentences in Kannada, on the Kannada page. */
+const kannada = (x: Word): Word => {
+  const [hi, parts, rom, en] = KN_WORDS[x.id];
+  return { ...x, hi, rom, en: en ?? x.en, parts: parts.split("|") };
+};
+export const WORLDS: World[] = !KN ? HINDI_WORLDS : HINDI_WORLDS.map((x) => {
+  const [name, ...sentences] = KN_WORLDS[x.id];
+  return { ...x, hi: name, words: x.words.map(kannada), sentences: x.sentences.map((y, i) => ({ ...y, tiles: sentences[i].split(" ") })) };
+});
 /** The story that links the worlds: each friend has lost something the child helps bring back. */
 export const STORY: Record<string, string> = {
   greetings: "Mayura's village is waking up. Say hello to everyone!", numbers: "Robo's counting machine is stuck. Help count it going again.",
@@ -68,7 +79,8 @@ export const STORY: Record<string, string> = {
   sentences: "Sheru's bridge is broken. Put words together to mend it.", show: "It is show night! Use everything you know.",
 };
 /** Extra fruit for the slicing game only; not part of any lesson. */
-export const FRUIT_EXTRA = [w("केला", "के|ला", "kela", "banana", "🍌"), w("अंगूर", "अं|गू|र", "angoor", "grapes", "🍇"), w("संतरा", "सं|त|रा", "santara", "orange", "🍊")];
+const HINDI_FRUIT = [w("केला", "के|ला", "kela", "banana", "🍌"), w("अंगूर", "अं|गू|र", "angoor", "grapes", "🍇"), w("संतरा", "सं|त|रा", "santara", "orange", "🍊")];
+export const FRUIT_EXTRA = tr(HINDI_FRUIT, HINDI_FRUIT.map(kannada));
 export const ALL_WORDS = [...WORLDS.flatMap((x) => x.words), ...FRUIT_EXTRA];
 export const wordById = (id: string) => ALL_WORDS.find((x) => x.id === id)!;
 /** Words that name a thing, so "this is …" and "where is …?" make sense. */

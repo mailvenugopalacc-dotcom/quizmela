@@ -1,11 +1,12 @@
 // The reading road: letters, then vowel signs, and the planner behind the आज button. Data and pure functions only.
 // A Hindi teacher has not yet reviewed the example words or the look-alikes.
+import { tr } from "../lang";
 import { dayKey, dueWords, type Progress } from "./progress";
 
 /** `word` is built in the last step from `parts`; `like` are letters it is often mistaken for. */
 export type Letter = { ch: string; example: string; pic: string; word: string; parts: string[]; wordPic: string; like: string[] };
 const l = (ch: string, example: string, pic: string, word: string, parts: string, wordPic: string, like: string): Letter => ({ ch, example, pic, word, parts: parts.split("|"), wordPic, like: like.split("|") });
-export const LETTERS: Letter[] = [
+const HINDI_LETTERS: Letter[] = [
   // the first word shows ल a step early, so the first sitting reaches a two-letter word
   l("न", "नल", "🚰", "नल", "न|ल", "🚰", "म|त|ल"),
   l("ल", "लड़का", "👦", "नल", "न|ल", "🚰", "त|न|व"),
@@ -18,6 +19,20 @@ export const LETTERS: Letter[] = [
   l("अ", "अख़बार", "📰", "अमन", "अ|म|न", "🕊️", "आ|म|स"),
   l("आ", "आम", "🥭", "आम", "आ|म", "🥭", "अ|म|न"),
 ];
+// Kannada: its own ten letters, chosen so that they make real words with no vowel signs
+const KN_LETTERS: Letter[] = [
+  l("ಮ", "ಮರ", "🌳", "ಮರ", "ಮ|ರ", "🌳", "ವ|ಯ|ಬ"),
+  l("ರ", "ರಥ", "🛞", "ಮರ", "ಮ|ರ", "🌳", "ಠ|ತ|ಧ"),
+  l("ನ", "ನರಿ", "🦊", "ಮನ", "ಮ|ನ", "❤️", "ವ|ಸ|ತ"),
+  l("ದ", "ದನ", "🐄", "ದನ", "ದ|ನ", "🐄", "ಧ|ಥ|ಡ"),
+  l("ಸ", "ಸರ", "📿", "ಸರ", "ಸ|ರ", "📿", "ನ|ಮ|ವ"),
+  l("ಜ", "ಜಡೆ", "👧", "ಜನ", "ಜ|ನ", "👥", "ಚ|ಛ|ಟ"),
+  l("ಲ", "ಲಂಗ", "👗", "ಜಲ", "ಜ|ಲ", "💧", "ಳ|ಉ|ಅ"),
+  l("ಬ", "ಬಸ್", "🚌", "ಬಲ", "ಬ|ಲ", "💪", "ಭ|ವ|ಮ"),
+  l("ಅ", "ಅನಾನಸ್", "🍍", "ಅರಸ", "ಅ|ರ|ಸ", "🤴", "ಆ|ಲ|ಉ"),
+  l("ಆ", "ಆನೆ", "🐘", "ಆಸನ", "ಆ|ಸ|ನ", "🪑", "ಅ|ಈ|ಉ"),
+];
+export const LETTERS = tr(HINDI_LETTERS, KN_LETTERS);
 export const letterOf = (ch: string) => LETTERS.find((x) => x.ch === ch)!;
 export const MASTERY_DAYS = 3;
 /** 0 not planted, 1 sprout, 2 flower (found first time on three different days). */
@@ -43,14 +58,22 @@ export function traceScore(letter: ArrayLike<number>, near: ArrayLike<number>, i
 /** A sign and the words that show what it changes: `word` matches the picture, `other` does not. */
 export type Sign = { sign: string; vowel: string; dish: string; words: { word: string; other: string; pic: string }[] };
 const s = (sign: string, vowel: string, dish: string, words: string): Sign => ({ sign, vowel, dish, words: words.split(" ").map((x) => { const [word, other, pic] = x.split("/"); return { word, other, pic }; }) });
-export const SIGNS: Sign[] = [
+const HINDI_SIGNS: Sign[] = [
   s("ा", "आ", "🍛", "कान/कन/👂 नाक/नक/👃 माला/मल/📿 घास/घस/🌿 काम/कम/💼"),
   s("ि", "इ", "🍲", "किला/कला/🏰 पिन/पान/📌 सिर/सर/🗣️"),
   s("ी", "ई", "🥘", "पीला/पिला/🟡 नीला/निला/🔵 पानी/पान/💧"),
   s("ु", "उ", "🍜", "पुल/पल/🌉 सुर/सर/🎵"),
   s("ू", "ऊ", "🥣", "सूप/सुप/🍲 घूम/घुम/🔄 सूरज/सुरज/☀️"),
 ];
-export const CONSONANTS = ["न", "ल", "म", "र", "क", "घ", "प", "स"];
+const KN_SIGNS: Sign[] = [
+  s("ಾ", "ಆ", "🍛", "ಹಾಲು/ಹಲು/🥛 ಮಾವು/ಮವು/🥭 ಕಾಗೆ/ಕಗೆ/🐦‍⬛ ನಾಯಿ/ನಯಿ/🐕 ಕಾಲು/ಕಲು/🦵"),
+  s("ಿ", "ಇ", "🍲", "ಗಿಳಿ/ಗಳಿ/🦜 ಕಿವಿ/ಕವಿ/👂 ಗಿಡ/ಗಡ/🪴"),
+  s("ೀ", "ಈ", "🥘", "ಮೀನು/ಮಿನು/🐟 ನೀರು/ನಿರು/💧 ಬೀಗ/ಬಿಗ/🔒"),
+  s("ು", "ಉ", "🍜", "ಹುಲಿ/ಹಲಿ/🐅 ಗುಡಿ/ಗಡಿ/🛕"),
+  s("ೂ", "ಊ", "🥣", "ಹೂವು/ಹುವು/🌸 ಸೂಜಿ/ಸುಜಿ/🪡 ಮೂಗು/ಮುಗು/👃"),
+];
+export const SIGNS = tr(HINDI_SIGNS, KN_SIGNS);
+export const CONSONANTS = tr(["न", "ल", "म", "र", "क", "घ", "प", "स"], ["ಮ", "ರ", "ನ", "ದ", "ಸ", "ಜ", "ಲ", "ಬ"]);
 export const signOf = (sign: string) => SIGNS.find((x) => x.sign === sign)!;
 export const PASS = 0.8;
 /** A sign is learned once a whole sitting was at least 80% right first time. */

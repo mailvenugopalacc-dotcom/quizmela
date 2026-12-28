@@ -9,9 +9,10 @@ import { TASKS } from "../../lib/hindi/tasks";
 import { play } from "../../lib/sound";
 import Buddy from "./Buddy";
 import { Drag, Ear, HINT, RIGHT, Task, TILE, useRounds, useTimers, type GameProps } from "./shared";
+import { tr } from "../../lib/lang";
 
 /** Walk the guide along the road by going where the question points. */
-const ask = (w: Word) => (isThing(w) ? `${w.hi} कहाँ है?` : `सुनो: ${w.hi}`);
+const ask = (w: Word) => (isThing(w) ? tr(`${w.hi} कहाँ है?`, `${w.hi} ಎಲ್ಲಿದೆ?`) : tr(`सुनो: ${w.hi}`, `ಕೇಳು: ${w.hi}`));
 
 export function Adventure(props: GameProps) {
   const guide = (WORLDS.find((w) => w.words.some((x) => x.id === props.ex.words[0].id)) ?? WORLDS[0]).guide;

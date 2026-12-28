@@ -1,12 +1,14 @@
 // The other 19 brain games. Content is in brain-games.json; every item is "choose these, from among those".
-import games from "./brain-games.json";
+import knGames from "../kannada/brain-games.json";
+import { tr } from "../lang";
+import hiGames from "./brain-games.json";
 import { shuffle } from "./lesson";
 
 export type Skin = "cauldron" | "fall" | "bridge" | "train" | "wheel" | "stamp" | "sign" | "drum" | "bins" | "lanes" | "film" | "plate" | "tree" | "room" | "birds" | "maze" | "chain" | "board" | "clues";
 /** [question, what is shown, what is read aloud, answer parts, wrong choices, why, sentence or story] — parts are joined with | */
 export type Item = string[];
 export type Game = { id: string; name: string; en: string; icon: string; color: string; skin: Skin; how: string; levels: { name: string; items: Item[] }[] };
-export const BRAIN_GAMES = games as Game[];
+export const BRAIN_GAMES = tr(hiGames, knGames) as Game[];
 
 export const parts = (s: string) => (s ? s.split("|") : []);
 /** These take their answers in any order; the rest must be chosen first to last. */

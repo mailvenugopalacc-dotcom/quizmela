@@ -7,6 +7,7 @@ import { shuffle, type Exercise } from "../../lib/hindi/lesson";
 import { speak, speakAll } from "../../lib/hindi/speech";
 import { TASKS, type TaskId } from "../../lib/hindi/tasks";
 import { play } from "../../lib/sound";
+import { LANG } from "../../lib/lang";
 
 export type GameProps = {
   ex: Exercise; english: boolean; mic: boolean;
@@ -82,7 +83,7 @@ export function Instruction({ task, english }: { task: TaskId; english?: boolean
   const [hi, en] = TASKS[task];
   return (
     <button type="button" data-task={task} className="card grid cursor-pointer gap-0 p-3 text-center" onClick={() => speak(hi)}>
-      <span className="text-2xl font-extrabold"><span aria-hidden>🔊 </span><span lang="hi">{hi}</span></span>
+      <span className="text-2xl font-extrabold"><span aria-hidden>🔊 </span><span lang={LANG}>{hi}</span></span>
       {english && <span className="text-sm text-muted">{en}</span>}
     </button>
   );

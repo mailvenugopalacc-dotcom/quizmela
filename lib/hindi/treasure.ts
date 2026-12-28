@@ -1,39 +1,53 @@
 // Hindi Treasure Hunt: what is hidden and what the clue says. The screens are components/hindi/Seek.tsx.
+import { tr } from "../lang";
 import { shuffle } from "./lesson";
 
-export const COLOURS = { "लाल": "#d62828", "नीला": "#1d4ed8", "पीला": "#ffd60a", "हरा": "#15803d" };
-export type Colour = keyof typeof COLOURS;
-export type Anchor = "पेड़" | "मेज़" | "कुर्सी";
-export type Where = "ऊपर" | "नीचे";
+// every word of the hunt, in the page's language
+const HINDI = { red: "लाल", blue: "नीला", yellow: "पीला", green: "हरा", tree: "पेड़", table: "मेज़", chair: "कुर्सी", on: "ऊपर", under: "नीचे",
+  mango: "आम", banana: "केला", apple: "सेब", cat: "बिल्ली", book: "किताब", ball: "गेंद", flower: "फूल", umbrella: "छाता", kite: "पतंग", fish: "मछली", lock: "ताला", stone: "पत्थर" };
+const KANNADA: typeof HINDI = { red: "ಕೆಂಪು", blue: "ನೀಲಿ", yellow: "ಹಳದಿ", green: "ಹಸಿರು", tree: "ಮರ", table: "ಮೇಜು", chair: "ಕುರ್ಚಿ", on: "ಮೇಲೆ", under: "ಕೆಳಗೆ",
+  mango: "ಮಾವು", banana: "ಬಾಳೆಹಣ್ಣು", apple: "ಸೇಬು", cat: "ಬೆಕ್ಕು", book: "ಪುಸ್ತಕ", ball: "ಚೆಂಡು", flower: "ಹೂವು", umbrella: "ಕೊಡೆ", kite: "ಗಾಳಿಪಟ", fish: "ಮೀನು", lock: "ಬೀಗ", stone: "ಕಲ್ಲು" };
+export const W = tr(HINDI, KANNADA);
+
+export const COLOURS: Record<string, string> = { [W.red]: "#d62828", [W.blue]: "#1d4ed8", [W.yellow]: "#ffd60a", [W.green]: "#15803d" };
+export type Colour = string;
+export type Anchor = string;
+export type Where = string;
 /** `name` is the word; `colour` and `at` are there only on the levels that ask about them. */
 export type Thing = { name: string; pic?: string; colour?: Colour; at?: [Anchor, Where] };
 export type Round = { clue: string; en: string; answer: number; things: Thing[] };
 
 export const NAMES: Record<string, [pic: string, en: string]> = {
-  "आम": ["🥭", "mango"], "केला": ["🍌", "banana"], "सेब": ["🍎", "apple"], "बिल्ली": ["🐱", "cat"], "किताब": ["📕", "book"],
-  "गेंद": ["⚽", "ball"], "फूल": ["🌸", "flower"], "छाता": ["☂️", "umbrella"], "पतंग": ["🪁", "kite"], "मछली": ["🐟", "fish"],
-  "ताला": ["🔒", "lock"], "पत्थर": ["🪨", "stone"],
+  [W.mango]: ["🥭", "mango"], [W.banana]: ["🍌", "banana"], [W.apple]: ["🍎", "apple"], [W.cat]: ["🐱", "cat"], [W.book]: ["📕", "book"],
+  [W.ball]: ["⚽", "ball"], [W.flower]: ["🌸", "flower"], [W.umbrella]: ["☂️", "umbrella"], [W.kite]: ["🪁", "kite"], [W.fish]: ["🐟", "fish"],
+  [W.lock]: ["🔒", "lock"], [W.stone]: ["🪨", "stone"],
 };
-const COLOUR_EN: Record<Colour, string> = { "लाल": "red", "नीला": "blue", "पीला": "yellow", "हरा": "green" };
-const ANCHOR_EN: Record<Anchor, string> = { "पेड़": "tree", "मेज़": "table", "कुर्सी": "chair" };
+const COLOUR_EN: Record<Colour, string> = { [W.red]: "red", [W.blue]: "blue", [W.yellow]: "yellow", [W.green]: "green" };
+const ANCHOR_EN: Record<Anchor, string> = { [W.tree]: "tree", [W.table]: "table", [W.chair]: "chair" };
 /** Drawn in any colour. गेंद is only ever लाल, which does not change with gender; the rest take masculine नीला, पीला, हरा. */
-const DRAWN: [string, Colour[]][] = [["गेंद", ["लाल"]], ["फूल", ["लाल", "नीला", "पीला"]], ["छाता", ["लाल", "नीला", "पीला", "हरा"]], ["ताला", ["लाल", "नीला", "पीला", "हरा"]], ["पत्थर", ["लाल", "नीला", "पीला", "हरा"]]];
+const DRAWN: [string, Colour[]][] = [[W.ball, [W.red]], [W.flower, [W.red, W.blue, W.yellow]], [W.umbrella, [W.red, W.blue, W.yellow, W.green]], [W.lock, [W.red, W.blue, W.yellow, W.green]], [W.stone, [W.red, W.blue, W.yellow, W.green]]];
 
 export const LEVELS = [
-  { label: "नाम", en: "Names", skill: "shabd-naam" },
-  { label: "रंग", en: "Colours", skill: "rang" },
-  { label: "जगह", en: "Places", skill: "sthan" },
+  { label: tr("नाम", "ಹೆಸರು"), en: "Names", skill: "shabd-naam" },
+  { label: tr("रंग", "ಬಣ್ಣ"), en: "Colours", skill: "rang" },
+  { label: tr("जगह", "ಜಾಗ"), en: "Places", skill: "sthan" },
 ];
 export const ROUNDS = 5;
 
-export const describe = (t: Thing) => (t.at ? `${t.at[0]} के ${t.at[1]} ${t.name}` : t.colour ? `${t.colour} ${t.name}` : t.name);
+// Kannada changes the end of a word: "of the tree", and the thing that is being looked for
+const KN_OF: Record<string, string> = { "ಮರ": "ಮರದ", "ಮೇಜು": "ಮೇಜಿನ", "ಕುರ್ಚಿ": "ಕುರ್ಚಿಯ" };
+const KN_FIND: Record<string, string> = { "ಮಾವು": "ಮಾವನ್ನು", "ಬಾಳೆಹಣ್ಣು": "ಬಾಳೆಹಣ್ಣನ್ನು", "ಸೇಬು": "ಸೇಬನ್ನು", "ಬೆಕ್ಕು": "ಬೆಕ್ಕನ್ನು", "ಪುಸ್ತಕ": "ಪುಸ್ತಕವನ್ನು", "ಚೆಂಡು": "ಚೆಂಡನ್ನು", "ಹೂವು": "ಹೂವನ್ನು", "ಕೊಡೆ": "ಕೊಡೆಯನ್ನು", "ಗಾಳಿಪಟ": "ಗಾಳಿಪಟವನ್ನು", "ಮೀನು": "ಮೀನನ್ನು", "ಬೀಗ": "ಬೀಗವನ್ನು", "ಕಲ್ಲು": "ಕಲ್ಲನ್ನು" };
+const where = (t: Thing) => tr(`${t.at![0]} के ${t.at![1]}`, `${KN_OF[t.at![0]]} ${t.at![1]}`);
+
+export const describe = (t: Thing) => (t.at ? `${where(t)} ${tr("", "ಇರುವ ")}${t.name}` : t.colour ? `${t.colour} ${t.name}` : t.name);
 /** Said after a wrong pick: what the child touched, in a whole sentence. */
-export const thisIs = (t: Thing) => (t.at ? `यह ${t.name} ${t.at[0]} के ${t.at[1]} है।` : `यह ${describe(t)} है।`);
-const english = (t: Thing) => (t.at ? `the ${NAMES[t.name][1]} ${t.at[1] === "ऊपर" ? "on" : "under"} the ${ANCHOR_EN[t.at[0]]}` : t.colour ? `the ${COLOUR_EN[t.colour]} ${NAMES[t.name][1]}` : `the ${NAMES[t.name][1]}`);
+export const thisIs = (t: Thing) => tr(t.at ? `यह ${t.name} ${where(t)} है।` : `यह ${describe(t)} है।`, `ಇದು ${describe(t)}.`);
+const seek = (t: Thing) => tr(`${describe(t)} ढूँढो।`, `${describe(t).slice(0, -t.name.length)}${KN_FIND[t.name]} ಹುಡುಕು.`);
+const english = (t: Thing) => (t.at ? `the ${NAMES[t.name][1]} ${t.at[1] === W.on ? "on" : "under"} the ${ANCHOR_EN[t.at[0]]}` : t.colour ? `the ${COLOUR_EN[t.colour]} ${NAMES[t.name][1]}` : `the ${NAMES[t.name][1]}`);
 
 function round(things: Thing[], target: Thing, rand: () => number): Round {
   const mixed = shuffle(things, rand);
-  return { clue: `${describe(target)} ढूँढो।`, en: `Find ${english(target)}.`, answer: mixed.indexOf(target), things: mixed };
+  return { clue: seek(target), en: `Find ${english(target)}.`, answer: mixed.indexOf(target), things: mixed };
 }
 
 const same = (a: Thing, b: Thing) => describe(a) === describe(b);
@@ -41,15 +55,15 @@ const same = (a: Thing, b: Thing) => describe(a) === describe(b);
 export function deal(level: number, rand: () => number = Math.random): Round[] {
   const pick = <T,>(list: T[]) => list[Math.floor(rand() * list.length)];
   if (level === 0)
-    return shuffle(Object.keys(NAMES).filter((n) => n !== "पत्थर"), rand).slice(0, ROUNDS).map((name) => {
+    return shuffle(Object.keys(NAMES).filter((n) => n !== W.stone), rand).slice(0, ROUNDS).map((name) => {
       const target = { name, pic: NAMES[name][0] };
-      const others = shuffle(Object.keys(NAMES).filter((n) => n !== name && n !== "पत्थर"), rand).slice(0, 7).map((n) => ({ name: n, pic: NAMES[n][0] }));
+      const others = shuffle(Object.keys(NAMES).filter((n) => n !== name && n !== W.stone), rand).slice(0, 7).map((n) => ({ name: n, pic: NAMES[n][0] }));
       return round([target, ...others], target, rand);
     });
   if (level === 1) {
     const all: Thing[] = DRAWN.flatMap(([name, colours]) => colours.map((colour) => ({ name, colour })));
     // targets have a second colour, so the noun alone is never enough
-    return shuffle(all.filter((t) => t.name !== "गेंद"), rand).slice(0, ROUNDS).map((target) => {
+    return shuffle(all.filter((t) => t.name !== W.ball), rand).slice(0, ROUNDS).map((target) => {
       const sameName = shuffle(all.filter((t) => t.name === target.name && !same(t, target)), rand).slice(0, 2);
       const sameColour = shuffle(all.filter((t) => t.colour === target.colour && t.name !== target.name), rand).slice(0, 2);
       const taken = [target, ...sameName, ...sameColour];
@@ -57,8 +71,8 @@ export function deal(level: number, rand: () => number = Math.random): Round[] {
       return round([...taken, ...rest], target, rand);
     });
   }
-  const spots = (["पेड़", "मेज़", "कुर्सी"] as Anchor[]).flatMap((a) => (["ऊपर", "नीचे"] as Where[]).map((w): [Anchor, Where] => [a, w]));
-  const names = ["गेंद", "आम", "किताब", "सेब", "फूल", "ताला"];
+  const spots = [W.tree, W.table, W.chair].flatMap((a) => [W.on, W.under].map((w): [Anchor, Where] => [a, w]));
+  const names = [W.ball, W.mango, W.book, W.apple, W.flower, W.lock];
   return shuffle(spots, rand).slice(0, ROUNDS).map((spot) => {
     const name = pick(names), others = shuffle(spots.filter((s) => s !== spot), rand);
     const target: Thing = { name, pic: NAMES[name][0], at: spot };

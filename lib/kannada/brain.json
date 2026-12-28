@@ -1,0 +1,325 @@
+{
+ "words": [
+  {
+   "hi": "ಮಾವು",
+   "en": "mango",
+   "pic": "🥭",
+   "category": "ಊಟ"
+  },
+  {
+   "hi": "ಸೇಬು",
+   "en": "apple",
+   "pic": "🍎",
+   "category": "ಊಟ"
+  },
+  {
+   "hi": "ಬಾಳೆಹಣ್ಣು",
+   "en": "banana",
+   "pic": "🍌",
+   "category": "ಊಟ"
+  },
+  {
+   "hi": "ರೊಟ್ಟಿ",
+   "en": "roti",
+   "pic": "🫓",
+   "category": "ಊಟ"
+  },
+  {
+   "hi": "ಹಾಲು",
+   "en": "milk",
+   "pic": "🥛",
+   "category": "ಊಟ"
+  },
+  {
+   "hi": "ಹಸು",
+   "en": "cow",
+   "pic": "🐄",
+   "category": "ಪ್ರಾಣಿ"
+  },
+  {
+   "hi": "ಸಿಂಹ",
+   "en": "lion",
+   "pic": "🦁",
+   "category": "ಪ್ರಾಣಿ"
+  },
+  {
+   "hi": "ಮೀನು",
+   "en": "fish",
+   "pic": "🐟",
+   "category": "ಪ್ರಾಣಿ"
+  },
+  {
+   "hi": "ಬೆಕ್ಕು",
+   "en": "cat",
+   "pic": "🐱",
+   "category": "ಪ್ರಾಣಿ"
+  },
+  {
+   "hi": "ಆನೆ",
+   "en": "elephant",
+   "pic": "🐘",
+   "category": "ಪ್ರಾಣಿ"
+  },
+  {
+   "hi": "ಪುಸ್ತಕ",
+   "en": "book",
+   "pic": "📖",
+   "category": "ವಸ್ತುಗಳು"
+  },
+  {
+   "hi": "ಲೇಖನಿ",
+   "en": "pen",
+   "pic": "🖊️",
+   "category": "ವಸ್ತುಗಳು"
+  },
+  {
+   "hi": "ಕುರ್ಚಿ",
+   "en": "chair",
+   "pic": "🪑",
+   "category": "ವಸ್ತುಗಳು"
+  },
+  {
+   "hi": "ಚೆಂಡು",
+   "en": "ball",
+   "pic": "⚽",
+   "category": "ವಸ್ತುಗಳು"
+  },
+  {
+   "hi": "ಕೊಡೆ",
+   "en": "umbrella",
+   "pic": "☂️",
+   "category": "ವಸ್ತುಗಳು"
+  },
+  {
+   "hi": "ಸೂರ್ಯ",
+   "en": "sun",
+   "pic": "☀️",
+   "category": "ಪ್ರಕೃತಿ"
+  },
+  {
+   "hi": "ಚಂದ್ರ",
+   "en": "moon",
+   "pic": "🌙",
+   "category": "ಪ್ರಕೃತಿ"
+  },
+  {
+   "hi": "ಮರ",
+   "en": "tree",
+   "pic": "🌳",
+   "category": "ಪ್ರಕೃತಿ"
+  },
+  {
+   "hi": "ಹೂವು",
+   "en": "flower",
+   "pic": "🌸",
+   "category": "ಪ್ರಕೃತಿ"
+  },
+  {
+   "hi": "ಮೋಡ",
+   "en": "cloud",
+   "pic": "☁️",
+   "category": "ಪ್ರಕೃತಿ"
+  }
+ ],
+ "alike": [
+  [
+   {
+    "hi": "ಹಲ್ಲು",
+    "en": "tooth",
+    "pic": "🦷",
+    "category": "ಹೋಲುವ ಪದ"
+   },
+   {
+    "hi": "ಕಲ್ಲು",
+    "en": "stone",
+    "pic": "🪨",
+    "category": "ಹೋಲುವ ಪದ"
+   }
+  ],
+  [
+   {
+    "hi": "ಹಾಲು",
+    "en": "milk",
+    "pic": "🥛",
+    "category": "ಹೋಲುವ ಪದ"
+   },
+   {
+    "hi": "ಕಾಲು",
+    "en": "leg",
+    "pic": "🦵",
+    "category": "ಹೋಲುವ ಪದ"
+   }
+  ],
+  [
+   {
+    "hi": "ಮಳೆ",
+    "en": "rain",
+    "pic": "🌧️",
+    "category": "ಹೋಲುವ ಪದ"
+   },
+   {
+    "hi": "ಬಳೆ",
+    "en": "bangle",
+    "pic": "⭕",
+    "category": "ಹೋಲುವ ಪದ"
+   }
+  ],
+  [
+   {
+    "hi": "ಮರ",
+    "en": "tree",
+    "pic": "🌳",
+    "category": "ಹೋಲುವ ಪದ"
+   },
+   {
+    "hi": "ಸರ",
+    "en": "necklace",
+    "pic": "📿",
+    "category": "ಹೋಲುವ ಪದ"
+   }
+  ],
+  [
+   {
+    "hi": "ಗರಿ",
+    "en": "feather",
+    "pic": "🪶",
+    "category": "ಹೋಲುವ ಪದ"
+   },
+   {
+    "hi": "ನರಿ",
+    "en": "fox",
+    "pic": "🦊",
+    "category": "ಹೋಲುವ ಪದ"
+   }
+  ],
+  [
+   {
+    "hi": "ಮೀನು",
+    "en": "fish",
+    "pic": "🐟",
+    "category": "ಹೋಲುವ ಪದ"
+   },
+   {
+    "hi": "ಜೇನು",
+    "en": "honey",
+    "pic": "🍯",
+    "category": "ಹೋಲುವ ಪದ"
+   }
+  ],
+  [
+   {
+    "hi": "ಆನೆ",
+    "en": "elephant",
+    "pic": "🐘",
+    "category": "ಹೋಲುವ ಪದ"
+   },
+   {
+    "hi": "ಮನೆ",
+    "en": "house",
+    "pic": "🏠",
+    "category": "ಹೋಲುವ ಪದ"
+   }
+  ]
+ ],
+ "sentences": [
+  {
+   "tiles": [
+    "ರಾಮ",
+    "ಮಾವು",
+    "ತಿನ್ನುತ್ತಾನೆ"
+   ],
+   "en": "Ram eats a mango",
+   "pic": "🥭",
+   "extra": [
+    "ಕುಡಿಯುತ್ತಾನೆ"
+   ]
+  },
+  {
+   "tiles": [
+    "ಹಸು",
+    "ಹಾಲು",
+    "ಕೊಡುತ್ತದೆ"
+   ],
+   "en": "The cow gives milk",
+   "pic": "🐄",
+   "extra": [
+    "ಕೊಡುತ್ತಾನೆ"
+   ]
+  },
+  {
+   "tiles": [
+    "ಸೂರ್ಯ",
+    "ಬೆಳಿಗ್ಗೆ",
+    "ಹುಟ್ಟುತ್ತಾನೆ"
+   ],
+   "en": "The sun rises in the morning",
+   "pic": "🌅",
+   "extra": [
+    "ರಾತ್ರಿ"
+   ]
+  },
+  {
+   "tiles": [
+    "ಬೆಕ್ಕು",
+    "ಕುರ್ಚಿಯ",
+    "ಮೇಲೆ",
+    "ಇದೆ"
+   ],
+   "en": "The cat is on the chair",
+   "pic": "🐱",
+   "extra": [
+    "ಒಳಗೆ"
+   ]
+  },
+  {
+   "tiles": [
+    "ಮೀನು",
+    "ನೀರಿನಲ್ಲಿ",
+    "ವಾಸಿಸುತ್ತದೆ"
+   ],
+   "en": "The fish lives in water",
+   "pic": "🐟",
+   "extra": [
+    "ನೀರಿನಿಂದ"
+   ]
+  },
+  {
+   "tiles": [
+    "ಮೀನಾ",
+    "ಪುಸ್ತಕ",
+    "ಓದುತ್ತಾಳೆ"
+   ],
+   "en": "Meena reads a book",
+   "pic": "📖",
+   "extra": [
+    "ಓದುತ್ತಾನೆ"
+   ]
+  },
+  {
+   "tiles": [
+    "ಮರದ",
+    "ಮೇಲೆ",
+    "ಎರಡು",
+    "ಗಿಳಿಗಳಿವೆ"
+   ],
+   "en": "There are two parrots on the tree",
+   "pic": "🦜",
+   "extra": [
+    "ಗಿಳಿಯಿದೆ"
+   ]
+  },
+  {
+   "tiles": [
+    "ಅಜ್ಜಿ",
+    "ಬಿಸಿ",
+    "ರೊಟ್ಟಿ",
+    "ಮಾಡುತ್ತಾರೆ"
+   ],
+   "en": "Grandma makes hot rotis",
+   "pic": "🫓",
+   "extra": [
+    "ತಣ್ಣನೆಯ"
+   ]
+  }
+ ]
+}

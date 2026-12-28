@@ -6,16 +6,18 @@ import { shuffle } from "../../lib/hindi/lesson";
 import { dayKey, finish, storyStep, type Progress } from "../../lib/hindi/progress";
 import { hush, speak } from "../../lib/hindi/speech";
 import { LETTER_STORIES } from "../../lib/hindi/letter-stories";
-import { art, ART, STORIES, type Action, type Line, type Scene, type Story as Data, type Thing, type Who } from "../../lib/hindi/stories";
+import { art, ART, inKannada, STORIES, type Action, type Line, type Scene, type Story as Data, type Thing, type Who } from "../../lib/hindi/stories";
 import { play } from "../../lib/sound";
 import Confetti from "../Confetti";
 import { ParrotGame } from "./Friends";
 import type { Update } from "./HindiApp";
 import { Drag } from "./parts";
+import { LANG, tr } from "../../lib/lang";
 
 // one device voice, so each character gets its own pitch
 const PITCH: Record<Who, number> = { कहानी: 1, चिंटू: 1.4, मीना: 1.25, गोलू: 1.1, मिट्ठू: 1.8, नटखट: 1.6, दादी: 0.8 };
-const say = (l: Line, slow: boolean) => speak(l.hi, slow, "hi-IN", PITCH[l.who]);
+const pitch = tr(PITCH, inKannada(PITCH));
+const say = (l: Line, slow: boolean) => speak(l.hi, slow, "hi-IN", pitch[l.who]);
 const ALL: (Data & { needs?: string[]; along?: boolean })[] = [...STORIES, ...LETTER_STORIES];
 
 /** A line for reading: each word lights up as it is read, and a tap reads just that word. */
@@ -29,8 +31,8 @@ function ReadAlong({ text, slow }: { text: string; slow: boolean }) {
   useEffect(() => { from(0); }, [text]);
   return (
     <>
-      <p lang="hi" className="flex flex-wrap justify-center gap-1 text-3xl font-bold">{words.map((w, i) => <button type="button" key={i} data-read={w} aria-current={at === i} onClick={() => { setAt(i); speak(w, slow); }} className={`cursor-pointer rounded-lg px-1 ${at === i ? "bg-marigold text-ink-night" : ""}`}>{w}</button>)}</p>
-      <button type="button" className="btn justify-self-center" onClick={() => from(0)}>🔊 फिर सुनो</button>
+      <p lang={LANG} className="flex flex-wrap justify-center gap-1 text-3xl font-bold">{words.map((w, i) => <button type="button" key={i} data-read={w} aria-current={at === i} onClick={() => { setAt(i); speak(w, slow); }} className={`cursor-pointer rounded-lg px-1 ${at === i ? "bg-marigold text-ink-night" : ""}`}>{w}</button>)}</p>
+      <button type="button" className="btn justify-self-center" onClick={() => from(0)}>🔊 {tr("फिर सुनो", "ಮತ್ತೆ ಕೇಳು")}</button>
     </>
   );
 }
@@ -169,7 +171,7 @@ function Part({ scene, english, slow, along, onAnswer, onDone }: { scene: Scene;
   };
   const props = {
     good: () => { play("right"); setSolved(true); setNote(""); },
-    bad: (word?: string) => { play("wrong"); setNote("फिर से सोचो। Try again."); if (word && !missed.includes(word)) { setMissed([...missed, word]); onAnswer(word, false); } },
+    bad: (word?: string) => { play("wrong"); setNote(`${tr("फिर से सोचो।", "ಮತ್ತೆ ಯೋಚಿಸು.")} Try again.`); if (word && !missed.includes(word)) { setMissed([...missed, word]); onAnswer(word, false); } },
     answered: (word: string) => { if (!missed.includes(word)) onAnswer(word, true); },
   };
   const said = scene.lines[line];
@@ -179,22 +181,22 @@ function Part({ scene, english, slow, along, onAnswer, onDone }: { scene: Scene;
       {!act ? (
         <div className="card grid gap-2 text-center">
           <p className="text-sm font-bold text-muted">{said.who}</p>
-          {along ? <ReadAlong key={line} text={said.hi} slow={slow} /> : <p lang="hi" className="text-2xl font-bold">{said.hi}</p>}
+          {along ? <ReadAlong key={line} text={said.hi} slow={slow} /> : <p lang={LANG} className="text-2xl font-bold">{said.hi}</p>}
           {english && <p className="text-muted">{said.en}</p>}
-          {!along && <button type="button" className="btn justify-self-center" onClick={() => say(said, slow)}>🔊 फिर सुनो</button>}
-          <button type="button" className="btn btn-go btn-big" onClick={forward}>आगे ▶</button>
+          {!along && <button type="button" className="btn justify-self-center" onClick={() => say(said, slow)}>🔊 {tr("फिर सुनो", "ಮತ್ತೆ ಕೇಳು")}</button>}
+          <button type="button" className="btn btn-go btn-big" onClick={forward}>{tr("आगे", "ಮುಂದೆ")} ▶</button>
         </div>
       ) : (
         <div className="grid gap-3">
-          <button type="button" className="card cursor-pointer text-center" onClick={() => speak(act.prompt, slow)}><span lang="hi" className="block text-xl font-bold">{act.prompt} 🔊</span>{english && <span className="text-muted">{act.en}</span>}</button>
-          {solved ? <p role="status" className="card border-go! text-center text-2xl">✅ शाबाश!</p>
+          <button type="button" className="card cursor-pointer text-center" onClick={() => speak(act.prompt, slow)}><span lang={LANG} className="block text-xl font-bold">{act.prompt} 🔊</span>{english && <span className="text-muted">{act.en}</span>}</button>
+          {solved ? <p role="status" className="card border-go! text-center text-2xl">✅ {tr("शाबाश!", "ಭೇಷ್!")}</p>
             : act.kind === "tap" ? <Tap key={at} {...props} act={act} />
             : act.kind === "order" ? <Order key={at} {...props} act={act} />
             : act.kind === "choose" ? <Choose key={at} {...props} act={act} />
             : act.kind === "drag" ? <Sizes key={at} {...props} act={act} />
             : <ParrotGame key={at} data={{ pic: act.pic, say: act.text, en: english ? act.en : "" }} good={props.good} bad={() => {}} />}
           {note && !solved && <p role="status" className="text-center font-bold">{note}</p>}
-          {solved && <button type="button" className="btn btn-go btn-big" onClick={forward}>आगे ▶</button>}
+          {solved && <button type="button" className="btn btn-go btn-big" onClick={forward}>{tr("आगे", "ಮುಂದೆ")} ▶</button>}
         </div>
       )}
     </div>
@@ -215,7 +217,7 @@ export default function Story({ p, update, start, onDone }: { p: Progress; updat
   if (!story)
     return (
       <div className="grid gap-4 text-center">
-        <h1 className="text-3xl font-extrabold">📖 कहानी</h1>
+        <h1 className="text-3xl font-extrabold">📖 {tr("कहानी", "ಕಥೆ")}</h1>
         {ALL.map((s) => {
           const shut = s.needs?.filter((c) => !p.letters[c]);
           const mine = p.stories[s.id], all = [...s.scenes, ...s.games];
@@ -224,10 +226,10 @@ export default function Story({ p, update, start, onDone }: { p: Progress; updat
               {!s.needs && <img src={art("cover")} alt="" className="w-full rounded-2xl" />}
               <h2 className="text-2xl font-extrabold">{s.title}</h2>
               <p className="text-muted">{s.en} · Level {s.level}{mine?.done && ` · ${"⭐".repeat(p.nodes[`story:${s.id}`] ?? 0)}`}</p>
-              {shut?.length ? <p className="text-lg font-bold">🔒 <span lang="hi">{shut.join(" ")}</span> 🌷</p> : <>
-              {mine?.at > 0 && <button type="button" className="btn btn-go btn-big" onClick={() => open(s, all, mine.at)}>▶ आगे बढ़ो (Continue)</button>}
-              <button type="button" className="btn btn-main btn-big" onClick={() => open(s, all, 0)}>▶ शुरू करो (Start)</button>
-              {mine?.done && mine.done < dayKey() && <button type="button" className="btn btn-big" onClick={() => open(s, [s.scenes[s.scenes.length - 1]], 0, true)}>🔁 नाम याद करो (Revise)</button>}
+              {shut?.length ? <p className="text-lg font-bold">🔒 <span lang={LANG}>{shut.join(" ")}</span> 🌷</p> : <>
+              {mine?.at > 0 && <button type="button" className="btn btn-go btn-big" onClick={() => open(s, all, mine.at)}>▶ {tr("आगे बढ़ो", "ಮುಂದುವರಿಸು")} (Continue)</button>}
+              <button type="button" className="btn btn-main btn-big" onClick={() => open(s, all, 0)}>▶ {tr("शुरू करो", "ಶುರು ಮಾಡು")} (Start)</button>
+              {mine?.done && mine.done < dayKey() && <button type="button" className="btn btn-big" onClick={() => open(s, [s.scenes[s.scenes.length - 1]], 0, true)}>🔁 {tr("नाम याद करो", "ಹೆಸರು ನೆನಪಿಸಿಕೊ")} (Revise)</button>}
               </>}
             </section>
           );
@@ -241,10 +243,10 @@ export default function Story({ p, update, start, onDone }: { p: Progress; updat
       <div className="grid justify-items-center gap-4 text-center">
         <Confetti />
         <span className="text-7xl" aria-hidden><Pic pic="🎁" name="chest" /></span>
-        <h2 className="text-3xl font-extrabold">शाबाश! {story.title}</h2>
+        <h2 className="text-3xl font-extrabold">{tr("शाबाश!", "ಭೇಷ್!")} {story.title}</h2>
         {!revising && <p className="text-5xl" role="img" aria-label={`${p.nodes[`story:${story.id}`] ?? 0} stars`}>{"⭐".repeat(p.nodes[`story:${story.id}`] ?? 0)}</p>}
         {!story.along && <p className="card text-xl">{Object.keys(story.words).join(" · ")}</p>}
-        {onDone && <button type="button" className="btn btn-go btn-big z-10" onClick={onDone}>आगे ▶</button>}
+        {onDone && <button type="button" className="btn btn-go btn-big z-10" onClick={onDone}>{tr("आगे", "ಮುಂದೆ")} ▶</button>}
         {back}
       </div>
     );
@@ -260,7 +262,7 @@ export default function Story({ p, update, start, onDone }: { p: Progress; updat
   return (
     <MotionConfig reducedMotion="user">
       <div className="grid gap-3">
-        <div className="flex items-center justify-between gap-2">{back}<b>{at + 1} / {parts.length}</b><button type="button" className={`btn ${slow ? "border-rani!" : ""}`} aria-pressed={slow} onClick={() => setSlow(!slow)}>🐢 धीरे</button></div>
+        <div className="flex items-center justify-between gap-2">{back}<b>{at + 1} / {parts.length}</b><button type="button" className={`btn ${slow ? "border-rani!" : ""}`} aria-pressed={slow} onClick={() => setSlow(!slow)}>🐢 {tr("धीरे", "ನಿಧಾನ")}</button></div>
         <h2 className="text-center text-xl font-extrabold">{at >= story.scenes.length && !revising ? "🎮 " : ""}{scene.title}</h2>
         <Part key={`${at}${scene.title}`} scene={scene} english={p.english} slow={slow} along={story.along} onDone={done}
           onAnswer={(word, ok) => { if (!ok) setMisses((n) => n + 1); update((x) => storyStep(x, story.id, { words: { [word]: ok } })); }} />

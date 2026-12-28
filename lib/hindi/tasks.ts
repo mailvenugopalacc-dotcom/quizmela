@@ -1,5 +1,7 @@
+import { KN_TASKS } from "../kannada/content";
+import { tr } from "../lang";
 // What each activity asks the child to do: spoken in Hindi, with English for the grown-up beside them.
-export const TASKS = {
+const HINDI = {
   // lesson and arcade games
   intro: ["नया शब्द सुनो।", "Listen to the new word."],
   listen: ["सुनो और सही चित्र छुओ।", "Listen and tap the right picture."],
@@ -44,5 +46,6 @@ export const TASKS = {
   trace: ["अक्षर पर उँगली चलाओ।", "Trace the letter with your finger"],
   letter: ["सुनो और सही अक्षर चुनो।", "Listen and pick the letter"],
 } as const satisfies Record<string, readonly [string, string]>;
+export const TASKS = Object.fromEntries(Object.entries(HINDI).map(([id, [hi, en]]) => [id, [tr<string>(hi, KN_TASKS[id]), en]])) as unknown as Record<keyof typeof HINDI, readonly [string, string]>;
 
-export type TaskId = keyof typeof TASKS;
+export type TaskId = keyof typeof HINDI;

@@ -7,6 +7,7 @@ import { speak } from "../../lib/hindi/speech";
 import { play } from "../../lib/sound";
 import Buddy, { Monster } from "./Buddy";
 import { Drag, Ear, HINT, RIGHT, Task, TILE, useRounds, useTimers, type GameProps } from "./shared";
+import { tr } from "../../lib/lang";
 
 export function Listen(props: GameProps) {
   const r = useRounds(props, { listening: true });
@@ -44,7 +45,7 @@ export function Read(props: GameProps) {
 }
 
 export function Count(props: GameProps) {
-  const numbers = ["एक", "दो", "तीन", "चार", "पाँच"];
+  const numbers = tr(["एक", "दो", "तीन", "चार", "पाँच"], ["ಒಂದು", "ಎರಡು", "ಮೂರು", "ನಾಲ್ಕು", "ಐದು"]);
   const r = useRounds(props, { fits: (w) => numbers.includes(w.hi) });
   const n = Math.max(1, numbers.indexOf(r.target.hi) + 1);
   const fruit = ["🥭", "🍎", "🌸"][r.i % 3];
@@ -66,7 +67,7 @@ export function Count(props: GameProps) {
 }
 
 export function Feed(props: GameProps) {
-  const r = useRounds(props, { listening: true, say: (w) => `मुझे ${w.hi} चाहिए` });
+  const r = useRounds(props, { listening: true, say: (w) => tr(`मुझे ${w.hi} चाहिए`, `ನನಗೆ ${w.hi} ಬೇಕು`) });
   const [no, setNo] = useState(false);
   const later = useTimers();
   const feed = (id: string) => { if (!r.pick(id)) { setNo(true); later(() => setNo(false), 900); } };
@@ -74,7 +75,7 @@ export function Feed(props: GameProps) {
     <Task task="monster" english={props.english} title="Feed the hungry monster">
       <Ear say={r.say} />
       <div data-drop className="mx-auto"><Monster mouth={r.won ? "yum" : no ? "no" : "open"} /></div>
-      <p className="min-h-8 text-2xl font-bold">{r.won ? "वाह! 😋" : no ? "ऊँहूँ…" : "Drag or tap the food"}</p>
+      <p className="min-h-8 text-2xl font-bold">{r.won ? tr("वाह! 😋", "ವಾಹ್! 😋") : no ? tr("ऊँहूँ…", "ಊಹೂಂ…") : "Drag or tap the food"}</p>
       <div className="flex flex-wrap justify-center gap-3">
         {r.choices.map((w) => !(r.won && w.id === r.target.id) && (
           <Drag key={`${r.i}${w.id}`} label={w.en} onUse={() => feed(w.id)} className={`${TILE} w-24 text-6xl ${r.hint && w.id === r.target.id ? HINT : ""}`}><span data-word={w.id}>{w.pic}</span></Drag>

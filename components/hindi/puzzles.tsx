@@ -9,6 +9,7 @@ import { TASKS } from "../../lib/hindi/tasks";
 import { play } from "../../lib/sound";
 import Buddy from "./Buddy";
 import { Drag, Ear, HINT, RIGHT, Task, TILE, useRounds, useTimers, type GameProps } from "./shared";
+import { tr } from "../../lib/lang";
 
 export function Intro({ ex, english, onDone }: GameProps) {
   const [i, setI] = useState(0);
@@ -156,7 +157,7 @@ export function Missing(props: GameProps) {
 
 export function Sentence({ ex, english, quiet, onMiss, onSentence, onDone }: GameProps) {
   const s = ex.sentence!;
-  const full = `${s.tiles.join(" ")}।`;
+  const full = `${s.tiles.join(" ")}${tr("।", ".")}`;
   const tiles = useMemo(() => {
     let t = shuffle(s.tiles.map((p, k) => ({ p, k })));
     if (t.every((x, k) => x.k === k)) t = [...t.slice(1), t[0]];
@@ -185,7 +186,7 @@ export function Sentence({ ex, english, quiet, onMiss, onSentence, onDone }: Gam
       {english && <p className="text-muted">{s.en}</p>}
       <Ear say={(slow) => speak(full, slow)} />
       <div data-drop className="flex min-h-24 flex-wrap items-center justify-center gap-2 rounded-3xl border-4 border-dashed border-marigold p-2 text-3xl font-bold">
-        {placed.map((k) => <span key={k} className="rounded-2xl bg-good/20 px-3 py-2">{s.tiles[k]}</span>)}{done && "।"}
+        {placed.map((k) => <span key={k} className="rounded-2xl bg-good/20 px-3 py-2">{s.tiles[k]}</span>)}{done && tr("।", ".")}
       </div>
       <div className="flex min-h-20 flex-wrap justify-center gap-3">
         {tiles.map((t) => !placed.includes(t.k) && <Drag key={t.k} label={t.p} onUse={() => place(t)} className={`${TILE} min-h-16! px-5 text-3xl font-bold ${misses >= 2 && t.p === s.tiles[placed.length] ? HINT : ""}`}><span data-part={t.k}>{t.p}</span></Drag>)}
@@ -215,21 +216,21 @@ export function Speak({ ex, english, mic, onSpoken, onDone }: GameProps) {
       <div className={`${TILE} py-6`}><span className="text-7xl">{w.pic}</span><span className={`font-extrabold ${s ? "text-3xl" : "text-5xl"}`}>{w.hi}</span><span className="text-muted">{w.rom}{english && `${w.rom ? " · " : ""}${w.en}`}</span></div>
       <Ear say={(slow) => speak(w.hi, slow)} />
       {useMic && <button className="btn btn-main btn-big" disabled={state === "listening"} onClick={record}>{state === "listening" ? "Listening…" : "🎤 Say it to me"}</button>}
-      <p className="min-h-8 text-xl font-bold" aria-live="polite">{state === "heard" ? "🌟 I heard you! शाबाश!" : state === "again" ? "Good try! Say it once more, or carry on." : ""}</p>
+      <p className="min-h-8 text-xl font-bold" aria-live="polite">{state === "heard" ? `🌟 I heard you! ${tr("शाबाश!", "ಭೇಷ್!")}` : state === "again" ? "Good try! Say it once more, or carry on." : ""}</p>
       <button className="btn btn-go btn-big" onClick={next}>I said it ➜</button>
     </Task>
   );
 }
 
 export function Chat(props: GameProps) {
-  const r = useRounds(props, { say: () => "यह क्या है?", fits: isThing });
+  const r = useRounds(props, { say: () => tr("यह क्या है?", "ಇದು ಏನು?"), fits: isThing });
   return (
     <Task task="chat" english={props.english} title="Talk with Mithu">
-      <div className="flex items-end gap-2 text-left"><Buddy who="parrot" size={90} mood={r.won ? "cheer" : "happy"} /><button className="card text-2xl font-bold" onClick={() => r.say()}>यह क्या है? 🔊</button></div>
+      <div className="flex items-end gap-2 text-left"><Buddy who="parrot" size={90} mood={r.won ? "cheer" : "happy"} /><button className="card text-2xl font-bold" onClick={() => r.say()}>{tr("यह क्या है?", "ಇದು ಏನು?")} 🔊</button></div>
       <p className="text-8xl">{r.target.pic}</p>
-      {r.won && <div className="flex justify-end"><p className="card border-good! text-2xl font-bold">यह {r.target.hi} है।</p></div>}
+      {r.won && <div className="flex justify-end"><p className="card border-good! text-2xl font-bold">{tr(`यह ${r.target.hi} है।`, `ಇದು ${r.target.hi}.`)}</p></div>}
       <div className="grid gap-3">
-        {r.choices.map((w) => <button key={w.id} data-word={w.id} onClick={() => { speak(`यह ${w.hi} है`); r.pick(w.id); }} className={`${TILE} min-h-16! text-2xl font-bold ${r.won && w.id === r.target.id ? RIGHT : r.hint && w.id === r.target.id ? HINT : ""}`}>यह {w.hi} है।</button>)}
+        {r.choices.map((w) => <button key={w.id} data-word={w.id} onClick={() => { speak(tr(`यह ${w.hi} है`, `ಇದು ${w.hi}`)); r.pick(w.id); }} className={`${TILE} min-h-16! text-2xl font-bold ${r.won && w.id === r.target.id ? RIGHT : r.hint && w.id === r.target.id ? HINT : ""}`}>{tr(`यह ${w.hi} है।`, `ಇದು ${w.hi}.`)}</button>)}
       </div>
     </Task>
   );
