@@ -29,6 +29,7 @@ import * as puzzles from "./puzzles";
 import * as quest from "./quest";
 import type { GameProps } from "./shared";
 import { KN, TA, TE, tr } from "../../lib/lang";
+import { ASK_STOP, BADGE_NAMES, HELLO_LINES, KEEP, MISSIONS, REWARDS, START, STOP, STORY_LINES } from "../../lib/hindi/child-text";
 
 const KEY = tr("quizmela-hindi", "quizmela-kannada", "quizmela-telugu", "quizmela-tamil");
 // the 3D library is large, so it only loads when the village is opened
@@ -92,6 +93,7 @@ export default function HindiApp() {
           : <>
               {!["story", "brain", "aaj", "garden", "kitchen", "quests"].includes(tab) && <Header p={p} me={me} />}
               {tab === "path" && <>
+                {!Object.keys(p.nodes).length && <button data-start className="btn btn-go btn-big min-h-28 flex-col gap-1 border-4 border-rani! text-3xl" onClick={() => open(WORLDS[0], "learn")}><span aria-hidden>▶</span><span>{START} · Start here</span></button>}
                 <button data-aaj className="btn btn-go btn-big min-h-24 text-3xl" onClick={() => { speak(tr("चलो खेलें।", "ಬನ್ನಿ ಆಡೋಣ.", "రండి ఆడుదాం.", "வாருங்கள், விளையாடலாம்.")); setTab("aaj"); }}><span className="text-3xl"><Icon e="☀️" /></span> {tr("आज", "ಇಂದು", "నేడు", "இன்று")} · Today</button>
                 <div className="grid grid-cols-2 gap-2">
                   <button className="btn btn-big flex-col gap-1" onClick={() => setTab("garden")}><span className="text-3xl"><Icon e="🌷" /></span> {tr("अक्षर बाग", "ಅಕ್ಷರ ತೋಟ", "అక్షరాల తోట", "எழுத்துத் தோட்டம்")}</button>
@@ -116,13 +118,13 @@ export default function HindiApp() {
               {tab === "today" && <Today p={p} />}
               {tab === "rewards" && <Rewards p={p} me={me} update={update} />}
               {tab === "parent" && <Parent p={p} update={update} />}
-              <nav aria-label="Sections" hidden={tab === "quests"} className="[&[hidden]]:hidden fixed inset-x-0 bottom-0 flex justify-center gap-1 border-t border-line bg-card p-2">
+              <nav aria-label="Sections" hidden={tab === "quests"} className="[&[hidden]]:hidden fixed inset-x-0 bottom-0 z-20 flex justify-center gap-1 border-t border-line bg-card p-2 pr-16">
                 {([["path", "🗺️", "Journey"], ["world", "🏘️", "World"], ["games", "🎮", "Games"], ["today", "🔥", "Today"], ["rewards", "🏆", "Rewards"], ["parent", "👪", "Grown-ups"]] as const).map(([id, icon, name]) => (
                   <button key={id} className={`btn min-w-0 flex-1 flex-col gap-0 px-0 text-xs ${tab === id || (tab === "brain" && id === "games") ? "border-rani!" : "border-transparent!"}`} aria-current={tab === id || (tab === "brain" && id === "games")} onClick={() => { setGame(""); setTab(id); }}><span className="text-3xl"><Icon e={icon} /></span>{name}</button>
                 ))}
               </nav>
             </>}
-        <ReadAll />
+        {!lesson && <ReadAll />}
       </div>
     </div>
   );
@@ -143,7 +145,7 @@ function Welcome({ p, update }: { p: Progress; update: Update }) {
         ))}
       </div>
       {/* the first tap also lets phones play sound */}
-      <button className="btn btn-go btn-big" onClick={() => { speak(tr("नमस्ते! चलो खेलें।", "ನಮಸ್ಕಾರ! ಬಾ ಆಡೋಣ.", "నమస్కారం! రా, ఆడుదాం.", "வணக்கம்! வா, விளையாடலாம்.")); play("go"); update((x) => ({ ...x, started: true })); }}>▶ Play</button>
+      <button className="btn btn-go btn-big" onClick={() => { speak(tr("नमस्ते! चलो खेलें।", "ನಮಸ್ಕಾರ! ಬಾ ಆಡೋಣ.", "నమస్కారం! రా, ఆడుదాం.", "வணக்கம்! வா, விளையாடலாம்.")); play("go"); scrollTo(0, 0); update((x) => ({ ...x, started: true })); }}>▶ Play</button>
       {leaving ? <Gate><Link href="/" className="btn btn-big">Go to QuizMela</Link></Gate>
         : <button type="button" className="text-link underline" onClick={() => setLeaving(true)}>👪 Back to QuizMela</button>}
     </div>
@@ -210,6 +212,7 @@ function Player({ lesson, p, update, onQuit, onFinish }: { lesson: Lesson; p: Pr
   const { world, node, exercises } = lesson;
   const [step, setStep] = useState(-1);
   const [oops, setOops] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const mistakes = useRef(0);
   const started = useRef(Date.now());
   const boss = node === "boss";
@@ -235,18 +238,27 @@ function Player({ lesson, p, update, onQuit, onFinish }: { lesson: Lesson; p: Pr
   }
   return (
     <div className="grid gap-4">
+      {leaving && <div role="dialog" aria-modal="true" aria-label="Stop this lesson?" className="fixed inset-0 z-40 grid place-content-center gap-4 bg-black/60 p-6 text-center">
+        <div className="card grid gap-4">
+          <Buddy who="mor" size={110} mood="oops" />
+          <p className="text-2xl font-bold">{ASK_STOP}<span className="block text-base font-normal text-muted">Stop this lesson?</span></p>
+          <button className="btn btn-go btn-big flex-col gap-0 text-2xl" onClick={() => setLeaving(false)}><span aria-hidden className="text-4xl">▶</span>{KEEP} · Keep playing</button>
+          <button className="btn btn-big flex-col gap-0" onClick={onQuit}><span aria-hidden className="text-3xl">🚪</span>{STOP} · Stop</button>
+        </div>
+      </div>}
       <div className="flex items-center gap-3">
-        <button className="btn btn-icon" aria-label="Leave lesson" onClick={onQuit}>✕</button>
+        <button className="btn btn-icon" aria-label="Leave lesson" onClick={() => { if (step < 0) return onQuit(); setLeaving(true); speak(ASK_STOP); }}>✕</button>
         <div className="h-4 flex-1 overflow-hidden rounded-full bg-line" role="progressbar" aria-label="Lesson progress" aria-valuenow={Math.max(0, step)} aria-valuemax={exercises.length}>
           <motion.div className={`h-full ${boss ? "bg-rani" : "bg-good"}`} animate={{ width: `${boss ? 100 - (Math.max(0, step) / exercises.length) * 100 : (Math.max(0, step) / exercises.length) * 100}%` }} />
         </div>
         <span className="font-bold">{boss ? "Boss 💪" : `${Math.max(0, step) + 1}/${exercises.length}`}</span>
+        <ReadAll inline />
       </div>
       {boss && step >= 0 && <motion.div key={step} className="flex justify-center" animate={{ x: [0, -14, 14, -8, 0], rotate: [0, -8, 8, 0] }}><Buddy who={world.guide} hat="👹" size={84} mood="oops" /></motion.div>}
       {!ex ? (
         <div className="grid justify-items-center gap-4 pt-8 text-center">
           <Buddy who={boss ? world.guide : "mor"} hat={boss ? "👹" : ""} size={150} mood="cheer" />
-          <p className="card text-2xl font-bold">{boss ? `The naughty ${NAMES[world.guide]} mask is here! ` : ""}{node === "learn" ? STORY[world.id] : HELLO[node]}</p>
+          <button className="card grid gap-1 text-2xl font-bold" onClick={() => speak(node === "learn" ? STORY_LINES[world.id] : HELLO_LINES[node])}><span>{node === "learn" ? STORY_LINES[world.id] : HELLO_LINES[node]} 🔊</span><span className="text-base font-normal text-muted">{boss ? `The naughty ${NAMES[world.guide]} mask is here! ` : ""}{node === "learn" ? STORY[world.id] : HELLO[node]}</span></button>
           <button className="card text-xl font-bold" onClick={() => speak(SAYS[world.guide][0])}>{NAMES[world.guide]}: {SAYS[world.guide][0]} 🔊<span className="block text-base font-normal text-muted">{SAYS[world.guide][1]}</span></button>
           <button className="btn btn-go btn-big" onClick={() => { play("go"); since.current = Date.now(); setStep(0); }}>Let's go ▶</button>
         </div>
@@ -281,14 +293,14 @@ function Done({ result: r, p, onNext, onMap }: { result: Result; p: Progress; on
 
 function Today({ p }: { p: Progress }) {
   const d = today(p), due = dueWords(p).length;
-  const missions: [string, number, number][] = [["Finish 2 lessons", d.lessons, 2], ["Get 10 answers right", d.right, 10], ["Say 3 words out loud", d.spoken, 3]];
+  const missions: [string, string, number, number][] = [[MISSIONS.lessons, "Finish 2 lessons", d.lessons, 2], [MISSIONS.right, "Get 10 answers right", d.right, 10], [MISSIONS.spoken, "Say 3 words out loud", d.spoken, 3]];
   const now = new Date();
   const first = new Date(now.getFullYear(), now.getMonth(), 1).getDay();
   const length = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   return (
     <div className="grid gap-4">
-      <section className="card grid gap-3"><h2 className="text-2xl font-extrabold">Today's missions</h2>
-        {missions.map(([name, n, of]) => <p key={name} className="flex justify-between font-bold"><span>{n >= of ? "✅" : "⬜"} {name}</span><span>{Math.min(n, of)}/{of}</span></p>)}
+      <section className="card grid gap-3"><h2 className="text-2xl font-extrabold">{MISSIONS.title}<span className="block text-base font-semibold text-muted">Today's missions</span></h2>
+        {missions.map(([hi, name, n, of]) => <p key={name} className="flex items-center justify-between gap-2 text-lg font-bold"><span>{n >= of ? "✅" : "⬜"} {hi}<span className="block text-sm font-normal text-muted">{name}</span></span><span>{Math.min(n, of)}/{of}</span></p>)}
         {due > 0 && <p className="text-muted">🔁 {due} word{due > 1 ? "s are" : " is"} waiting to be remembered. A Review lesson brings them back.</p>}
       </section>
       <section className="card grid gap-2"><h2 className="text-2xl font-extrabold">🔥 {streak(p)} day{streak(p) === 1 ? "" : "s"} in a row</h2>
@@ -300,6 +312,7 @@ function Today({ p }: { p: Progress }) {
             return <span key={i} aria-label={`${i + 1}${played ? ", played" : ""}`} className={`rounded-full py-1 ${played ? "bg-marigold font-bold text-ink-night" : i + 1 === now.getDate() ? "border-2 border-rani" : ""}`}>{i + 1}</span>;
           })}
         </div>
+        <p className="text-lg font-bold">{MISSIONS.days}</p>
         <p className="text-muted">Every day you play lights up. Missed one? Just play today!</p>
       </section>
     </div>
@@ -316,13 +329,13 @@ function Rewards({ p, me, update }: { p: Progress; me: Guide; update: Update }) 
   });
   return (
     <div className="grid gap-4">
-      <section className="card grid gap-2"><h2 className="text-2xl font-extrabold">Badges</h2>
-        <div className="grid grid-cols-3 gap-2 text-center">{BADGES.map(([icon, name, got]) => <div key={name} className={`rounded-2xl border-2 border-line p-2 ${got(p) ? "border-marigold! bg-marigold/15" : "text-muted"}`}><p className={`text-4xl ${got(p) ? "" : "opacity-45 grayscale"}`}>{icon}</p><p className="text-sm font-bold">{name}</p></div>)}</div>
+      <section className="card grid gap-2"><h2 className="text-2xl font-extrabold">{REWARDS.badges} · Badges</h2>
+        <div className="grid grid-cols-3 gap-2 text-center">{BADGES.map(([icon, name, got]) => <div key={name} className={`rounded-2xl border-2 border-line p-2 ${got(p) ? "border-marigold! bg-marigold/15" : "text-muted"}`}><p className={`text-4xl ${got(p) ? "" : "opacity-45 grayscale"}`}>{icon}</p><p className="text-sm font-bold">{BADGE_NAMES[name]}</p><p className="text-xs">{name}</p></div>)}</div>
       </section>
-      <section className="card grid gap-2"><h2 className="text-2xl font-extrabold">Friends you have won</h2><p className="text-muted">Beat a world's boss to collect its friend.</p>
+      <section className="card grid gap-2"><h2 className="text-2xl font-extrabold">{REWARDS.friends}<span className="block text-base font-semibold text-muted">Friends you have won</span></h2><p className="text-muted">Beat a world's boss to collect its friend.</p>
         <div className="flex flex-wrap gap-2">{WORLDS.map((w) => <div key={w.id} className="grid justify-items-center text-center"><div className={p.nodes[`${w.id}:boss`] ? "" : "opacity-30 grayscale"}><Buddy who={w.guide} size={52} /></div><p className="max-w-16 text-xs">{w.name}</p></div>)}</div>
       </section>
-      <section className="card grid justify-items-center gap-2"><h2 className="text-2xl font-extrabold">Shop · 🪙 {p.coins}</h2><Buddy who={me} hat={p.hat} size={110} mood="cheer" />
+      <section className="card grid justify-items-center gap-2"><h2 className="text-2xl font-extrabold">{REWARDS.shop} · Shop · 🪙 {p.coins}</h2><Buddy who={me} hat={p.hat} size={110} mood="cheer" />
         {(["hat", "scene"] as const).map((kind) => (
           <div key={kind} className="flex flex-wrap justify-center gap-2">{SHOP[kind].map((item) => (
             <button key={item} className={`btn flex-col gap-0 text-3xl ${p[kind] === item ? "border-rani!" : ""}`} aria-pressed={p[kind] === item} disabled={!p.owned.includes(item) && p.coins < (kind === "hat" ? 30 : 50)} onClick={() => buy(kind, item)}>

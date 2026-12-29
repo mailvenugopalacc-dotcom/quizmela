@@ -10,19 +10,22 @@ import { play } from "../../lib/sound";
 import Buddy from "./Buddy";
 import { Drag, Ear, HINT, RIGHT, Task, TILE, useRounds, useTimers, type GameProps } from "./shared";
 import { tr } from "../../lib/lang";
+import { TOUCH } from "../../lib/hindi/child-text";
 
 export function Intro({ ex, english, onDone }: GameProps) {
   const [i, setI] = useState(0);
+  const [touched, setTouched] = useState(false);
   const w = ex.words[i];
-  useEffect(() => { if (i) speak(w.hi); else speakAll([TASKS.intro[0], w.hi]); }, [i]);
+  useEffect(() => { if (i) speak(w.hi); else speakAll([TASKS.intro[0], w.hi, TOUCH]); }, [i]);
   return (
     <Task task="intro" english={english} title={`New word ${i + 1} of ${ex.words.length}`}>
-      <motion.button key={w.id} initial={{ scale: 0.6, rotate: -6 }} animate={{ scale: 1, rotate: 0 }} className={`${TILE} py-8`} onClick={() => speak(w.hi)}>
+      <motion.button key={w.id} initial={{ scale: 0.6, rotate: -6 }} animate={{ scale: 1, rotate: 0 }} data-new className={`${TILE} py-8 ${touched ? "" : HINT}`} onClick={() => { setTouched(true); play("tick"); speak(w.hi); }}>
         <span className="text-8xl">{w.pic}</span><span className="text-6xl font-extrabold">{w.hi}</span>
         <span className="text-xl text-muted">{w.rom}{english && ` · ${w.en}`}</span>
       </motion.button>
       <Ear say={(slow) => speak(w.hi, slow)} />
-      <button className="btn btn-main btn-big" onClick={() => (i + 1 < ex.words.length ? setI(i + 1) : onDone())}>Next ➜</button>
+      {!touched && <p className="text-center text-2xl font-bold"><span aria-hidden className="inline-block animate-bounce">👆</span> {TOUCH}</p>}
+      <button className="btn btn-main btn-big" disabled={!touched} onClick={() => { if (i + 1 >= ex.words.length) return onDone(); setTouched(false); setI(i + 1); }}>Next ➜</button>
     </Task>
   );
 }

@@ -36,6 +36,7 @@ def click(loc):
 def act(page, title):
     words = page.locator("[data-word]")
     if title.startswith("New word"):
+        click(page.locator("[data-new]"))
         click(page.get_by_role("button", name="Next"))
     elif title == "Tap a picture, then its word":
         for el in page.locator("[data-pic]:enabled").all():
@@ -46,6 +47,7 @@ def act(page, title):
             key = el.get_attribute("data-slot")
             label = page.locator("button", has=page.locator(f'[data-word="{key}"]'))
             if n == 0 and title not in seen:
+                label.scroll_into_view_if_needed()  # a child scrolls to a word below the screen
                 a, b = label.bounding_box(), el.bounding_box()
                 page.mouse.move(a["x"] + a["width"] / 2, a["y"] + a["height"] / 2); page.mouse.down()
                 page.mouse.move(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2, steps=8); page.mouse.up()
@@ -86,6 +88,7 @@ def act(page, title):
         for n, k in enumerate(keys):
             tile = page.locator("button", has=page.locator(f'[data-part="{k}"]'))
             if n == 0 and title not in seen:
+                tile.scroll_into_view_if_needed()
                 a, b = tile.bounding_box(), page.locator("[data-drop]").bounding_box()
                 page.mouse.move(a["x"] + a["width"] / 2, a["y"] + a["height"] / 2); page.mouse.down()
                 page.mouse.move(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2, steps=8); page.mouse.up()

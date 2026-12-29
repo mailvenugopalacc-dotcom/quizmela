@@ -21,7 +21,7 @@ function lines(): [HTMLElement, string][] {
 
 const unlight = () => document.querySelectorAll("[data-reading]").forEach((e) => e.removeAttribute("data-reading"));
 
-export default function ReadAll() {
+export default function ReadAll({ inline }: { inline?: boolean }) {
   const read = () => {
     const all = lines();
     const next = (i: number) => {
@@ -34,5 +34,6 @@ export default function ReadAll() {
     addEventListener("pointerdown", unlight, { once: true });
     next(0);
   };
-  return <button type="button" data-readall className="no-print btn btn-icon fixed right-2 bottom-28 z-50 text-2xl" aria-label={tr("सब सुनाओ", "ಎಲ್ಲಾ ಹೇಳು", "అన్నీ వినిపించు", "எல்லாம் சொல்")} onClick={read}><Icon e="👂" /></button>;
+  // in a lesson it sits in the top row; elsewhere it floats in the bottom corner, beside the tabs
+  return <button type="button" data-readall className={`no-print btn btn-icon z-50 text-2xl ${inline ? "relative" : "fixed right-2 bottom-2"}`} aria-label={tr("सब सुनाओ", "ಎಲ್ಲಾ ಹೇಳು", "అన్నీ వినిపించు", "எல்லாம் சொல்")} onClick={read}><Icon e="👂" /></button>;
 }
