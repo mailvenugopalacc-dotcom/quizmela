@@ -83,9 +83,9 @@ export default function HindiApp() {
   return (
     <div data-theme="light" lang="en" className="screen select-none" style={{ backgroundImage: SCENES[p.scene] }}>
       <div className="mx-auto grid max-w-xl gap-4 px-4 pt-3 pb-44">
-        {KN && <p className="card p-3 text-center text-sm">Kannada draft: not yet checked by a Kannada speaker. No recorded voice yet, so sound needs a Kannada voice on this device.</p>}
-        {TE && <p className="card p-3 text-center text-sm">Telugu draft: not yet checked by a Telugu speaker. No recorded voice, so sound needs a Telugu voice on this device.</p>}
-        {TA && <p className="card p-3 text-center text-sm">Tamil draft: not yet checked by a Tamil speaker. No recorded voice, so sound needs a Tamil voice on this device.</p>}
+        {KN && !lesson && <p className="card p-3 text-center text-sm">Kannada draft: not yet checked by a Kannada speaker. No recorded voice yet, so sound needs a Kannada voice on this device.</p>}
+        {TE && !lesson && <p className="card p-3 text-center text-sm">Telugu draft: not yet checked by a Telugu speaker. No recorded voice, so sound needs a Telugu voice on this device.</p>}
+        {TA && !lesson && <p className="card p-3 text-center text-sm">Tamil draft: not yet checked by a Tamil speaker. No recorded voice, so sound needs a Tamil voice on this device.</p>}
         {!p.started ? <Welcome p={p} update={update} />
           : resting && tab !== "parent" ? <div className="grid justify-items-center gap-4 pt-10 text-center"><Buddy who="mor" size={150} /><h1 className="text-3xl font-extrabold">{tr("फिर मिलेंगे!", "ಮತ್ತೆ ಸಿಗೋಣ!", "మళ్ళీ కలుద్దాం!", "மீண்டும் சந்திப்போம்!")} See you tomorrow!</h1><p className="text-xl">You played a lot today. Time to rest your eyes.</p><button className="btn" onClick={() => setTab("parent")}>👪 Grown-ups</button></div>
           : result ? <Done result={result} p={p} onNext={() => { const [w, n] = nextNode(p).split(":"); open(WORLDS.find((x) => x.id === w)!, n as NodeKey); }} onMap={() => setResult(null)} />

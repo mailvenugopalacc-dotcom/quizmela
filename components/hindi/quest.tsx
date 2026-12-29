@@ -59,13 +59,13 @@ export function Puzzle({ ex, english, onAnswer, onMiss, onDone }: GameProps) {
       <p className="text-muted">Drag each word onto its picture, or tap the word and then the picture</p>
       <motion.div className={`grid grid-cols-2 overflow-hidden rounded-3xl border-8 border-marigold ${full ? "" : "gap-1 bg-line"}`} animate={full ? { rotate: [0, -3, 3, 0], scale: [1, 1.05, 1] } : {}}>
         {slots.map((w) => (
-          <button key={w.id} data-drop={w.id} data-slot={w.id} aria-label={`Picture of ${w.en}`} onClick={() => held && place(held, w.id)} className={`grid h-32 cursor-pointer place-items-center text-6xl ${done.includes(w.id) ? "bg-gradient-to-br from-sky-200 to-good/40" : "bg-card"}`}>
+          <button key={w.id} data-drop={w.id} data-slot={w.id} aria-label={`Picture of ${w.en}`} onClick={() => held && place(held, w.id)} className={`grid h-24 cursor-pointer place-items-center text-5xl ${done.includes(w.id) ? "bg-gradient-to-br from-sky-200 to-good/40" : "bg-card"}`}>
             <span className={done.includes(w.id) ? "" : "opacity-30 grayscale"}>{w.pic}</span>{done.includes(w.id) && <span className="text-2xl font-bold">{w.hi}</span>}
           </button>
         ))}
       </motion.div>
-      <div className="flex min-h-20 flex-wrap justify-center gap-3">
-        {tray.map((w) => !done.includes(w.id) && <Drag key={w.id} label={w.hi} onUse={(on) => { if (on) place(w, on); else { setHeld(w); speak(w.hi); } }} className={`${TILE} min-h-16! px-4 text-3xl font-bold ${held?.id === w.id ? "border-marigold!" : ""}`}><span data-word={w.id}>{w.hi}</span></Drag>)}
+      <div className="grid min-h-20 grid-cols-2 content-start gap-3">
+        {tray.map((w) => !done.includes(w.id) && <Drag key={w.id} label={w.hi} onUse={(on) => { if (on) place(w, on); else { setHeld(w); speak(w.hi); } }} className={`${TILE} min-h-16! px-2 text-2xl font-bold ${held?.id === w.id ? "border-marigold!" : ""}`}><span data-word={w.id}>{w.hi}</span></Drag>)}
       </div>
       {full && <p className="text-3xl">🧩 Picture complete!</p>}
     </Task>
