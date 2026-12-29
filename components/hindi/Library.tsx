@@ -67,7 +67,7 @@ export default function Library({ p, update, first = "", onBrain }: { p: Progres
       <div className="grid grid-cols-2 gap-3">
         {BRAIN.map((g) => (
           <button key={g.id} data-brain={g.id} onClick={() => { play("join"); onBrain(g.id); }} className="grid min-h-40 cursor-pointer content-end justify-items-center gap-1 rounded-3xl border-b-8 bg-cover bg-center p-2 text-center text-ink-night shadow-md" style={{ borderColor: g.color, backgroundColor: g.color, backgroundImage: g.id === "smriti" ? undefined : `url(/hindi/games/thumb-${g.id}.webp)` }}>
-            <span className="text-4xl drop-shadow-lg" aria-hidden><Icon e={g.icon} /></span>
+            <span className="grid h-16 w-16 place-items-center rounded-full bg-white/95 text-4xl shadow-md" aria-hidden><Icon e={g.icon} /></span>
             <span className="w-full rounded-2xl bg-white/95 px-1 py-1">
               <b className="block text-lg leading-snug" lang={LANG}>{g.name}</b>
               {p.brain[g.id] && <span className="block text-sm">Level {p.brain[g.id].level + 1}{p.brain[g.id].best > 0 && ` · Best ${p.brain[g.id].best}`}</span>}
