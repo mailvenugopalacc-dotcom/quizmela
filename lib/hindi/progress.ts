@@ -2,6 +2,7 @@
 import type { BrainStat } from "./brain";
 import type { Quest, Skill } from "./engine";
 import type { Stop } from "./road";
+import type { Market } from "./market";
 export type WordStat = { box: number; due: string; right: number; wrong: number };
 export type Day = { seconds: number; xp: number; lessons: number; right: number; listen: number; spoken: number; goalPaid?: boolean };
 export type Progress = {
@@ -22,6 +23,7 @@ export type Progress = {
   signs: Record<string, { right: number; total: number; done: boolean }>;
   quests: Record<string, Quest>; skills: Record<string, Skill>;
   road?: { day: string; stops: Stop[]; done: number };
+  market?: Market; // the market errand in progress, so it carries on after a reload
 };
 /** `at` is the scene to resume from; `words` says whether each was right first time, the latest time it was asked. */
 export type StoryStat = { at: number; done: string; words: Record<string, boolean> };

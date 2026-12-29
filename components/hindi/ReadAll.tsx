@@ -1,9 +1,10 @@
 "use client";
 // For children who cannot read yet: says every word on the screen, one after another, lighting each as it goes.
+import { Icon } from "./Icon";
 import { speak } from "../../lib/hindi/speech";
 import { tr } from "../../lib/lang";
 
-const SCRIPT = /[\u0900-\u0963\u0966-\u097F\u0C00-\u0CFF]/;
+const SCRIPT = /[\u0900-\u0963\u0966-\u097F\u0B80-\u0CFF]/;
 
 /** What is on screen to read, in order: one entry per button, or per element for plain text. */
 function lines(): [HTMLElement, string][] {
@@ -33,5 +34,5 @@ export default function ReadAll() {
     addEventListener("pointerdown", unlight, { once: true });
     next(0);
   };
-  return <button type="button" data-readall className="no-print btn btn-icon fixed right-2 bottom-28 z-50 text-2xl" aria-label={tr("सब सुनाओ", "ಎಲ್ಲಾ ಹೇಳು", "అన్నీ వినిపించు")} onClick={read}>👂</button>;
+  return <button type="button" data-readall className="no-print btn btn-icon fixed right-2 bottom-28 z-50 text-2xl" aria-label={tr("सब सुनाओ", "ಎಲ್ಲಾ ಹೇಳು", "అన్నీ వినిపించు", "எல்லாம் சொல்")} onClick={read}><Icon e="👂" /></button>;
 }

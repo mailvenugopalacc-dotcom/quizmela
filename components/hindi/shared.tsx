@@ -7,7 +7,7 @@ import { shuffle, type Exercise } from "../../lib/hindi/lesson";
 import { speak, speakAll } from "../../lib/hindi/speech";
 import { TASKS, type TaskId } from "../../lib/hindi/tasks";
 import { play } from "../../lib/sound";
-import { LANG } from "../../lib/lang";
+import { LANG, TA } from "../../lib/lang";
 
 export type GameProps = {
   ex: Exercise; english: boolean; mic: boolean;
@@ -131,4 +131,6 @@ export type Play = {
 };
 /** ring from the second miss, bounce from the third */
 export const help = (hint: number, right: boolean) => (right && hint >= 2 ? `ring-4 ring-marigold ${hint >= 3 ? "animate-bounce" : ""}` : "");
-export const CHOICE = "btn min-h-16 min-w-16 whitespace-normal text-2xl";
+// Tamil words are long: each button keeps its word's width and the row wraps
+export const CHOICE = TA ? "btn min-h-16 min-w-fit flex-auto whitespace-normal text-xl" : "btn min-h-16 min-w-16 whitespace-normal text-2xl";
+export const ROW = TA ? "flex flex-wrap justify-center gap-2" : "grid grid-cols-3 gap-2";

@@ -14,7 +14,7 @@ const HIDES = ["🌿", "🌳", "🌴", "🪨", "🍄", "🌾"];
 
 /** A wide jungle to walk through: the animals are hiding in different places. */
 export function Jungle(props: GameProps) {
-  const r = useRounds(props, { listening: true, task: "jungle", say: (w) => tr(`${w.hi} कहाँ है?`, `${w.hi} ಎಲ್ಲಿದೆ?`, `${w.hi} ఎక్కడ ఉంది?`) });
+  const r = useRounds(props, { listening: true, task: "jungle", say: (w) => tr(`${w.hi} कहाँ है?`, `${w.hi} ಎಲ್ಲಿದೆ?`, `${w.hi} ఎక్కడ ఉంది?`, `${w.hi} எங்கே?`) });
   const path = useRef<HTMLDivElement>(null);
   const animals = useMemo(() => shuffle(props.ex.pool).slice(0, 6), []);
   const hidden = useMemo(() => shuffle([...props.ex.words, ...animals.filter((a) => !props.ex.words.some((w) => w.id === a.id))].slice(0, 6)), []);
@@ -28,7 +28,7 @@ export function Jungle(props: GameProps) {
   }
   return (
     <Task task="jungle" english={props.english} title="Jungle Explorer">
-      <button className="card text-2xl font-bold" onClick={() => r.say()}>{tr(`${r.target.hi} कहाँ है?`, `${r.target.hi} ಎಲ್ಲಿದೆ?`, `${r.target.hi} ఎక్కడ ఉంది?`)} 🔊</button>
+      <button className="card text-2xl font-bold" onClick={() => r.say()}>{tr(`${r.target.hi} कहाँ है?`, `${r.target.hi} ಎಲ್ಲಿದೆ?`, `${r.target.hi} ఎక్కడ ఉంది?`, `${r.target.hi} எங்கே?`)} 🔊</button>
       <Ear say={r.say} />
       <div ref={path} className="overflow-x-auto rounded-3xl bg-gradient-to-b from-sky-200/50 to-good/50">
         <div className="relative h-64 w-[880px]">
@@ -107,7 +107,7 @@ export function Echo({ ex, english, mic, onSpoken, onDone }: GameProps) {
     onSpoken();
     play("win");
     setTurn("done");
-    speak(`${tr("शाबाश!", "ಭೇಷ್!", "భేష్!")} ${w.hi}`);
+    speak(`${tr("शाबाश!", "ಭೇಷ್!", "భేష్!", "சபாஷ்!")} ${w.hi}`);
     later(() => { if (i + 1 < ex.words.length) { setI(i + 1); setTurn("parrot"); } else onDone(); }, 1600);
   }
   return (
@@ -115,7 +115,7 @@ export function Echo({ ex, english, mic, onSpoken, onDone }: GameProps) {
       <div className="flex justify-center"><Buddy key={turn} who="parrot" size={140} mood={turn === "done" || turn === "heard" ? "cheer" : "happy"} /></div>
       <p className="card text-5xl font-extrabold">{w.pic} {w.hi}<span className="block text-base font-normal text-muted">{w.rom}{english && ` · ${w.en}`}</span></p>
       <Ear say={(slow) => speak(w.hi, slow)} />
-      <p className="min-h-8 text-2xl font-bold" aria-live="polite">{turn === "parrot" ? "👂 Listen to Mithu…" : turn === "done" ? tr("🌟 शाबाश!", "🌟 ಭೇಷ್!", "🌟 భేష్!") : turn === "heard" ? "🌟 I heard you!" : turn === "again" ? "Good try! Again, or carry on." : "🗣️ Your turn! Say it!"}</p>
+      <p className="min-h-8 text-2xl font-bold" aria-live="polite">{turn === "parrot" ? "👂 Listen to Mithu…" : turn === "done" ? tr("🌟 शाबाश!", "🌟 ಭೇಷ್!", "🌟 భేష్!", "🌟 சபாஷ்!") : turn === "heard" ? "🌟 I heard you!" : turn === "again" ? "Good try! Again, or carry on." : "🗣️ Your turn! Say it!"}</p>
       {useMic && <button className="btn btn-main btn-big" disabled={turn === "done"} onClick={record}>🎤 Say it to Mithu</button>}
       <button className="btn btn-go btn-big" disabled={turn === "parrot" || turn === "done"} onClick={next}>I said it ➜</button>
     </Task>

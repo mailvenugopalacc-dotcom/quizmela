@@ -1,6 +1,7 @@
 // The quest games after Treasure Hunt: content lives in quests.json, this deals rounds and picks what to practise.
 import knData from "../kannada/quests.json";
 import hiData from "./quests.json";
+import taData from "../tamil/quests.json";
 import teData from "../telugu/quests.json";
 import { tr } from "../lang";
 import { shuffle } from "./lesson";
@@ -29,7 +30,7 @@ export type Game = {
   /** speaking and making games have no wrong answer, so nothing is scored as a skill */ free: boolean;
   /** this game's own sky and props */ back: string; deco: string;
 };
-const data = tr<{ games: unknown; pics: unknown }>(hiData, knData, teData);
+const data = tr<{ games: unknown; pics: unknown }>(hiData, knData, teData, taData);
 export const GAMES = data.games as unknown as Game[];
 export const PICS = data.pics as Record<string, string>;
 
@@ -51,9 +52,9 @@ export const bins = (level: Level) => [...new Set(level.items.map((i) => i.a[0])
 /** Skill names for grown-ups: the game and level, unless a better name is given below. */
 export const SKILLS: Record<string, string> = {
   ...Object.fromEntries(GAMES.flatMap((g) => g.levels.map((l) => [l.skill, `${g.en}: ${l.en}`]))),
-  "shabd-naam": "Names of things", rang: "Colours", sthan: "Above and below", sangya: tr("Nouns (संज्ञा)", "Nouns (ನಾಮಪದ)", "Nouns (నామవాచకం)"), ling: tr("Gender (लिंग)", "Gender (ಲಿಂಗ)", "Gender (లింగం)"),
-  kriya: "Action words", "kriya-vastu": "Action with a thing", "kriya-kram": "Two actions in order", vachan: tr("One and many (वचन)", "One and many (ವಚನ)", "One and many (వచనం)"), vilom: tr("Opposites (विलोम)", "Opposites (ವಿರುದ್ಧ ಪದ)", "Opposites (వ్యతిరేక పదాలు)"),
-  "matra-aa": tr("Vowel sign ा", "Vowel sign ಾ", "Vowel sign ా"), "matra-i": tr("Vowel signs ि ी", "Vowel signs ಿ ೀ", "Vowel signs ి ీ"), "matra-u": tr("Vowel signs ु ू", "Vowel signs ು ೂ", "Vowel signs ు ూ"), vakya: "Word order", "vakya-visheshan": "Sentences with describing words",
+  "shabd-naam": "Names of things", rang: "Colours", sthan: "Above and below", sangya: tr("Nouns (संज्ञा)", "Nouns (ನಾಮಪದ)", "Nouns (నామవాచకం)", "Nouns (பெயர்ச்சொல்)"), ling: tr("Gender (लिंग)", "Gender (ಲಿಂಗ)", "Gender (లింగం)", "Gender (பால்)"),
+  kriya: "Action words", "kriya-vastu": "Action with a thing", "kriya-kram": "Two actions in order", vachan: tr("One and many (वचन)", "One and many (ವಚನ)", "One and many (వచనం)", "One and many (ஒருமை, பன்மை)"), vilom: tr("Opposites (विलोम)", "Opposites (ವಿರುದ್ಧ ಪದ)", "Opposites (వ్యతిరేక పదాలు)", "Opposites (எதிர்ச்சொல்)"),
+  "matra-aa": tr("Vowel sign ा", "Vowel sign ಾ", "Vowel sign ా", "Vowel sign ா"), "matra-i": tr("Vowel signs ि ी", "Vowel signs ಿ ೀ", "Vowel signs ి ీ", "Vowel signs ி ீ"), "matra-u": tr("Vowel signs ु ू", "Vowel signs ು ೂ", "Vowel signs ు ూ", "Vowel signs ு ூ"), vakya: "Word order", "vakya-visheshan": "Sentences with describing words",
   "vakya-sanyukt": "Two-part sentences", "padhna-sthan": "Reading place words", "padhna-nahin": "Reading 'not this, that'", "padhna-anuman": "Reading and working it out",
   "kahani-kram": "Order of events", "kahani-padhna": "Ordering written lines",
 };

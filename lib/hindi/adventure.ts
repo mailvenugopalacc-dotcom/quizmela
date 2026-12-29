@@ -1,6 +1,7 @@
 // More Hindi games. Like grammar.ts this is only data; the engines are in components/hindi.
 import { KN_ACTS } from "../kannada/grammar";
 import { TE_ACTS } from "../telugu/grammar";
+import { TA_ACTS } from "../tamil/grammar";
 import { tr } from "../lang";
 import type { Activity, Repair, Sort, Transform } from "./grammar";
 
@@ -20,7 +21,7 @@ export type Spell = { pic: string; en: string; letters: string[]; extra: string[
 /** Say it to the parrot. Nothing here is ever marked wrong. */
 export type Parrot = { pic: string; say: string; en: string };
 const HINDI_ACTS: [id: string, pic: string, word: string][] = [["milk", "🥛", "दूध"], ["food", "🫓", "रोटी"], ["ball", "⚽", "गेंद"], ["bath", "🛁", "नहाना"], ["sleep", "🛏️", "सोना"], ["sit", "🪑", "बैठो"], ["jump", "⬆️", "कूदो"], ["dance", "🎵", "नाचो"]];
-export const ACTS = tr(HINDI_ACTS, KN_ACTS, TE_ACTS);
+export const ACTS = tr(HINDI_ACTS, KN_ACTS, TE_ACTS, TA_ACTS);
 export type Scene = { back: string; things: [pic: string, name: string][]; spots: [pic: string, noun: string, rel: string][] };
 
 const order = (pic: string, ask: string, parts: string, extra: string, why: string, gap: "" | " " = "", say?: string): Order =>

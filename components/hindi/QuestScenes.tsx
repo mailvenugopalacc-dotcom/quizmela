@@ -6,8 +6,9 @@ import { shuffle } from "../../lib/hindi/lesson";
 import { PICS } from "../../lib/hindi/quests";
 import { canListen, listenFor, speak } from "../../lib/hindi/speech";
 import { words } from "../../lib/hindi/words";
+import { TA } from "../../lib/lang";
 import { play } from "../../lib/sound";
-import { CHOICE, help, TILE, useTimers, type Play } from "./shared";
+import { CHOICE, help, ROW, TILE, useTimers, type Play } from "./shared";
 
 const pic = (w: string) => PICS[w] ?? "";
 const mixed = (first: string[], rest: string[]) => () => shuffle([...first, ...rest]);
@@ -39,7 +40,7 @@ function Missing({ item, won, hint, miss, win }: Play) {
         {(won ? all : gone ? left : all).map((w) => <motion.li key={w} initial={{ scale: 0 }} animate={{ scale: 1 }} className="card grid justify-items-center p-2">{big(pic(w), "text-4xl")}<b lang={words(w).lang}>{w}</b></motion.li>)}
       </ul>
       {!gone ? <button type="button" data-hide className="btn btn-go btn-big justify-self-center" onClick={() => { play("go"); setGone(true); speak(item.clue); }}>{words(item.clue).hide}</button>
-        : <div className="grid grid-cols-3 gap-2">{choices.map((c) => <button key={c} type="button" data-choice={c} className={`${CHOICE} ${help(hint, c === item.a[0])}`} onClick={() => !won && (c === item.a[0] ? win(item.why, 2000) : miss(words(c).stillHere(c)))}>{c}</button>)}</div>}
+        : <div className={ROW}>{choices.map((c) => <button key={c} type="button" data-choice={c} className={`${CHOICE} ${help(hint, c === item.a[0])}`} onClick={() => !won && (c === item.a[0] ? win(item.why, 2000) : miss(words(c).stillHere(c)))}>{c}</button>)}</div>}
     </>
   );
 }
@@ -51,7 +52,7 @@ function Pick({ item, won, hint, miss, win }: Play) {
     <>
       {item.show && item.show !== item.clue && <p lang={words(item.p + item.a[0]).lang} className="card p-3 text-center text-lg font-bold">{item.show}</p>}
       <motion.p key={String(won)} initial={won ? { rotate: -20, scale: 0.6 } : false} animate={{ rotate: 0, scale: 1 }} className="min-h-20 justify-self-center">{big(item.hide && !won ? "🎧" : item.pic || (won ? "✨" : "❓"))}</motion.p>
-      <div className={`grid gap-2 ${item.emoji ? "grid-cols-3" : ""}`}>{choices.map((c) => (
+      <div className={item.emoji ? ROW : "grid gap-2"}>{choices.map((c) => (
         <button key={c} type="button" data-choice={c} onClick={() => !won && (c === item.a[0] ? win(item.why, 2200) : miss(item.why && !item.emoji ? item.why : words(c).itIs(c)))}
           className={`${CHOICE} ${item.emoji ? "flex-col gap-0" : "text-xl"} ${help(hint, c === item.a[0])} ${won && c === item.a[0] ? "border-good! bg-good/15!" : ""}`}>
           {item.emoji && big(pic(c), "text-4xl")}<span lang={words(c).lang}>{c}</span></button>
@@ -97,7 +98,7 @@ function Catch({ item, won, hint, miss, step, win }: Play) {
   };
   return (
     <>
-      <div className="grid grid-cols-3 gap-2">{things.map((w, i) => <motion.button key={w} type="button" data-choice={w} onClick={() => tap(w)} animate={{ x: [0, i % 2 ? 7 : -7, 0] }} transition={{ repeat: Infinity, duration: 2.4 + i * 0.2 }} className={`${CHOICE} flex-col gap-0 ${got.includes(w) ? "invisible" : ""} ${help(hint, item.a.includes(w))}`}>{big(pic(w), "text-4xl")}<span lang={words(w).lang}>{w}</span></motion.button>)}</div>
+      <div className={ROW}>{things.map((w, i) => <motion.button key={w} type="button" data-choice={w} onClick={() => tap(w)} animate={{ x: [0, i % 2 ? 7 : -7, 0] }} transition={{ repeat: Infinity, duration: 2.4 + i * 0.2 }} className={`${CHOICE} flex-col gap-0 ${got.includes(w) ? "invisible" : ""} ${help(hint, item.a.includes(w))}`}>{big(pic(w), "text-4xl")}<span lang={words(w).lang}>{w}</span></motion.button>)}</div>
       <p className="card grid justify-items-center p-2" role="group" aria-label={`Basket: ${got.length} of ${item.a.length}`}><span aria-hidden className="min-h-10 text-3xl">🧺 {got.map(pic).join("")}</span></p>
     </>
   );
@@ -110,17 +111,19 @@ const CHANGE: Record<string, TargetAndTransition> = {
   "ಉದ್ದ ಮಾಡು": { height: 170, width: 80 }, "ಅಗಲ ಮಾಡು": { width: 220, height: 80 }, "ದುಂಡಗೆ ಮಾಡು": { borderRadius: 100 }, "ಓರೆ ಮಾಡು": { rotate: 30 }, "ಮಾಯ ಮಾಡು": { opacity: 0 }, "ಮತ್ತೆ ತೋರಿಸು": { opacity: 1 },
   "పెద్దది చేయి": { scale: 1.6 }, "చిన్నది చేయి": { scale: 0.5 }, "ఎర్రగా చేయి": { backgroundColor: "#e5383b" }, "నీలంగా చేయి": { backgroundColor: "#3a78e0" }, "పచ్చగా చేయి": { backgroundColor: "#3fae58" }, "పసుపుగా చేయి": { backgroundColor: "#ffd23f" },
   "పొడవుగా చేయి": { height: 170, width: 80 }, "వెడల్పుగా చేయి": { width: 220, height: 80 }, "గుండ్రంగా చేయి": { borderRadius: 100 }, "వంకరగా చేయి": { rotate: 30 }, "మాయం చేయి": { opacity: 0 }, "మళ్ళీ చూపించు": { opacity: 1 },
+  "பெரிதாக்கு": { scale: 1.6 }, "சிறிதாக்கு": { scale: 0.5 }, "சிவப்பாக்கு": { backgroundColor: "#e5383b" }, "நீலமாக்கு": { backgroundColor: "#3a78e0" }, "பச்சையாக்கு": { backgroundColor: "#3fae58" }, "மஞ்சளாக்கு": { backgroundColor: "#ffd23f" },
+  "உயரமாக்கு": { height: 170, width: 80 }, "அகலமாக்கு": { width: 220, height: 80 }, "உருண்டையாக்கு": { borderRadius: 100 }, "சாய்வாக்கு": { rotate: 30 }, "மறையச் செய்": { opacity: 0 }, "மீண்டும் காட்டு": { opacity: 1 },
 };
 /** The toy changes the way it is told to. */
 function Workshop({ item, won, hint, miss, win }: Play) {
   const [cards] = useState(() => shuffle([...item.a, ...shuffle(item.pool!.filter((c) => !item.a.includes(c))).slice(0, item.n! - item.a.length)]));
-  const back = item.a[0] === "वापस लाओ" || item.a[0] === "ಮತ್ತೆ ತೋರಿಸು" || item.a[0] === "మళ్ళీ చూపించు";
+  const back = item.a[0] === "वापस लाओ" || item.a[0] === "ಮತ್ತೆ ತೋರಿಸು" || item.a[0] === "మళ్ళీ చూపించు" || item.a[0] === "மீண்டும் காட்டு";
   return (
     <>
       <div className="grid h-52 place-items-center" role="img" aria-label={won ? `The toy: ${item.a[0]}` : "The toy waits"}>
         <motion.div className="grid place-items-center overflow-hidden text-5xl" style={{ width: 110, height: 110, borderRadius: 16, backgroundColor: "#a8845c" }} initial={back ? { opacity: 0 } : false} animate={won ? CHANGE[item.a[0]] : {}} transition={{ duration: 0.8 }}><span aria-hidden>🧸</span></motion.div>
       </div>
-      <div className="grid grid-cols-2 gap-2">{cards.map((c) => <button key={c} type="button" data-choice={c} className={`${CHOICE} ${help(hint, c === item.a[0])}`} onClick={() => !won && (c === item.a[0] ? win(c, 2000) : miss(words(c).itIs(c)))}>{c}</button>)}</div>
+      <div className={TA ? ROW : "grid grid-cols-2 gap-2"}>{cards.map((c) => <button key={c} type="button" data-choice={c} className={`${CHOICE} ${help(hint, c === item.a[0])}`} onClick={() => !won && (c === item.a[0] ? win(c, 2000) : miss(words(c).itIs(c)))}>{c}</button>)}</div>
     </>
   );
 }
@@ -140,7 +143,7 @@ function Repair({ item, won, hint, miss, step, win }: Play) {
         <motion.button key={`${i}${w}`} type="button" data-word={i} initial={{ rotate: won && i === bad ? 180 : 0 }} animate={{ rotate: 0 }} className={`${CHOICE} ${found && !won && i === bad ? "border-rani! line-through" : ""} ${help(found ? 0 : hint, i === bad)}`}
           onClick={() => { if (won || found) return speak(bare(w)); if (i !== bad) return miss(words(w).findWrong(bare(w))); setFound(true); step(); }}>{w}</motion.button>
       ))}</div>
-      <div className="grid min-h-16 grid-cols-3 gap-2">{found && fixes.map((c) => <button key={c} type="button" data-choice={c} className={`${CHOICE} ${help(hint, c === item.a[0])}`} onClick={() => !won && (c === item.a[0] ? win(fixed.join(" "), 2600) : miss(words(c).notHere(c)))}>{c}</button>)}</div>
+      <div className={`min-h-16 ${ROW}`}>{found && fixes.map((c) => <button key={c} type="button" data-choice={c} className={`${CHOICE} ${help(hint, c === item.a[0])}`} onClick={() => !won && (c === item.a[0] ? win(fixed.join(" "), 2600) : miss(words(c).notHere(c)))}>{c}</button>)}</div>
     </>
   );
 }
@@ -162,12 +165,12 @@ function Maze({ item, won, hint, miss, step, win }: Play) {
     <>
       <button type="button" lang={words(item.p + item.a[0]).lang} data-turn={at} className="card cursor-pointer p-3 text-center text-xl font-extrabold" onClick={() => speak(turn.clue)}>🔊 {turn.clue}</button>
       <div className="flex justify-center gap-2 text-3xl" role="img" aria-label={`Turning ${at + 1} of ${item.steps!.length}`}>{item.steps!.map((_, i) => <span key={i} aria-hidden>{won || i < at ? "🟩" : i === at ? "🚶" : "⬜"}</span>)}<span aria-hidden>🏡</span></div>
-      <div className="grid grid-cols-3 gap-2">{turns[at].map((c) => <motion.button key={`${at}${c}`} type="button" data-choice={c} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} onClick={() => tap(c)} className={`${TILE} min-h-32 rounded-t-full text-3xl ${help(hint, c === turn.a)}`}><span lang={words(item.p + item.a[0]).lang}>{c}</span></motion.button>)}</div>
+      <div className={ROW}>{turns[at].map((c) => <motion.button key={`${at}${c}`} type="button" data-choice={c} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} onClick={() => tap(c)} className={`${TILE} min-h-32 rounded-t-full text-3xl ${help(hint, c === turn.a)}`}><span lang={words(item.p + item.a[0]).lang}>{c}</span></motion.button>)}</div>
     </>
   );
 }
 
-const STEP: Record<string, number> = { "दाएँ": 1, "बाएँ": -1, "ऊपर": -4, "नीचे": 4, "ಬಲ": 1, "ಎಡ": -1, "ಮೇಲೆ": -4, "ಕೆಳಗೆ": 4, "కుడి": 1, "ఎడమ": -1, "పైకి": -4, "కిందికి": 4 };
+const STEP: Record<string, number> = { "दाएँ": 1, "बाएँ": -1, "ऊपर": -4, "नीचे": 4, "ಬಲ": 1, "ಎಡ": -1, "ಮೇಲೆ": -4, "ಕೆಳಗೆ": 4, "కుడి": 1, "ఎడమ": -1, "పైకి": -4, "కిందికి": 4, "வலது": 1, "இடது": -1, "மேலே": -4, "கீழே": 4 };
 /** Follow the map's words, square by square. */
 function Grid({ item, won, hint, miss, step, win }: Play) {
   const [at, setAt] = useState(item.start!);
@@ -200,7 +203,7 @@ function Count({ item, won, hint, miss, step, win }: Play) {
   return (
     <>
       <div className="flex min-h-32 flex-wrap content-center justify-center gap-2 rounded-2xl bg-card/70 p-2" role="group" aria-label={`Built ${built}`}>{Array.from({ length: built }, (_, i) => <motion.span key={i} aria-hidden initial={{ y: -60, scale: 0 }} animate={{ y: 0, scale: 1 }} className="text-5xl">{pic(want)}</motion.span>)}</div>
-      <div className="grid grid-cols-3 gap-2">{things.map((w) => <button key={w} type="button" data-choice={w} className={`${CHOICE} flex-col gap-0 ${help(hint, w === want && built < n)}`} onClick={() => { if (won) return; if (w !== want) return miss(t.itIs(w)); if (built === 8) return; speak(DIGIT[built + 1] ?? w); setBuilt(built + 1); step(); }}>{big(pic(w), "text-4xl")}<span lang={words(item.p + item.a[0]).lang}>{w}</span></button>)}</div>
+      <div className={ROW}>{things.map((w) => <button key={w} type="button" data-choice={w} className={`${CHOICE} flex-col gap-0 ${help(hint, w === want && built < n)}`} onClick={() => { if (won) return; if (w !== want) return miss(t.itIs(w)); if (built === 8) return; speak(DIGIT[built + 1] ?? w); setBuilt(built + 1); step(); }}>{big(pic(w), "text-4xl")}<span lang={words(item.p + item.a[0]).lang}>{w}</span></button>)}</div>
       <div className="grid grid-cols-[auto_1fr] gap-2">
         <button type="button" data-undo className="btn" disabled={!built || won} onClick={() => setBuilt(built - 1)}>{t.undo}</button>
         <button type="button" data-done className={`btn btn-go btn-big ${help(hint, built === n)}`} onClick={() => { if (won) return; if (built !== n) { return miss(t.haveNeed(DIGIT[built] ?? String(built), DIGIT[n])); } win(item.p, 2000); }}>{t.made}</button>

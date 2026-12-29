@@ -9,7 +9,9 @@ const KANNADA: typeof HINDI = { red: "ಕೆಂಪು", blue: "ನೀಲಿ", ye
   mango: "ಮಾವು", banana: "ಬಾಳೆಹಣ್ಣು", apple: "ಸೇಬು", cat: "ಬೆಕ್ಕು", book: "ಪುಸ್ತಕ", ball: "ಚೆಂಡು", flower: "ಹೂವು", umbrella: "ಕೊಡೆ", kite: "ಗಾಳಿಪಟ", fish: "ಮೀನು", lock: "ಬೀಗ", stone: "ಕಲ್ಲು" };
 const TELUGU: typeof HINDI = { red: "ఎర్ర", blue: "నీలం", yellow: "పసుపు", green: "పచ్చ", tree: "చెట్టు", table: "బల్ల", chair: "కుర్చీ", on: "పైన", under: "కింద",
   mango: "మామిడి", banana: "అరటిపండు", apple: "ఆపిల్", cat: "పిల్లి", book: "పుస్తకం", ball: "బంతి", flower: "పువ్వు", umbrella: "గొడుగు", kite: "గాలిపటం", fish: "చేప", lock: "తాళం", stone: "రాయి" };
-export const W = tr(HINDI, KANNADA, TELUGU);
+const TAMIL: typeof HINDI = { red: "சிவப்பு", blue: "நீல", yellow: "மஞ்சள்", green: "பச்சை", tree: "மரம்", table: "மேசை", chair: "நாற்காலி", on: "மேலே", under: "கீழே",
+  mango: "மாம்பழம்", banana: "வாழைப்பழம்", apple: "ஆப்பிள்", cat: "பூனை", book: "புத்தகம்", ball: "பந்து", flower: "பூ", umbrella: "குடை", kite: "பட்டம்", fish: "மீன்", lock: "பூட்டு", stone: "கல்" };
+export const W = tr(HINDI, KANNADA, TELUGU, TAMIL);
 
 export const COLOURS: Record<string, string> = { [W.red]: "#d62828", [W.blue]: "#1d4ed8", [W.yellow]: "#ffd60a", [W.green]: "#15803d" };
 export type Colour = string;
@@ -30,9 +32,9 @@ const ANCHOR_EN: Record<Anchor, string> = { [W.tree]: "tree", [W.table]: "table"
 const DRAWN: [string, Colour[]][] = [[W.ball, [W.red]], [W.flower, [W.red, W.blue, W.yellow]], [W.umbrella, [W.red, W.blue, W.yellow, W.green]], [W.lock, [W.red, W.blue, W.yellow, W.green]], [W.stone, [W.red, W.blue, W.yellow, W.green]]];
 
 export const LEVELS = [
-  { label: tr("नाम", "ಹೆಸರು", "పేర్లు"), en: "Names", skill: "shabd-naam" },
-  { label: tr("रंग", "ಬಣ್ಣ", "రంగులు"), en: "Colours", skill: "rang" },
-  { label: tr("जगह", "ಜಾಗ", "చోటు"), en: "Places", skill: "sthan" },
+  { label: tr("नाम", "ಹೆಸರು", "పేర్లు", "பெயர்கள்"), en: "Names", skill: "shabd-naam" },
+  { label: tr("रंग", "ಬಣ್ಣ", "రంగులు", "நிறங்கள்"), en: "Colours", skill: "rang" },
+  { label: tr("जगह", "ಜಾಗ", "చోటు", "இடம்"), en: "Places", skill: "sthan" },
 ];
 export const ROUNDS = 5;
 
@@ -40,12 +42,14 @@ export const ROUNDS = 5;
 const KN_OF: Record<string, string> = { "ಮರ": "ಮರದ", "ಮೇಜು": "ಮೇಜಿನ", "ಕುರ್ಚಿ": "ಕುರ್ಚಿಯ" };
 const KN_FIND: Record<string, string> = { "ಮಾವು": "ಮಾವನ್ನು", "ಬಾಳೆಹಣ್ಣು": "ಬಾಳೆಹಣ್ಣನ್ನು", "ಸೇಬು": "ಸೇಬನ್ನು", "ಬೆಕ್ಕು": "ಬೆಕ್ಕನ್ನು", "ಪುಸ್ತಕ": "ಪುಸ್ತಕವನ್ನು", "ಚೆಂಡು": "ಚೆಂಡನ್ನು", "ಹೂವು": "ಹೂವನ್ನು", "ಕೊಡೆ": "ಕೊಡೆಯನ್ನು", "ಗಾಳಿಪಟ": "ಗಾಳಿಪಟವನ್ನು", "ಮೀನು": "ಮೀನನ್ನು", "ಬೀಗ": "ಬೀಗವನ್ನು", "ಕಲ್ಲು": "ಕಲ್ಲನ್ನು" };
 const TE_FIND: Record<string, string> = { "మామిడి": "మామిడిని", "అరటిపండు": "అరటిపండును", "ఆపిల్": "ఆపిల్‌ను", "పిల్లి": "పిల్లిని", "పుస్తకం": "పుస్తకాన్ని", "బంతి": "బంతిని", "పువ్వు": "పువ్వును", "గొడుగు": "గొడుగును", "గాలిపటం": "గాలిపటాన్ని", "చేప": "చేపను", "తాళం": "తాళాన్ని", "రాయి": "రాయిని" };
-const where = (t: Thing) => tr(`${t.at![0]} के ${t.at![1]}`, `${KN_OF[t.at![0]]} ${t.at![1]}`, `${t.at![0]} ${t.at![1]}`);
+const TA_OF: Record<string, string> = { "மரம்": "மரத்தின்", "மேசை": "மேசையின்", "நாற்காலி": "நாற்காலியின்" };
+const TA_FIND: Record<string, string> = { "மாம்பழம்": "மாம்பழத்தை", "வாழைப்பழம்": "வாழைப்பழத்தை", "ஆப்பிள்": "ஆப்பிளை", "பூனை": "பூனையை", "புத்தகம்": "புத்தகத்தை", "பந்து": "பந்தை", "பூ": "பூவை", "குடை": "குடையை", "பட்டம்": "பட்டத்தை", "மீன்": "மீனை", "பூட்டு": "பூட்டை", "கல்": "கல்லை" };
+const where = (t: Thing) => tr(`${t.at![0]} के ${t.at![1]}`, `${KN_OF[t.at![0]]} ${t.at![1]}`, `${t.at![0]} ${t.at![1]}`, `${TA_OF[t.at![0]]} ${t.at![1]}`);
 
-export const describe = (t: Thing) => (t.at ? `${where(t)} ${tr("", "ಇರುವ ", "ఉన్న ")}${t.name}` : t.colour ? `${t.colour} ${t.name}` : t.name);
+export const describe = (t: Thing) => (t.at ? `${where(t)} ${tr("", "ಇರುವ ", "ఉన్న ", "இருக்கும் ")}${t.name}` : t.colour ? `${t.colour} ${t.name}` : t.name);
 /** Said after a wrong pick: what the child touched, in a whole sentence. */
-export const thisIs = (t: Thing) => tr(t.at ? `यह ${t.name} ${where(t)} है।` : `यह ${describe(t)} है।`, `ಇದು ${describe(t)}.`, `ఇది ${describe(t)}.`);
-const seek = (t: Thing) => tr(`${describe(t)} ढूँढो।`, `${describe(t).slice(0, -t.name.length)}${KN_FIND[t.name]} ಹುಡುಕು.`, `${describe(t).slice(0, -t.name.length)}${TE_FIND[t.name]} వెతుకు.`);
+export const thisIs = (t: Thing) => tr(t.at ? `यह ${t.name} ${where(t)} है।` : `यह ${describe(t)} है।`, `ಇದು ${describe(t)}.`, `ఇది ${describe(t)}.`, `இது ${describe(t)}.`);
+const seek = (t: Thing) => tr(`${describe(t)} ढूँढो।`, `${describe(t).slice(0, -t.name.length)}${KN_FIND[t.name]} ಹುಡುಕು.`, `${describe(t).slice(0, -t.name.length)}${TE_FIND[t.name]} వెతుకు.`, `${describe(t).slice(0, -t.name.length)}${TA_FIND[t.name]} தேடு.`);
 const english = (t: Thing) => (t.at ? `the ${NAMES[t.name][1]} ${t.at[1] === W.on ? "on" : "under"} the ${ANCHOR_EN[t.at[0]]}` : t.colour ? `the ${COLOUR_EN[t.colour]} ${NAMES[t.name][1]}` : `the ${NAMES[t.name][1]}`);
 
 function round(things: Thing[], target: Thing, rand: () => number): Round {

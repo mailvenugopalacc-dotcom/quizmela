@@ -45,7 +45,20 @@ const TE_LETTERS: Letter[] = [
   l("అ", "అనాస", "🍍", "అల", "అ|ల", "🌊", "ఆ|ఒ|ఉ"),
   l("ఆ", "ఆవు", "🐄", "ఆవ", "ఆ|వ", "🌼", "అ|ఔ|ఈ"),
 ];
-export const LETTERS = tr(HINDI_LETTERS, KN_LETTERS, TE_LETTERS);
+// Tamil: ten letters that make real words with no vowel signs (a dotted consonant is its own tile)
+const TA_LETTERS: Letter[] = [
+  l("ப", "பல்", "🦷", "பல்", "ப|ல்", "🦷", "ய|ட|ம"),
+  l("ல", "லட்டு", "🟠", "பல்", "ப|ல்", "🦷", "வ|ன|ள"),
+  l("ம", "மரம்", "🌳", "மரம்", "ம|ர|ம்", "🌳", "ப|ய|ழ"),
+  l("ர", "ரயில்", "🚆", "மரம்", "ம|ர|ம்", "🌳", "ற|ந|ஈ"),
+  l("ட", "டமாரம்", "🥁", "படம்", "ப|ட|ம்", "🖼️", "ப|ம|ய"),
+  l("த", "தட்டு", "🍽️", "தடம்", "த|ட|ம்", "👣", "ந|க|ச"),
+  l("க", "கண்", "👁️", "கடல்", "க|ட|ல்", "🌊", "ச|த|ந"),
+  l("வ", "வலை", "🥅", "வனம்", "வ|ன|ம்", "🌲", "ல|ள|ய"),
+  l("அ", "அணில்", "🐿️", "அகல்", "அ|க|ல்", "🪔", "ஆ|ஐ|எ"),
+  l("ஆ", "ஆடு", "🐐", "ஆரம்", "ஆ|ர|ம்", "📿", "அ|ஐ|இ"),
+];
+export const LETTERS = tr(HINDI_LETTERS, KN_LETTERS, TE_LETTERS, TA_LETTERS);
 export const letterOf = (ch: string) => LETTERS.find((x) => x.ch === ch)!;
 export const MASTERY_DAYS = 3;
 /** 0 not planted, 1 sprout, 2 flower (found first time on three different days). */
@@ -92,8 +105,15 @@ const TE_SIGNS: Sign[] = [
   s("ు", "ఉ", "🍜", "పులి/పలి/🐅 గుడి/గడి/🛕 కుండ/కండ/🏺"),
   s("ూ", "ఊ", "🥣", "పూలు/పులు/🌸 సూది/సుది/🪡 దూది/దుది/☁️"),
 ];
-export const SIGNS = tr(HINDI_SIGNS, KN_SIGNS, TE_SIGNS);
-export const CONSONANTS = tr(["न", "ल", "म", "र", "क", "घ", "प", "स"], ["ಮ", "ರ", "ನ", "ದ", "ಸ", "ಜ", "ಲ", "ಬ"], ["వ", "ల", "త", "న", "గ", "ద", "జ", "డ"]);
+const TA_SIGNS: Sign[] = [
+  s("ா", "ஆ", "🍛", "பால்/பல்/🥛 கால்/கல்/🦵 வாத்து/வத்து/🦆 மான்/மன்/🦌"),
+  s("ி", "இ", "🍲", "கிளி/களி/🦜 விரல்/வரல்/☝️ சிங்கம்/சங்கம்/🦁"),
+  s("ீ", "ஈ", "🥘", "மீன்/மின்/🐟 தீ/தி/🔥 கீரை/கிரை/🥬"),
+  s("ு", "உ", "🍜", "புலி/பலி/🐅 குடை/கடை/☂️"),
+  s("ூ", "ஊ", "🥣", "பூ/பு/🌸 மூக்கு/முக்கு/👃 நூல்/நுல்/🧵"),
+];
+export const SIGNS = tr(HINDI_SIGNS, KN_SIGNS, TE_SIGNS, TA_SIGNS);
+export const CONSONANTS = tr(["न", "ल", "म", "र", "क", "घ", "प", "स"], ["ಮ", "ರ", "ನ", "ದ", "ಸ", "ಜ", "ಲ", "ಬ"], ["వ", "ల", "త", "న", "గ", "ద", "జ", "డ"], ["ப", "ல", "ம", "ர", "ட", "த", "க", "வ"]);
 export const signOf = (sign: string) => SIGNS.find((x) => x.sign === sign)!;
 export const PASS = 0.8;
 /** A sign is learned once a whole sitting was at least 80% right first time. */

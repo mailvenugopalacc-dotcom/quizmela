@@ -1,5 +1,6 @@
 import { KN_ACTIVITIES, KN_EXPLAIN, KN_PLACES, KN_THINGS, KN_TOPICS } from "../kannada/grammar";
 import { TE_ACTIVITIES, TE_EXPLAIN, TE_PLACES, TE_THINGS, TE_TOPICS } from "../telugu/grammar";
+import { TA_ACTIVITIES, TA_EXPLAIN, TA_PLACES, TA_THINGS, TA_TOPICS } from "../tamil/grammar";
 import { tr } from "../lang";
 // Grammar Palace content. Each activity is data for one of five game engines (components/hindi/Grammar.tsx),
 // so a new lesson is a new entry here, not new game code.
@@ -105,8 +106,8 @@ const HINDI_EXPLAIN: Record<string, [easy: string, more: string]> = {
   poetry: ["Poems dress up words to make them pretty.", "अलंकार are ornaments: उपमा compares, अनुप्रास repeats a sound and मानवीकरण treats a thing as a person."],
 };
 
-export const TOPICS = tr(HINDI_TOPICS, KN_TOPICS, TE_TOPICS);
-export const THINGS_IN_ROOM = tr(HINDI_THINGS, KN_THINGS, TE_THINGS);
-export const PLACES = tr(HINDI_PLACES, KN_PLACES, TE_PLACES);
-export const ACTIVITIES = tr(HINDI_ACTIVITIES, KN_ACTIVITIES, TE_ACTIVITIES);
-export const EXPLAIN = tr(HINDI_EXPLAIN, KN_EXPLAIN, TE_EXPLAIN);
+export const TOPICS = tr(HINDI_TOPICS, KN_TOPICS, TE_TOPICS, TA_TOPICS);
+export const THINGS_IN_ROOM = tr(HINDI_THINGS, KN_THINGS, TE_THINGS, TA_THINGS);
+export const PLACES = tr(HINDI_PLACES, KN_PLACES, TE_PLACES, TA_PLACES);
+export const ACTIVITIES = tr(HINDI_ACTIVITIES, KN_ACTIVITIES, TE_ACTIVITIES, TA_ACTIVITIES);
+export const EXPLAIN = tr(HINDI_EXPLAIN, KN_EXPLAIN, TE_EXPLAIN, TA_EXPLAIN);

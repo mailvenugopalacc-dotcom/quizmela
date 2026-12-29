@@ -21,8 +21,8 @@ import { LANG, tr } from "../../lib/lang";
 const GAMES = { listen: arcade.Listen, bubbles: arcade.Bubbles, race: arcade.Race, monster: arcade.Feed };
 
 const face = (s: Stop): [string, string] =>
-  s.kind === "review" ? ["🔁", tr("दोहराओ", "ಮತ್ತೆ ನೋಡು", "మళ్ళీ చూడు")] : s.kind === "find" ? ["🔎", s.letter] : s.kind === "letter" ? ["🌰", letterOf(s.letter).ch]
-  : s.kind === "sign" ? ["🍲", `◌${signOf(s.sign).sign}`] : s.kind === "game" ? ["🎮", tr("खेल", "ಆಟ", "ఆట")] : ["📖", tr("कहानी", "ಕಥೆ", "కథ")];
+  s.kind === "review" ? ["🔁", tr("दोहराओ", "ಮತ್ತೆ ನೋಡು", "మళ్ళీ చూడు", "மீண்டும் பார்")] : s.kind === "find" ? ["🔎", s.letter] : s.kind === "letter" ? ["🌰", letterOf(s.letter).ch]
+  : s.kind === "sign" ? ["🍲", `◌${signOf(s.sign).sign}`] : s.kind === "game" ? ["🎮", tr("खेल", "ಆಟ", "ఆట", "விளையாட்டு")] : ["📖", tr("कहानी", "ಕಥೆ", "కథ", "கதை")];
 
 function Game({ kind, ids, p, update, onDone }: { kind: Kind & keyof typeof GAMES; ids?: string[]; p: Progress; update: Update; onDone: () => void }) {
   const [ex] = useState<Exercise>(() => {
@@ -55,15 +55,15 @@ export default function Road({ p, update, onExit }: { p: Progress; update: Updat
   return (
     <div className="grid justify-items-center gap-4 text-center">
       {!stop && <Confetti />}
-      <h1 lang={LANG} className="text-3xl font-extrabold">{stop ? tr("आज का खेल", "ಇಂದಿನ ಆಟ", "నేటి ఆట") : tr("शाबाश! कल मिलेंगे।", "ಭೇಷ್! ನಾಳೆ ಸಿಗೋಣ.", "శభాష్! రేపు కలుద్దాం.")}</h1>
+      <h1 lang={LANG} className="text-3xl font-extrabold">{stop ? tr("आज का खेल", "ಇಂದಿನ ಆಟ", "నేటి ఆట", "இன்றைய விளையாட்டு") : tr("शाबाश! कल मिलेंगे।", "ಭೇಷ್! ನಾಳೆ ಸಿಗೋಣ.", "శభాష్! రేపు కలుద్దాం.", "சபாஷ்! நாளை சந்திப்போம்.")}</h1>
       <ol className="flex w-full justify-center gap-2" aria-label={`Today's road, ${done} of ${road.stops.length} done`}>{road.stops.map((s, i) => (
         <li key={i} className={`card grid min-w-0 flex-1 justify-items-center gap-0 p-2 ${i === done ? "border-4 border-rani!" : ""}`}>
           <span className="h-14">{i === Math.min(done, road.stops.length - 1) && <motion.span layoutId="mayura" className="block"><Buddy who="mor" size={52} mood="cheer" /></motion.span>}</span>
           <span className="text-3xl" aria-hidden>{i < done ? "✅" : face(s)[0]}</span><b lang={LANG}>{face(s)[1]}</b>
         </li>
       ))}</ol>
-      {stop ? <button type="button" className="btn btn-go btn-big text-3xl" onClick={() => { speak(tr("चलो खेलें।", "ಬನ್ನಿ ಆಡೋಣ.", "రండి ఆడుదాం.")); go(); }}>▶ {tr("चलो", "ಹೋಗೋಣ", "పదండి")}</button>
-        : <><p className="text-7xl" aria-hidden>🎁</p><button type="button" className="btn btn-big" onClick={onExit}>🎮 {tr("और खेलें", "ಇನ್ನೂ ಆಡೋಣ", "ఇంకా ఆడుదాం")}</button></>}
+      {stop ? <button type="button" className="btn btn-go btn-big text-3xl" onClick={() => { speak(tr("चलो खेलें।", "ಬನ್ನಿ ಆಡೋಣ.", "రండి ఆడుదాం.", "வாருங்கள், விளையாடலாம்.")); go(); }}>▶ {tr("चलो", "ಹೋಗೋಣ", "పదండి", "போகலாம்")}</button>
+        : <><p className="text-7xl" aria-hidden>🎁</p><button type="button" className="btn btn-big" onClick={onExit}>🎮 {tr("और खेलें", "ಇನ್ನೂ ಆಡೋಣ", "ఇంకా ఆడుదాం", "இன்னும் விளையாடலாம்")}</button></>}
     </div>
   );
 }

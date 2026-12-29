@@ -41,5 +41,19 @@ const TE: typeof HI = {
   took: (who) => `తీసుకున్నది ${who}.`,
   room: [["బల్ల", "", ["పైన", "కింద"]], ["కుర్చీ", "🪑", ["పైన", "కింద"]], ["మంచం", "🛏️", ["పైన", "కింద"]], ["పెట్టె", "📦", ["లోపల", "పక్కన"]]],
 };
+const TA_WORDS: typeof HI = {
+  lang: "ta", heading: "சாகச விளையாட்டுகள்", go: "▶ தொடங்கு", bravo: "சபாஷ்!", listen: "கேள்! மீண்டும் கேட்க அழுத்து.", hide: "🪄 மறை", ringFirst: "முதலில் மணி அடி.",
+  itIs: (w) => `இது ‘${w}’.`, stillHere: (w) => `‘${w}’ இன்னும் இங்கேயே இருக்கிறது.`, notThis: (w) => `‘${w}’ இல்லை.`,
+  listenBtn: "🔊 கேள்", listening: "கேட்கிறேன்…", say: "சொல்", saidIt: "✔ நான் சொன்னேன்", great: "மிகவும் நன்று!", made: "✔ ஆயிற்று", change: "🔁 மாற்று", undo: "↩ நீக்கு", pull: "🕹️ இழு",
+  digits: ["0", "ஒன்று", "இரண்டு", "மூன்று", "நான்கு", "ஐந்து", "ஆறு"],
+  haveNeed: (have, need) => `இப்போது ${have} இருக்கிறது. ${need} வேண்டும்.`,
+  tapSquare: (w) => `‘${w}’ இருக்கும் கட்டத்தை அழுத்து.`,
+  findWrong: (w) => `‘${w}’ சரிதான். தவறான சொல்லைக் கண்டுபிடி.`, notHere: (w) => `‘${w}’ இங்கே பொருந்தாது.`,
+  atEnd: (w) => `‘${w}’ வாக்கியத்தின் கடைசியில் வரும்.`, notYet: (w) => `இப்போதே ‘${w}’ வராது.`, before: "முதலில் என்ன நடந்தது? யோசி.",
+  became: (made, want) => `இது ‘${made}’ ஆனது. ‘${want}’ வேண்டும்.`,
+  where: (thing, side) => `இது ${thing} ${side} இருக்கிறது.`,
+  took: (who) => `எடுத்தது ${who}.`,
+  room: [["மேசை", "", ["மேலே", "கீழே"]], ["நாற்காலி", "🪑", ["மேலே", "கீழே"]], ["கட்டில்", "🛏️", ["மேலே", "கீழே"]], ["பெட்டி", "📦", ["உள்ளே", "பக்கத்தில்"]]],
+};
 export const isKannada = (text: string) => /[\u0c80-\u0cff]/.test(text);
-export const words = (text: string) => (/[\u0c00-\u0c7f]/.test(text) ? TE : isKannada(text) ? KN : HI);
+export const words = (text: string) => (/[\u0b80-\u0bff]/.test(text) ? TA_WORDS : /[\u0c00-\u0c7f]/.test(text) ? TE : isKannada(text) ? KN : HI);

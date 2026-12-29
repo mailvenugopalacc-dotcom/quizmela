@@ -13,7 +13,7 @@ import type { Update } from "./HindiApp";
 import { Instruction, RIGHT, TILE, useTimers } from "./shared";
 import { LANG, tr } from "../../lib/lang";
 
-const N = tr("न", "ನ", "న");
+const N = tr("न", "ನ", "న", "ந");
 export const TIP = "छोटी इ की मात्रा अक्षर से पहले लिखते हैं।";
 type Round = { kind: "order"; letter: string; letters: string[] } | { kind: "word"; word: string; other: string; pic: string; options: string[] };
 
@@ -52,7 +52,7 @@ function Cook({ sign, round, shelf, english, onDone }: { sign: Sign; round: Roun
         <>
           <motion.output lang={LANG} aria-label="Your pot" className={`card block text-6xl font-extrabold ${won ? RIGHT : ""}`} animate={won ? { scale: [1, 1.1, 1] } : {}}>{won ? wanted : letter || "🍲"}</motion.output>
           <div className="grid grid-cols-3 gap-2">{round.letters.map((c) => <button type="button" key={c} lang={LANG} data-part={c} aria-pressed={letter === c} onClick={() => { setLetter(c); speak(c); }} className={`${TILE} text-4xl font-extrabold ${letter === c ? "border-rani!" : ""}`}>{c}</button>)}</div>
-          <div className="flex flex-wrap justify-center gap-2">{shelf.map((x) => <button type="button" key={x} lang={LANG} data-slot={x} aria-label={tr(`${signOf(x).vowel} की मात्रा`, `${signOf(x).vowel} ಕಾಗುಣಿತ`, `${signOf(x).vowel} గుణింతం`)} onClick={() => spice(x)} className="btn btn-big min-w-16 text-3xl">◌{x}</button>)}</div>
+          <div className="flex flex-wrap justify-center gap-2">{shelf.map((x) => <button type="button" key={x} lang={LANG} data-slot={x} aria-label={tr(`${signOf(x).vowel} की मात्रा`, `${signOf(x).vowel} ಕಾಗುಣಿತ`, `${signOf(x).vowel} గుణింతం`, `${signOf(x).vowel} குறி`)} onClick={() => spice(x)} className="btn btn-big min-w-16 text-3xl">◌{x}</button>)}</div>
         </>
       )}
     </div>
@@ -85,7 +85,7 @@ function Sitting({ sign, p, update, onDone }: { sign: Sign; p: Progress; update:
           <span lang={LANG} className="block text-4xl font-bold">{N} + ◌{sign.sign} = {N}{sign.sign} 🔊</span>
           {sign.sign === "ि" && <span lang={LANG} className="mt-2 block text-lg font-bold">{TIP}</span>}
         </button>
-        <button type="button" className="btn btn-go btn-big" onClick={() => setAt(0)}>{tr("आगे", "ಮುಂದೆ", "ముందుకు")} ▶</button>
+        <button type="button" className="btn btn-go btn-big" onClick={() => setAt(0)}>{tr("आगे", "ಮುಂದೆ", "ముందుకు", "அடுத்து")} ▶</button>
       </div>
     );
   if (at === rounds.length) {
@@ -93,9 +93,9 @@ function Sitting({ sign, p, update, onDone }: { sign: Sign; p: Progress; update:
     return (
       <div className="grid justify-items-center gap-3 text-center">
         <p className="text-7xl" aria-hidden>{passed ? sign.dish : "🥄"}</p>
-        <h2 lang={LANG} className="text-3xl font-extrabold">{passed ? tr("शाबाश!", "ಭೇಷ್!", "శభాష్!") : tr("फिर से पकाएँ?", "ಮತ್ತೆ ಅಡುಗೆ ಮಾಡೋಣವೇ?", "మళ్ళీ వండుదామా?")}</h2>
+        <h2 lang={LANG} className="text-3xl font-extrabold">{passed ? tr("शाबाश!", "ಭೇಷ್!", "శభాష్!", "சபாஷ்!") : tr("फिर से पकाएँ?", "ಮತ್ತೆ ಅಡುಗೆ ಮಾಡೋಣವೇ?", "మళ్ళీ వండుదామా?", "மீண்டும் சமைக்கலாமா?")}</h2>
         <p role="status" className="text-xl">{right.current} / {rounds.length} ⭐</p>
-        <button type="button" className="btn btn-go btn-big" onClick={onDone}>{tr("आगे", "ಮುಂದೆ", "ముందుకు")} ▶</button>
+        <button type="button" className="btn btn-go btn-big" onClick={onDone}>{tr("आगे", "ಮುಂದೆ", "ముందుకు", "அடுத்து")} ▶</button>
       </div>
     );
   }
@@ -108,15 +108,15 @@ export default function Kitchen({ p, update, start, onDone }: { p: Progress; upd
   if (open)
     return (
       <div className="grid gap-3">
-        {!start && <button type="button" className="btn justify-self-start" onClick={() => setOpen("")}>⬅ {tr("रसोई", "ಅಡುಗೆಮನೆ", "వంటగది")}</button>}
+        {!start && <button type="button" className="btn justify-self-start" onClick={() => setOpen("")}>⬅ {tr("रसोई", "ಅಡುಗೆಮನೆ", "వంటగది", "சமையலறை")}</button>}
         <Sitting key={open} sign={signOf(open)} p={p} update={update} onDone={() => (onDone ? onDone() : setOpen(""))} />
       </div>
     );
   return (
     <div className="grid gap-3 text-center">
-      <h1 lang={LANG} className="text-3xl font-extrabold">🍲 {tr("मात्रा रसोई", "ಕಾಗುಣಿತ ಅಡುಗೆಮನೆ", "గుణింతాల వంటగది")}</h1>
+      <h1 lang={LANG} className="text-3xl font-extrabold">🍲 {tr("मात्रा रसोई", "ಕಾಗುಣಿತ ಅಡುಗೆಮನೆ", "గుణింతాల వంటగది", "உயிர்மெய் சமையலறை")}</h1>
       {SIGNS.map((s, i) => (
-        <button type="button" key={s.sign} data-sign={s.sign} disabled={!signOpen(p, i)} onClick={() => { play("go"); setOpen(s.sign); }} aria-label={`${s.vowel} ${tr("की मात्रा", "ಕಾಗುಣಿತ", "గుణింతం")}${!signOpen(p, i) ? ", locked" : signDone(p, s.sign) ? ", learned" : ""}`}
+        <button type="button" key={s.sign} data-sign={s.sign} disabled={!signOpen(p, i)} onClick={() => { play("go"); setOpen(s.sign); }} aria-label={`${s.vowel} ${tr("की मात्रा", "ಕಾಗುಣಿತ", "గుణింతం", "குறி")}${!signOpen(p, i) ? ", locked" : signDone(p, s.sign) ? ", learned" : ""}`}
           className={`${TILE} min-h-20 grid-cols-3 disabled:opacity-40 ${s.sign === nextSign(p)?.sign ? "border-rani!" : ""}`}>
           <span lang={LANG} className="text-4xl font-extrabold">◌{s.sign}</span><span lang={LANG} className="text-2xl">{N}{s.sign}</span><span aria-hidden className="text-4xl">{!signOpen(p, i) ? "🔒" : signDone(p, s.sign) ? s.dish : "🥄"}</span>
         </button>
