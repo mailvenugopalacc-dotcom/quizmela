@@ -167,6 +167,7 @@ export default function Village({ p, update, onGame }: { p: Progress; update: Up
           })}
         </div>
       )}
+      <p className="text-center text-xs text-muted">3D characters made with <a className="underline" href="https://www.meshy.ai">Meshy</a> (CC BY 4.0), coloured from our own drawings.</p>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 // The village in Three.js. All shapes are made in code; only the characters are downloaded models
-// (mela-*.glb are made from our own drawings; character-*.glb are Kenney, CC0).
+// (mela-*.glb: Meshy shapes, CC BY 4.0, coloured from our own drawings; character-*.glb are Kenney, CC0).
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { speaking } from "../../lib/hindi/speech";

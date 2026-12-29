@@ -26,3 +26,8 @@
 	• Twitter:	 twitter.com/KenneyNL
 	• BlueSky:	 kenney.bsky.social
 	• Instagram: instagram.com/kenney_nl
+
+------------------------------
+
+mela-*.glb: shapes generated with Meshy (https://www.meshy.ai), CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). Lighter mesh, colours from our own drawings, skeleton and animations added.
