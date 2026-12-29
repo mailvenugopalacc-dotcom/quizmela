@@ -6,7 +6,7 @@ import { shuffle } from "../../lib/hindi/lesson";
 import { PICS } from "../../lib/hindi/quests";
 import { canListen, listenFor, speak } from "../../lib/hindi/speech";
 import { words } from "../../lib/hindi/words";
-import { TA } from "../../lib/lang";
+import { ML, TA } from "../../lib/lang";
 import { play } from "../../lib/sound";
 import { CHOICE, help, ROW, TILE, useTimers, type Play } from "./shared";
 
@@ -113,17 +113,19 @@ const CHANGE: Record<string, TargetAndTransition> = {
   "పొడవుగా చేయి": { height: 170, width: 80 }, "వెడల్పుగా చేయి": { width: 220, height: 80 }, "గుండ్రంగా చేయి": { borderRadius: 100 }, "వంకరగా చేయి": { rotate: 30 }, "మాయం చేయి": { opacity: 0 }, "మళ్ళీ చూపించు": { opacity: 1 },
   "பெரிதாக்கு": { scale: 1.6 }, "சிறிதாக்கு": { scale: 0.5 }, "சிவப்பாக்கு": { backgroundColor: "#e5383b" }, "நீலமாக்கு": { backgroundColor: "#3a78e0" }, "பச்சையாக்கு": { backgroundColor: "#3fae58" }, "மஞ்சளாக்கு": { backgroundColor: "#ffd23f" },
   "உயரமாக்கு": { height: 170, width: 80 }, "அகலமாக்கு": { width: 220, height: 80 }, "உருண்டையாக்கு": { borderRadius: 100 }, "சாய்வாக்கு": { rotate: 30 }, "மறையச் செய்": { opacity: 0 }, "மீண்டும் காட்டு": { opacity: 1 },
+  "വലുതാക്കൂ": { scale: 1.6 }, "ചെറുതാക്കൂ": { scale: 0.5 }, "ചുവപ്പാക്കൂ": { backgroundColor: "#e5383b" }, "നീലയാക്കൂ": { backgroundColor: "#3a78e0" }, "പച്ചയാക്കൂ": { backgroundColor: "#3fae58" }, "മഞ്ഞയാക്കൂ": { backgroundColor: "#ffd23f" },
+  "ഉയരം കൂട്ടൂ": { height: 170, width: 80 }, "വീതി കൂട്ടൂ": { width: 220, height: 80 }, "ഉരുണ്ടതാക്കൂ": { borderRadius: 100 }, "ചരിക്കൂ": { rotate: 30 }, "മറയ്ക്കൂ": { opacity: 0 }, "വീണ്ടും കാണിക്കൂ": { opacity: 1 },
 };
 /** The toy changes the way it is told to. */
 function Workshop({ item, won, hint, miss, win }: Play) {
   const [cards] = useState(() => shuffle([...item.a, ...shuffle(item.pool!.filter((c) => !item.a.includes(c))).slice(0, item.n! - item.a.length)]));
-  const back = item.a[0] === "वापस लाओ" || item.a[0] === "ಮತ್ತೆ ತೋರಿಸು" || item.a[0] === "మళ్ళీ చూపించు" || item.a[0] === "மீண்டும் காட்டு";
+  const back = item.a[0] === "वापस लाओ" || item.a[0] === "ಮತ್ತೆ ತೋರಿಸು" || item.a[0] === "మళ్ళీ చూపించు" || item.a[0] === "மீண்டும் காட்டு" || item.a[0] === "വീണ്ടും കാണിക്കൂ";
   return (
     <>
       <div className="grid h-52 place-items-center" role="img" aria-label={won ? `The toy: ${item.a[0]}` : "The toy waits"}>
         <motion.div className="grid place-items-center overflow-hidden text-5xl" style={{ width: 110, height: 110, borderRadius: 16, backgroundColor: "#a8845c" }} initial={back ? { opacity: 0 } : false} animate={won ? CHANGE[item.a[0]] : {}} transition={{ duration: 0.8 }}><span aria-hidden>🧸</span></motion.div>
       </div>
-      <div className={TA ? ROW : "grid grid-cols-2 gap-2"}>{cards.map((c) => <button key={c} type="button" data-choice={c} className={`${CHOICE} ${help(hint, c === item.a[0])}`} onClick={() => !won && (c === item.a[0] ? win(c, 2000) : miss(words(c).itIs(c)))}>{c}</button>)}</div>
+      <div className={TA || ML ? ROW : "grid grid-cols-2 gap-2"}>{cards.map((c) => <button key={c} type="button" data-choice={c} className={`${CHOICE} ${help(hint, c === item.a[0])}`} onClick={() => !won && (c === item.a[0] ? win(c, 2000) : miss(words(c).itIs(c)))}>{c}</button>)}</div>
     </>
   );
 }
@@ -170,7 +172,7 @@ function Maze({ item, won, hint, miss, step, win }: Play) {
   );
 }
 
-const STEP: Record<string, number> = { "दाएँ": 1, "बाएँ": -1, "ऊपर": -4, "नीचे": 4, "ಬಲ": 1, "ಎಡ": -1, "ಮೇಲೆ": -4, "ಕೆಳಗೆ": 4, "కుడి": 1, "ఎడమ": -1, "పైకి": -4, "కిందికి": 4, "வலது": 1, "இடது": -1, "மேலே": -4, "கீழே": 4 };
+const STEP: Record<string, number> = { "दाएँ": 1, "बाएँ": -1, "ऊपर": -4, "नीचे": 4, "ಬಲ": 1, "ಎಡ": -1, "ಮೇಲೆ": -4, "ಕೆಳಗೆ": 4, "కుడి": 1, "ఎడమ": -1, "పైకి": -4, "కిందికి": 4, "வலது": 1, "இடது": -1, "மேலே": -4, "கீழே": 4, "വലത്": 1, "ഇടത്": -1, "മുകളിൽ": -4, "താഴെ": 4 };
 /** Follow the map's words, square by square. */
 function Grid({ item, won, hint, miss, step, win }: Play) {
   const [at, setAt] = useState(item.start!);

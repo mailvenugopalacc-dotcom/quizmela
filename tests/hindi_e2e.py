@@ -5,15 +5,18 @@ from playwright.sync_api import sync_playwright
 
 URL, OUT = sys.argv[1], Path(sys.argv[2] if len(sys.argv) > 2 else "/tmp/hindi-shots")
 KN, TE, TA = "--kn" in sys.argv, "--te" in sys.argv, "--ta" in sys.argv
+ML = "--ml" in sys.argv
 PAGE, KEY = ("/kannada", "quizmela-kannada") if KN else ("/telugu", "quizmela-telugu") if TE else ("/hindi", "quizmela-hindi")
 if TA: PAGE, KEY = "/tamil", "quizmela-tamil"
-def tr(hi, kn, te=None, ta=None): return ta if TA else te if TE else kn if KN else hi
+if ML: PAGE, KEY = "/malayalam", "quizmela-malayalam"
+def tr(hi, kn, te=None, ta=None, ml=None): return ml if ML else ta if TA else te if TE else kn if KN else hi
 OUT.mkdir(parents=True, exist_ok=True)
 src = (Path(__file__).parent.parent / "lib/hindi/content.ts").read_text()
 ID = {hi: rom for hi, rom in re.findall(r'w\("([^"]+)", "[^"]+", "([^"]+)"', src)}
 if TE: ID = {word: key for key, word in re.findall(r'(\w+): \["([^"]+)", "[^"]+", "[^"]+"', (Path(__file__).parent.parent / "lib/telugu/content.ts").read_text().split("TE_WORLDS:")[0])}
 if KN: ID = {word: key for key, word in re.findall(r'(\w+): \["([^"]+)", "[^"]+", "[^"]+"', (Path(__file__).parent.parent / "lib/kannada/content.ts").read_text().split("KN_WORLDS:")[0])}
 if TA: ID = {word: key for key, word in re.findall(r'(\w+): \["([^"]+)", "[^"]+", "[^"]+"', (Path(__file__).parent.parent / "lib/tamil/content.ts").read_text().split("TA_WORLDS:")[0])}
+if ML: ID = {word: key for key, word in re.findall(r'(\w+): \["([^"]+)", "[^"]+", "[^"]+"', (Path(__file__).parent.parent / "lib/malayalam/content.ts").read_text().split("ML_WORLDS:")[0])}
 WORLDS = re.findall(r'world\("(\w+)", "([^"]+)"', src)
 NODES = ["learn", "words", "listen", "play", "build", "speak", "review", "boss"]
 ALL = [f"{w}:{n}" for w, _ in WORLDS for n in NODES]
@@ -25,7 +28,7 @@ seen, problems = set(), []
 
 def said(page):
     for text in reversed(page.evaluate("window.__said")):
-        m = re.match(tr(r"^(?:मुझे (\S+) चाहिए|(\S+) कहाँ है\?|सुनो: (\S+))$", r"^(?:ನನಗೆ (\S+) ಬೇಕು|(\S+) ಎಲ್ಲಿದೆ\?|ಕೇಳು: (\S+))$", r"^(?:నాకు (\S+) కావాలి|(\S+) ఎక్కడ ఉంది\?|విను: (\S+))$", r"^(?:எனக்கு (\S+) வேண்டும்|(\S+) எங்கே\?|கேள்: (\S+))$"), text)
+        m = re.match(tr(r"^(?:मुझे (\S+) चाहिए|(\S+) कहाँ है\?|सुनो: (\S+))$", r"^(?:ನನಗೆ (\S+) ಬೇಕು|(\S+) ಎಲ್ಲಿದೆ\?|ಕೇಳು: (\S+))$", r"^(?:నాకు (\S+) కావాలి|(\S+) ఎక్కడ ఉంది\?|విను: (\S+))$", r"^(?:எனக்கு (\S+) வேண்டும்|(\S+) எங்கே\?|கேள்: (\S+))$", r"^(?:എനിക്ക് (\S+) വേണം|(\S+) എവിടെ\?|കേൾക്കൂ: (\S+))$"), text)
         if m and (m[1] or m[2] or m[3]) in ID: return ID[m[1] or m[2] or m[3]]
         if text in ID: return ID[text]
 
@@ -123,7 +126,7 @@ def lesson(page, node):
     click(page.get_by_role("button", name="Let's go"))
     for _ in range(120):
         page.wait_for_timeout(450)
-        if page.get_by_role("heading", name=tr("शाबाश!", "ಭೇಷ್!", "భేష్!", "சபாஷ்!")).count() or page.get_by_role("heading", name="Boss beaten").count(): break
+        if page.get_by_role("heading", name=tr("शाबाश!", "ಭೇಷ್!", "భేష్!", "சபாஷ்!", "കൊള്ളാം!")).count() or page.get_by_role("heading", name="Boss beaten").count(): break
         h = page.locator("h2")
         if not h.count(): continue
         title = h.first.inner_text().strip()
@@ -135,6 +138,9 @@ def lesson(page, node):
             if wide > 1: problems.append(f"{title}: scrolls sideways by {wide}px")
         if TA:
             other = page.evaluate("document.body.innerText.match(/[\\u0900-\\u0963\\u0966-\\u097f\\u0c00-\\u0cff]+/g)")
+            if other: problems.append(f"{title}: another script on screen {other[:3]}")
+        if ML:
+            other = page.evaluate("document.body.innerText.match(/[\\u0900-\\u0963\\u0966-\\u097f\\u0b80-\\u0cff]+/g)")
             if other: problems.append(f"{title}: another script on screen {other[:3]}")
         try: act(page, title)
         except SystemExit: raise
@@ -187,7 +193,7 @@ with sync_playwright() as p:
             print("game", game, page.get_by_text(re.compile(r"^Score \d+")).inner_text().replace("\n", " "), flush=True)
             click(page.get_by_role("button", name="All games"))
             click(page.locator("nav").get_by_role("button", name="Journey"))
-    if not TA:
+    if not TA and not ML:
         click(page.locator("nav").get_by_role("button", name="Games")); click(page.locator('[data-game="show"]')); click(page.get_by_role("button", name="Start"))
         for _ in range(80):
             page.wait_for_timeout(1900)

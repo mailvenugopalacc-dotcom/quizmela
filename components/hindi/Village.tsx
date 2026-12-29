@@ -68,7 +68,7 @@ export default function Village({ p, update, onGame }: { p: Progress; update: Up
     setQ(next);
     if (next.step === q.step) return;
     play("right");
-    setNote(tr("शाबाश!", "ಭೇಷ್!", "శభాష్!", "சபாஷ்!"));
+    setNote(tr("शाबाश!", "ಭೇಷ್!", "శభాష్!", "சபாஷ்!", "കൊള്ളാം!"));
     if (next.heard && !next.done) setTimeout(() => speak(mission.steps[next.step].say), 1100);
     if (!next.done) return;
     update((x) => finish(x, `village:${mission.id}`, next.mistakes).progress);
@@ -76,7 +76,7 @@ export default function Village({ p, update, onGame }: { p: Progress; update: Up
     play("win");
     world.current?.cheer();
     setWon({ stars, coins });
-    speak(tr("शाबाश!", "ಭೇಷ್!", "శభాష్!", "சபாஷ்!"));
+    speak(tr("शाबाश!", "ಭೇಷ್!", "శభాష్!", "சபாஷ்!", "കൊള്ളാം!"));
   }
   // walking up to someone talks to them
   useEffect(() => {
@@ -95,7 +95,7 @@ export default function Village({ p, update, onGame }: { p: Progress; update: Up
     const { q: next, ok } = take(mission, q, kind);
     speak(THINGS[kind].hi);
     if (!ok) {
-      if (next !== q) { play("wrong"); setNote(`${tr(`यह ${THINGS[kind].hi} है।`, `ಇದು ${THINGS[kind].hi}.`, `ఇది ${THINGS[kind].hi}.`, `இது ${THINGS[kind].hi}.`)} Listen again!`); update((x) => review(x, THINGS[kind].word, false)); setQ(next); }
+      if (next !== q) { play("wrong"); setNote(`${tr(`यह ${THINGS[kind].hi} है।`, `ಇದು ${THINGS[kind].hi}.`, `ఇది ${THINGS[kind].hi}.`, `இது ${THINGS[kind].hi}.`, `ഇത് ${THINGS[kind].hi}.`)} Listen again!`); update((x) => review(x, THINGS[kind].word, false)); setQ(next); }
       else setNote(q.carrying ? "Your hands are full!" : "Listen to the instruction first.");
       return;
     }
@@ -105,7 +105,7 @@ export default function Village({ p, update, onGame }: { p: Progress; update: Up
     const s = mission.steps[q.step];
     if (s.type === "collect") {
       update((x) => review(x, THINGS[kind].word, true, true));
-      if (s.count > 1) speak(tr(["एक", "दो", "तीन"], ["ಒಂದು", "ಎರಡು", "ಮೂರು"], ["ఒకటి", "రెండు", "మూడు"], ["ஒன்று", "இரண்டு", "மூன்று"])[q.got]);
+      if (s.count > 1) speak(tr(["एक", "दो", "तीन"], ["ಒಂದು", "ಎರಡು", "ಮೂರು"], ["ఒకటి", "రెండు", "మూడు"], ["ஒன்று", "இரண்டு", "மூன்று"], ["ഒന്ന്", "രണ്ട്", "മൂന്ന്"])[q.got]);
     }
     setNote("");
     apply(next);
@@ -139,7 +139,7 @@ export default function Village({ p, update, onGame }: { p: Progress; update: Up
       {step?.type === "reply" && q.heard && near === step.who && (
         <div className="grid grid-cols-2 gap-3"><p className="col-span-2 text-center text-5xl">{step.pic}</p>{step.options.map((o, i) => <button key={o.hi} data-ok={o.ok || undefined} className="btn btn-big flex-col text-3xl" onClick={() => reply(i)}>{o.hi}{p.english && <span className="text-sm">{o.en}</span>}</button>)}</div>
       )}
-      {mission && near.includes("#") && step && step.type !== "reply" && <button className="btn btn-go btn-big" onClick={pickUp}>✋ {tr("उठाओ", "ಎತ್ತು", "ఎత్తు", "எடு")} {THINGS[nearKey as Kind].pic}</button>}
+      {mission && near.includes("#") && step && step.type !== "reply" && <button className="btn btn-go btn-big" onClick={pickUp}>✋ {tr("उठाओ", "ಎತ್ತು", "ఎత్తు", "எடு", "എടുക്കൂ")} {THINGS[nearKey as Kind].pic}</button>}
       {door && <button className="btn btn-main btn-big" onClick={() => onGame(door.id)}><Icon e="🚪" /> Open: {door.label}</button>}
       {won && <div className="card grid gap-1 text-center"><Confetti /><p className="text-3xl font-extrabold">Mission complete! {"⭐".repeat(won.stars)}</p><p>+{won.coins} 🪙</p></div>}
       <div className="grid grid-cols-3 gap-2" aria-label="Missions">
@@ -148,13 +148,13 @@ export default function Village({ p, update, onGame }: { p: Progress; update: Up
           return <button key={m.id} data-mission={m.id} disabled={locked} aria-pressed={mission?.id === m.id} className={`btn flex-col gap-0 p-2 text-sm ${mission?.id === m.id ? "border-rani!" : ""}`} onClick={() => choose(m)}><span className="text-4xl"><Icon e={locked ? "🔒" : m.icon} /></span>{m.name}{done(m) ? " ✅" : ""}</button>;
         })}
       </div>
-      <button data-mission="market" aria-pressed={shopping} className={`btn btn-big ${shopping ? "border-rani!" : ""}`} onClick={market}><Icon e="🛒" /> {tr("बाज़ार", "ಮಾರುಕಟ್ಟೆ", "బజారు", "சந்தை")} · Market errand{p.nodes["village:market"] ? " ✅" : ""}</button>
+      <button data-mission="market" aria-pressed={shopping} className={`btn btn-big ${shopping ? "border-rani!" : ""}`} onClick={market}><Icon e="🛒" /> {tr("बाज़ार", "ಮಾರುಕಟ್ಟೆ", "బజారు", "சந்தை", "ചന്ത")} · Market errand{p.nodes["village:market"] ? " ✅" : ""}</button>
       <div role="group" aria-label="Graphics" className="flex items-center gap-2 text-sm">
         <span><Icon e="✨" /> Graphics</span>
         {(["low", "medium", "high"] as const).map((level) => <button key={level} className={`btn flex-1 py-1 capitalize ${quality === level ? "border-rani!" : ""}`} aria-pressed={quality === level} onClick={() => { try { localStorage.setItem("quizmela-graphics", level); } catch {} setQuality(level); world.current?.setQuality(level); }}>{level}</button>)}
       </div>
-      <nav aria-label="Village language" className="grid grid-cols-4 gap-2">
-        {([["hindi", "हिन्दी"], ["kannada", "ಕನ್ನಡ"], ["telugu", "తెలుగు"], ["tamil", "தமிழ்"]] as const).map(([path, name]) => <a key={path} className={`btn text-lg ${path === tr("hindi", "kannada", "telugu", "tamil") ? "border-rani!" : ""}`} aria-current={path === tr("hindi", "kannada", "telugu", "tamil") ? "page" : undefined} href={`/${path}?tab=world`}>{name}</a>)}
+      <nav aria-label="Village language" className="grid grid-cols-3 gap-2">
+        {([["hindi", "हिन्दी"], ["kannada", "ಕನ್ನಡ"], ["telugu", "తెలుగు"], ["tamil", "தமிழ்"], ["malayalam", "മലയാളം"]] as const).map(([path, name]) => <a key={path} className={`btn text-lg ${path === tr("hindi", "kannada", "telugu", "tamil", "malayalam") ? "border-rani!" : ""}`} aria-current={path === tr("hindi", "kannada", "telugu", "tamil", "malayalam") ? "page" : undefined} href={`/${path}?tab=world`}>{name}</a>)}
       </nav>
       <button className="btn" aria-expanded={places} onClick={() => setPlaces(!places)}><Icon e="📍" /> Walk there for me</button>
       {places && (

@@ -91,9 +91,9 @@ function Trace({ letter, english, onDone }: { letter: Letter; english: boolean; 
           onPointerMove={(e) => last.current && draw(at(e))} onPointerUp={lift} onPointerCancel={lift} />
       </div>
       <div className="flex gap-2">
-        <button type="button" className="btn" onClick={clear}>🧽 {tr("फिर से", "ಮತ್ತೆ", "మళ్ళీ", "மீண்டும்")}</button>
+        <button type="button" className="btn" onClick={clear}>🧽 {tr("फिर से", "ಮತ್ತೆ", "మళ్ళీ", "மீண்டும்", "വീണ്ടും")}</button>
         {/* a child is never stuck: after two fresh starts they may move on */}
-        {tries >= 2 && !won && <button type="button" className="btn" onClick={onDone}>{tr("आगे", "ಮುಂದೆ", "ముందుకు", "அடுத்து")} ▶</button>}
+        {tries >= 2 && !won && <button type="button" className="btn" onClick={onDone}>{tr("आगे", "ಮುಂದೆ", "ముందుకు", "அடுத்து", "അടുത്തത്")} ▶</button>}
       </div>
     </div>
   );
@@ -145,9 +145,9 @@ function Lesson({ ch, english, update, onDone, only }: { ch: string; english: bo
         <motion.p initial={{ y: -90, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="text-6xl" aria-hidden>🌰</motion.p>
         <button type="button" className="card w-full cursor-pointer" onClick={() => speakAll([letter.ch, letter.example])}>
           <span lang={LANG} className="block text-8xl font-extrabold">{letter.ch}</span>
-          <span lang={LANG} className="block text-3xl font-bold">{letter.pic} {letter.ch} {tr("से", "—", "—", "—")} {letter.example} 🔊</span>
+          <span lang={LANG} className="block text-3xl font-bold">{letter.pic} {letter.ch} {tr("से", "—", "—", "—", "—")} {letter.example} 🔊</span>
         </button>
-        <button type="button" className="btn btn-go btn-big" onClick={() => setStep(0)}>{tr("आगे", "ಮುಂದೆ", "ముందుకు", "அடுத்து")} ▶</button>
+        <button type="button" className="btn btn-go btn-big" onClick={() => setStep(0)}>{tr("आगे", "ಮುಂದೆ", "ముందుకు", "அடுத்து", "അടുത്തത്")} ▶</button>
       </div>
     );
   if (step === 0) return <Pick key="two" letter={letter} count={2} english={english} onDone={() => setStep(1)} />;
@@ -158,8 +158,8 @@ function Lesson({ ch, english, update, onDone, only }: { ch: string; english: bo
     <div className="grid justify-items-center gap-3 text-center">
       <Buddy who="mor" size={130} mood="cheer" />
       <p className="text-7xl" aria-hidden><motion.span className="inline-block" initial={{ scale: 0 }} animate={{ scale: 1 }}>🌱</motion.span></p>
-      <h2 lang={LANG} className="text-4xl font-extrabold">{tr("शाबाश!", "ಭೇಷ್!", "శభాష్!", "சபாஷ்!")} {letter.ch}</h2>
-      <button type="button" className="btn btn-go btn-big" onClick={onDone}>{tr("आगे", "ಮುಂದೆ", "ముందుకు", "அடுத்து")} ▶</button>
+      <h2 lang={LANG} className="text-4xl font-extrabold">{tr("शाबाश!", "ಭೇಷ್!", "శభాష్!", "சபாஷ்!", "കൊള്ളാം!")} {letter.ch}</h2>
+      <button type="button" className="btn btn-go btn-big" onClick={onDone}>{tr("आगे", "ಮುಂದೆ", "ముందుకు", "அடுத்து", "അടുത്തത്")} ▶</button>
     </div>
   );
 }
@@ -171,13 +171,13 @@ export default function Garden({ p, update, start, only, onDone }: { p: Progress
   if (open)
     return (
       <div className="grid gap-3">
-        {!start && <button type="button" className="btn justify-self-start" onClick={() => setOpen("")}>⬅ {tr("बाग", "ತೋಟ", "తోట", "தோட்டம்")}</button>}
+        {!start && <button type="button" className="btn justify-self-start" onClick={() => setOpen("")}>⬅ {tr("बाग", "ತೋಟ", "తోట", "தோட்டம்", "തോട്ടം")}</button>}
         <Lesson key={open} ch={open} only={only} english={p.english} update={update} onDone={() => (onDone ? onDone() : setOpen(""))} />
       </div>
     );
   return (
     <div className="grid gap-3 text-center">
-      <h1 lang={LANG} className="text-3xl font-extrabold">🌷 {tr("अक्षर बाग", "ಅಕ್ಷರ ತೋಟ", "అక్షరాల తోట", "எழுத்துத் தோட்டம்")}</h1>
+      <h1 lang={LANG} className="text-3xl font-extrabold">🌷 {tr("अक्षर बाग", "ಅಕ್ಷರ ತೋಟ", "అక్షరాల తోట", "எழுத்துத் தோட்டம்", "അക്ഷരത്തോട്ടം")}</h1>
       <div className="grid grid-cols-3 gap-3">{LETTERS.map((x) => {
         const s = stage(p, x.ch), shut = !p.letters[x.ch] && x.ch !== next;
         return (

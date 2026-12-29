@@ -12,7 +12,7 @@ import { Drag, Ear, HINT, RIGHT, Task, TILE, useRounds, useTimers, type GameProp
 import { tr } from "../../lib/lang";
 
 /** Walk the guide along the road by going where the question points. */
-const ask = (w: Word) => (isThing(w) ? tr(`${w.hi} कहाँ है?`, `${w.hi} ಎಲ್ಲಿದೆ?`, `${w.hi} ఎక్కడ ఉంది?`, `${w.hi} எங்கே?`) : tr(`सुनो: ${w.hi}`, `ಕೇಳು: ${w.hi}`, `విను: ${w.hi}`, `கேள்: ${w.hi}`));
+const ask = (w: Word) => (isThing(w) ? tr(`${w.hi} कहाँ है?`, `${w.hi} ಎಲ್ಲಿದೆ?`, `${w.hi} ఎక్కడ ఉంది?`, `${w.hi} எங்கே?`, `${w.hi} എവിടെ?`) : tr(`सुनो: ${w.hi}`, `ಕೇಳು: ${w.hi}`, `విను: ${w.hi}`, `கேள்: ${w.hi}`, `കേൾക്കൂ: ${w.hi}`));
 
 export function Adventure(props: GameProps) {
   const guide = (WORLDS.find((w) => w.words.some((x) => x.id === props.ex.words[0].id)) ?? WORLDS[0]).guide;

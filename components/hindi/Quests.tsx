@@ -15,7 +15,7 @@ import type { Update } from "./HindiApp";
 import { LATER } from "./QuestScenes";
 import Seek from "./Seek";
 import { CHOICE, Drag, help, HINT, TILE, useTimers, ROW, type Play } from "./shared";
-import { LANG, tr, TA } from "../../lib/lang";
+import { LANG, ML, tr, TA } from "../../lib/lang";
 
 const BACK: Record<string, string> = {
   kingdom: "linear-gradient(#bfe3ff,#e9d8ff)", desk: "linear-gradient(#7a5236,#b98a5e)", arena: "linear-gradient(#bfeaf5 55%,#a8d98a 55%)",
@@ -31,7 +31,7 @@ export default function Quests({ p, update, onBack }: { p: Progress; update: Upd
   const game = list.find((g) => g.id === open);
   if (game) return <Quest key={game.id} game={game} p={p} update={update} onBack={() => setOpen("")} />;
   const next = suggest(p, list);
-  const cards = [{ id: "treasure", title: tr("खज़ाना खोज", "ನಿಧಿ ಹುಡುಕಾಟ", "నిధి వేట", "புதையல் வேட்டை"), en: "Treasure Hunt", icon: "💎", group: "Words" }, ...GAMES];
+  const cards = [{ id: "treasure", title: tr("खज़ाना खोज", "ನಿಧಿ ಹುಡುಕಾಟ", "నిధి వేట", "புதையல் வேட்டை", "നിധിവേട്ട"), en: "Treasure Hunt", icon: "💎", group: "Words" }, ...GAMES];
   return (
     <div className="grid gap-3">
       <button type="button" className="btn justify-self-start" onClick={onBack}>⬅ Back</button>
@@ -52,7 +52,7 @@ export default function Quests({ p, update, onBack }: { p: Progress; update: Upd
   );
 }
 
-const SHELVES: [string, string][] = [["Words", tr("शब्द", "ಪದಗಳು", "పదాలు", "சொற்கள்")], ["Grammar", tr("व्याकरण", "ವ್ಯಾಕರಣ", "వ్యాకరణం", "இலக்கணம்")], ["Verbs and describing words", tr("क्रिया और विशेषण", "ಕ್ರಿಯಾಪದ ಮತ್ತು ವಿಶೇಷಣ", "క్రియలు, విశేషణాలు", "வினைச்சொல், பண்புச்சொல்")], ["Sentences", tr("वाक्य", "ವಾಕ್ಯ", "వాక్యాలు", "வாக்கியங்கள்")], ["Letters and matra", tr("अक्षर और मात्रा", "ಅಕ್ಷರ ಮತ್ತು ಕಾಗುಣಿತ", "అక్షరాలు, గుణింతాలు", "எழுத்துகளும் குறிகளும்")], ["Reading and stories", tr("पढ़ो और कहानी", "ಓದು ಮತ್ತು ಕಥೆ", "చదువు, కథలు", "படிப்பும் கதைகளும்")], ["Listening", tr("सुनो", "ಕೇಳು", "విను", "கேள்")], ["Speaking", tr("बोलो", "ಹೇಳು", "చెప్పు", "சொல்")], ["Creative", tr("खुद बनाओ", "ನೀನೇ ಮಾಡು", "నువ్వే చేయి", "நீயே செய்")]];
+const SHELVES: [string, string][] = [["Words", tr("शब्द", "ಪದಗಳು", "పదాలు", "சொற்கள்", "വാക്കുകൾ")], ["Grammar", tr("व्याकरण", "ವ್ಯಾಕರಣ", "వ్యాకరణం", "இலக்கணம்", "വ്യാകരണം")], ["Verbs and describing words", tr("क्रिया और विशेषण", "ಕ್ರಿಯಾಪದ ಮತ್ತು ವಿಶೇಷಣ", "క్రియలు, విశేషణాలు", "வினைச்சொல், பண்புச்சொல்", "ക്രിയ, വിശേഷണം")], ["Sentences", tr("वाक्य", "ವಾಕ್ಯ", "వాక్యాలు", "வாக்கியங்கள்", "വാക്യങ്ങൾ")], ["Letters and matra", tr("अक्षर और मात्रा", "ಅಕ್ಷರ ಮತ್ತು ಕಾಗುಣಿತ", "అక్షరాలు, గుణింతాలు", "எழுத்துகளும் குறிகளும்", "അക്ഷരങ്ങളും ചിഹ്നങ്ങളും")], ["Reading and stories", tr("पढ़ो और कहानी", "ಓದು ಮತ್ತು ಕಥೆ", "చదువు, కథలు", "படிப்பும் கதைகளும்", "വായനയും കഥകളും")], ["Listening", tr("सुनो", "ಕೇಳು", "విను", "கேள்", "കേൾക്കൂ")], ["Speaking", tr("बोलो", "ಹೇಳು", "చెప్పు", "சொல்", "പറയൂ")], ["Creative", tr("खुद बनाओ", "ನೀನೇ ಮಾಡು", "నువ్వే చేయి", "நீயே செய்", "നീ തന്നെ ചെയ്യൂ")]];
 
 function Quest({ game, p, update, onBack }: { game: Game; p: Progress; update: Update; onBack: () => void }) {
   const t = words(game.title);
@@ -191,7 +191,7 @@ function Desk(props: Play) {
       </div>
       <div className="grid grid-cols-2 gap-3">{bins(level).map((b) => (
         <button key={b} type="button" data-drop={b} data-choice={b} onClick={() => put(b)} className={`relative min-h-32 cursor-pointer rounded-xl border-4 border-[#8a5a1e] bg-[#f3d69a] p-2 text-[#3a2405] ${help(hint, b === item.a[0])}`}>
-          <b lang={words(item.p + item.a[0]).lang} className={TA ? "text-lg" : "text-2xl"}>{b}</b>
+          <b lang={words(item.p + item.a[0]).lang} className={TA || ML ? "text-lg" : "text-2xl"}>{b}</b>
           {to === b && <motion.span aria-hidden initial={{ scale: 3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="absolute inset-0 grid place-items-center text-5xl">✅</motion.span>}
         </button>
       ))}</div>
@@ -207,6 +207,8 @@ const MOVE: Record<string, TargetAndTransition> = {
   "నవ్వు": { scale: [1, 1.2, 1, 1.2, 1] }, "ఏడువు": { x: [0, -8, 8, -8, 8, 0] }, "పాడు": { rotate: [0, -8, 8, 0] }, "చప్పట్లు కొట్టు": { scale: [1, 0.9, 1, 0.9, 1] },
   "குதி": { y: [0, -70, 0, -40, 0] }, "உட்கார்": { y: 30, scaleY: 0.7 }, "படு": { rotate: 90, y: 30 }, "நடனமாடு": { rotate: [0, -20, 20, -20, 20, 0] }, "ஓடு": { x: [0, 120, -120, 0] },
   "சிரி": { scale: [1, 1.2, 1, 1.2, 1] }, "அழு": { x: [0, -8, 8, -8, 8, 0] }, "பாடு": { rotate: [0, -8, 8, 0] }, "கைதட்டு": { scale: [1, 0.9, 1, 0.9, 1] },
+  "ചാടൂ": { y: [0, -70, 0, -40, 0] }, "ഇരിക്കൂ": { y: 30, scaleY: 0.7 }, "കിടക്കൂ": { rotate: 90, y: 30 }, "നൃത്തംചെയ്യൂ": { rotate: [0, -20, 20, -20, 20, 0] }, "ഓടൂ": { x: [0, 120, -120, 0] },
+  "ചിരിക്കൂ": { scale: [1, 1.2, 1, 1.2, 1] }, "കരയൂ": { x: [0, -8, 8, -8, 8, 0] }, "പാടൂ": { rotate: [0, -8, 8, 0] }, "കൈയടിക്കൂ": { scale: [1, 0.9, 1, 0.9, 1] },
   "हँसो": { scale: [1, 1.2, 1, 1.2, 1] }, "रोओ": { x: [0, -8, 8, -8, 8, 0] }, "गाओ": { rotate: [0, -8, 8, 0] }, "ताली बजाओ": { scale: [1, 0.9, 1, 0.9, 1] },
 };
 function Arena({ item, won, hint, miss, step, win }: Play) {
@@ -227,7 +229,7 @@ function Arena({ item, won, hint, miss, step, win }: Play) {
         <span aria-hidden className="min-h-10 text-4xl">{doing ? PICS[doing] : ""}</span>
         <motion.img key={count} src={art("natkhat")} alt="" className="h-24" animate={MOVE[doing] ?? (doing ? { scale: [1, 1.15, 1] } : {})} transition={{ duration: 1.1 }} />
       </div>
-      <div className={TA ? ROW : "grid grid-cols-2 gap-2"}>{cards.map((c) => <button key={c} type="button" data-choice={c} onClick={() => tap(c)} className={`${CHOICE} ${help(hint, !won && c === item.a[count])}`}><span aria-hidden>{PICS[c]} </span>{c}</button>)}</div>
+      <div className={TA || ML ? ROW : "grid grid-cols-2 gap-2"}>{cards.map((c) => <button key={c} type="button" data-choice={c} onClick={() => tap(c)} className={`${CHOICE} ${help(hint, !won && c === item.a[count])}`}><span aria-hidden>{PICS[c]} </span>{c}</button>)}</div>
     </>
   );
 }
@@ -362,7 +364,7 @@ function Order(props: Play) {
   );
 }
 
-const SUSPECT: Record<string, string> = { "बिल्ली": "🐱", "बंदर": "🐒", "तोता": "🦜", "ಬೆಕ್ಕು": "🐱", "ಕೋತಿ": "🐒", "ಗಿಳಿ": "🦜", "పిల్లి": "🐱", "కోతి": "🐒", "చిలుక": "🦜", "பூனை": "🐱", "குரங்கு": "🐒", "கிளி": "🦜" };
+const SUSPECT: Record<string, string> = { "बिल्ली": "🐱", "बंदर": "🐒", "तोता": "🦜", "ಬೆಕ್ಕು": "🐱", "ಕೋತಿ": "🐒", "ಗಿಳಿ": "🦜", "పిల్లి": "🐱", "కోతి": "🐒", "చిలుక": "🦜", "பூனை": "🐱", "குரங்கு": "🐒", "கிளி": "🦜", "പൂച്ച": "🐱", "കുരങ്ങൻ": "🐒", "തത്ത": "🦜" };
 function Mansion({ item, won, hint, miss, win }: Play) {
   const t = words(item.a[0]);
   const tap = (where: string) => {

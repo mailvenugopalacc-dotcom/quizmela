@@ -11,7 +11,7 @@ import { DEFAULT_SETTINGS, type Quiz } from "../../lib/types";
 import Gate from "./Gate";
 import type { Update } from "./HindiApp";
 import Worksheet from "./Worksheet";
-import { KN, TA, TE, tr } from "../../lib/lang";
+import { KN, ML, TA, TE, tr } from "../../lib/lang";
 
 export default function Parent(props: { p: Progress; update: Update }) {
   return <Gate><Report {...props} /></Gate>;
@@ -19,10 +19,10 @@ export default function Parent(props: { p: Progress; update: Update }) {
 
 /** A lesson's words as a live quiz, so a family can play it together with a PIN. */
 export const familyQuiz = (w: World): Quiz => ({
-  title: `${tr("Hindi", "Kannada", "Telugu", "Tamil")}: ${w.name}`, category: tr("Hindi", "Kannada", "Telugu", "Tamil"), tags: [tr("hindi", "kannada", "telugu", "tamil"), "kids"], description: `Picture questions from ${tr("Hindi", "Kannada", "Telugu", "Tamil")} Mela`, status: "published", theme: "dark",
+  title: `${tr("Hindi", "Kannada", "Telugu", "Tamil", "Malayalam")}: ${w.name}`, category: tr("Hindi", "Kannada", "Telugu", "Tamil", "Malayalam"), tags: [tr("hindi", "kannada", "telugu", "tamil", "malayalam"), "kids"], description: `Picture questions from ${tr("Hindi", "Kannada", "Telugu", "Tamil", "Malayalam")} Mela`, status: "published", theme: "dark",
   settings: DEFAULT_SETTINGS, coverUrl: "", difficulty: "easy", visibility: "private",
   questions: w.words.map((word) => ({
-    type: "multiple", text: `${word.pic} ${tr("इसे हिंदी में क्या कहते हैं?", "ಇದಕ್ಕೆ ಕನ್ನಡದಲ್ಲಿ ಏನು ಹೇಳುತ್ತಾರೆ?", "దీన్ని తెలుగులో ఏమంటారు?", "இதைத் தமிழில் என்ன சொல்வார்கள்?")}`, explanation: `${word.hi} (${word.rom}) = ${word.en}`, timeLimit: 30, points: 1000, imageUrl: "", videoUrl: "", difficulty: "easy",
+    type: "multiple", text: `${word.pic} ${tr("इसे हिंदी में क्या कहते हैं?", "ಇದಕ್ಕೆ ಕನ್ನಡದಲ್ಲಿ ಏನು ಹೇಳುತ್ತಾರೆ?", "దీన్ని తెలుగులో ఏమంటారు?", "இதைத் தமிழில் என்ன சொல்வார்கள்?", "ഇതിന് മലയാളത്തിൽ എന്ത് പറയും?")}`, explanation: `${word.hi} (${word.rom}) = ${word.en}`, timeLimit: 30, points: 1000, imageUrl: "", videoUrl: "", difficulty: "easy",
     options: shuffle([word, ...shuffle(ALL_WORDS.filter((x) => w.words.includes(x) && x !== word)).slice(0, 3)]).map((x) => ({ text: x.hi, correct: x === word })),
   })),
 });
@@ -38,7 +38,7 @@ function Report({ p, update }: { p: Progress; update: Update }) {
   const top = Math.max(1, ...week.map((x) => x.d.xp));
   const facts: [string, string | number][] = [
     ["Lessons completed", `${PATH.filter((id) => p.nodes[id]).length} of ${PATH.length}`], ["Words learned", learned(p).length], ["Right after listening", total("listen")],
-    ["Words said aloud", total("spoken")], ...(KN || TE || TA ? [] : [["Village missions", `${Object.keys(p.nodes).filter((n) => n.startsWith("village:")).length} of 3`] as [string, string]]), ["Time spent", `${Math.round(total("seconds") / 60)} min`],
+    ["Words said aloud", total("spoken")], ...(KN || TE || TA || ML ? [] : [["Village missions", `${Object.keys(p.nodes).filter((n) => n.startsWith("village:")).length} of 3`] as [string, string]]), ["Time spent", `${Math.round(total("seconds") / 60)} min`],
   ];
   async function host() {
     setNote("Making the quiz…");
@@ -51,7 +51,7 @@ function Report({ p, update }: { p: Progress; update: Update }) {
   }
   return (
     <div className="grid gap-4 select-text">
-      {!KN && !TE && !TA && !hindiVoice() && <p role="status" className="card border-warn! p-3 text-base">This device has no Hindi voice. Recorded lines still play; a line without a recording is silent. To add one, open the text-to-speech or spoken-content settings, add Hindi, then reopen this page.</p>}
+      {!KN && !TE && !TA && !ML && !hindiVoice() && <p role="status" className="card border-warn! p-3 text-base">This device has no Hindi voice. Recorded lines still play; a line without a recording is silent. To add one, open the text-to-speech or spoken-content settings, add Hindi, then reopen this page.</p>}
       <section className="card grid gap-2"><h2 className="text-2xl font-extrabold">Progress on this device</h2>
         {facts.map(([k, v]) => <p key={k} className="flex justify-between"><span>{k}</span><b>{v}</b></p>)}
       </section>
@@ -93,7 +93,7 @@ function Report({ p, update }: { p: Progress; update: Update }) {
         </>}
       </section>
       {/* the Android app cannot print */}
-      {!KN && !TE && !TA && !(window as any).HindiAndroid && <section className="card grid gap-2"><h2 className="text-xl font-extrabold">Printable worksheets</h2>
+      {!KN && !TE && !TA && !ML && !(window as any).HindiAndroid && <section className="card grid gap-2"><h2 className="text-xl font-extrabold">Printable worksheets</h2>
         <p className="text-muted">Trace, match and circle on paper, for any world.</p>
         <button className="btn" onClick={() => setSheet(true)}>Open worksheets</button>
       </section>}

@@ -21,6 +21,7 @@
     "@fontsource-variable/baloo-2": "^5.3.1",
     "@fontsource/mukta": "^5.3.1",
     "@fontsource/noto-sans-kannada": "^5.3.1",
+    "@fontsource/noto-sans-malayalam": "^6.0.0",
     "@fontsource/noto-sans-tamil": "^5.3.1",
     "@fontsource/noto-sans-telugu": "^5.3.1",
     "fflate": "^0.8.4",

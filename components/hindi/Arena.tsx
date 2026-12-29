@@ -82,7 +82,7 @@ export default function Arena({ p, update }: { p: Progress; update: Update }) {
             {[1, 0, 2].map((i) => <div key={i} className="grid w-24 gap-1"><span className="text-4xl">{table[i].face}</span><span className="text-sm font-bold">{table[i].name}</span><motion.div initial={{ height: 0 }} animate={{ height: [96, 68, 48][i] }} className="grid place-items-center rounded-t-xl bg-marigold text-2xl font-extrabold text-ink-night">{["🥇", "🥈", "🥉"][i]}</motion.div><span className="font-bold">{table[i].score}</span></div>)}
           </div>
         </section>
-      ) : <h2 className="text-3xl font-extrabold">🎤 {tr("Hindi", "Kannada", "Telugu", "Tamil")} Game Show</h2>}
+      ) : <h2 className="text-3xl font-extrabold">🎤 {tr("Hindi", "Kannada", "Telugu", "Tamil", "Malayalam")} Game Show</h2>}
       <section className="card grid gap-3"><p className="text-lg">One minute, four kinds of game. Answer in a row to double and triple your points!</p><p className="font-bold">Your best: {p.best}</p>
         <button className="btn btn-go btn-big" onClick={start}>{state === "over" ? "Play again" : "Start"} ▶</button>
       </section>

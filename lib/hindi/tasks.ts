@@ -1,5 +1,6 @@
 import { KN_TASKS } from "../kannada/content";
 import { tr } from "../lang";
+import { ML_TASKS } from "../malayalam/content";
 import { TA_TASKS } from "../tamil/content";
 import { TE_TASKS } from "../telugu/content";
 // What each activity asks the child to do: spoken in Hindi, with English for the grown-up beside them.
@@ -48,6 +49,6 @@ const HINDI = {
   trace: ["अक्षर पर उँगली चलाओ।", "Trace the letter with your finger"],
   letter: ["सुनो और सही अक्षर चुनो।", "Listen and pick the letter"],
 } as const satisfies Record<string, readonly [string, string]>;
-export const TASKS = Object.fromEntries(Object.entries(HINDI).map(([id, [hi, en]]) => [id, [tr<string>(hi, KN_TASKS[id], TE_TASKS[id], TA_TASKS[id]), en]])) as unknown as Record<keyof typeof HINDI, readonly [string, string]>;
+export const TASKS = Object.fromEntries(Object.entries(HINDI).map(([id, [hi, en]]) => [id, [tr<string>(hi, KN_TASKS[id], TE_TASKS[id], TA_TASKS[id], ML_TASKS[id]), en]])) as unknown as Record<keyof typeof HINDI, readonly [string, string]>;
 
 export type TaskId = keyof typeof HINDI;

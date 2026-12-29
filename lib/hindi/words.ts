@@ -55,5 +55,19 @@ const TA_WORDS: typeof HI = {
   took: (who) => `எடுத்தது ${who}.`,
   room: [["மேசை", "", ["மேலே", "கீழே"]], ["நாற்காலி", "🪑", ["மேலே", "கீழே"]], ["கட்டில்", "🛏️", ["மேலே", "கீழே"]], ["பெட்டி", "📦", ["உள்ளே", "பக்கத்தில்"]]],
 };
+const ML_PACK: typeof HI = {
+  lang: "ml", heading: "സാഹസ കളികൾ", go: "▶ തുടങ്ങൂ", bravo: "കൊള്ളാം!", listen: "കേൾക്കൂ! വീണ്ടും കേൾക്കാൻ തൊടൂ.", hide: "🪄 മറയ്ക്കൂ", ringFirst: "ആദ്യം മണി അടിക്കൂ.",
+  itIs: (w) => `ഇത് ‘${w}’ ആണ്.`, stillHere: (w) => `‘${w}’ ഇപ്പോഴും ഇവിടെയുണ്ട്.`, notThis: (w) => `‘${w}’ അല്ല.`,
+  listenBtn: "🔊 കേൾക്കൂ", listening: "കേൾക്കുന്നു…", say: "പറയൂ", saidIt: "✔ ഞാൻ പറഞ്ഞു", great: "വളരെ നന്നായി!", made: "✔ ആയി", change: "🔁 മാറ്റൂ", undo: "↩ എടുത്തുമാറ്റൂ", pull: "🕹️ വലിക്കൂ",
+  digits: ["0", "ഒന്ന്", "രണ്ട്", "മൂന്ന്", "നാല്", "അഞ്ച്", "ആറ്"],
+  haveNeed: (have, need) => `ഇപ്പോൾ ${have} ഉണ്ട്. ${need} വേണം.`,
+  tapSquare: (w) => `‘${w}’ ഉള്ള കള്ളി തൊടൂ.`,
+  findWrong: (w) => `‘${w}’ ശരിയാണ്. തെറ്റായ വാക്ക് കണ്ടുപിടിക്കൂ.`, notHere: (w) => `‘${w}’ ഇവിടെ ചേരില്ല.`,
+  atEnd: (w) => `‘${w}’ വാക്യത്തിൻ്റെ അവസാനം വരും.`, notYet: (w) => `‘${w}’ ഇപ്പോഴല്ല വരേണ്ടത്.`, before: "ആദ്യം എന്തുണ്ടായി? ആലോചിക്കൂ.",
+  became: (made, want) => `ഇത് ‘${made}’ ആയി. ‘${want}’ വേണം.`,
+  where: (thing, side) => `ഇത് ${({ "മേശ": "മേശയുടെ", "കസേര": "കസേരയുടെ", "കട്ടിൽ": "കട്ടിലിൻ്റെ", "പെട്ടി": "പെട്ടിയുടെ" } as Record<string, string>)[thing]} ${side} ആണ്.`,
+  took: (who) => `എടുത്തത് ${who} ആണ്.`,
+  room: [["മേശ", "", ["മുകളിൽ", "താഴെ"]], ["കസേര", "🪑", ["മുകളിൽ", "താഴെ"]], ["കട്ടിൽ", "🛏️", ["മുകളിൽ", "താഴെ"]], ["പെട്ടി", "📦", ["അകത്ത്", "അടുത്ത്"]]],
+};
 export const isKannada = (text: string) => /[\u0c80-\u0cff]/.test(text);
-export const words = (text: string) => (/[\u0b80-\u0bff]/.test(text) ? TA_WORDS : /[\u0c00-\u0c7f]/.test(text) ? TE : isKannada(text) ? KN : HI);
+export const words = (text: string) => (/[\u0d00-\u0d7f]/.test(text) ? ML_PACK : /[\u0b80-\u0bff]/.test(text) ? TA_WORDS : /[\u0c00-\u0c7f]/.test(text) ? TE : isKannada(text) ? KN : HI);

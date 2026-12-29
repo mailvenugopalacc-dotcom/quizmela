@@ -1,4 +1,5 @@
 import knStory from "../kannada/story.json";
+import mlStory from "../malayalam/story.json";
 import teStory from "../telugu/story.json";
 import taStory from "../tamil/story.json";
 import { tr } from "../lang";
@@ -119,10 +120,10 @@ export const BANDAR_AAM: Story = {
 };
 
 /** The same story in Kannada or Telugu: every Hindi string, keys included, swapped for its line in that language's story.json. */
-const DICT = tr({} as Record<string, string>, knStory, teStory, taStory);
+const DICT = tr({} as Record<string, string>, knStory, teStory, taStory, mlStory);
 export const translated = <T,>(v: T): T => (typeof v === "string" ? (DICT[v] ?? v)
   : Array.isArray(v) ? v.map(translated)
   : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [translated(k), translated(x)]))
   : v) as T;
 
-export const STORIES = [tr(BANDAR_AAM, translated(BANDAR_AAM), translated(BANDAR_AAM), translated(BANDAR_AAM))];
+export const STORIES = [tr(BANDAR_AAM, translated(BANDAR_AAM), translated(BANDAR_AAM), translated(BANDAR_AAM), translated(BANDAR_AAM))];

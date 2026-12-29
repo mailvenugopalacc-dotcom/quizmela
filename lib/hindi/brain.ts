@@ -3,13 +3,14 @@ import knContent from "../kannada/brain.json";
 import teContent from "../telugu/brain.json";
 import taContent from "../tamil/brain.json";
 import { tr } from "../lang";
+import mlContent from "../malayalam/brain.json";
 import hiContent from "./brain.json";
 import { shuffle } from "./lesson";
 import { addDays, dayKey } from "./progress";
 
 export type BrainWord = { hi: string; en: string; pic: string; category: string };
 export type BrainSentence = { tiles: string[]; en: string; pic: string; extra: string[] };
-export const CONTENT: { words: BrainWord[]; alike: BrainWord[][]; sentences: BrainSentence[] } = tr(hiContent, knContent, teContent, taContent);
+export const CONTENT: { words: BrainWord[]; alike: BrainWord[][]; sentences: BrainSentence[] } = tr(hiContent, knContent, teContent, taContent, mlContent);
 
 /** `show` words to remember among `jars` choices. */
 export const LEVELS = [

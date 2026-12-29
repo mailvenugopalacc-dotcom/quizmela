@@ -50,7 +50,7 @@ export function Match({ ex, english, onAnswer, onMiss, onDone }: GameProps) {
     <Task task="match" english={english} title="Tap a picture, then its word">
       <div className="grid grid-cols-2 gap-3">
         <div className="grid gap-3">{ex.words.map((w) => <button key={w.id} data-pic={w.id} aria-label={w.en} aria-pressed={held?.id === w.id} disabled={done.includes(w.id)} onClick={() => { setHeld(w); speak(w.hi); }} className={`${TILE} text-5xl disabled:opacity-40 ${held?.id === w.id ? "border-marigold!" : ""}`}>{w.pic}</button>)}</div>
-        <div className="grid gap-3">{words.map((w) => <button key={w.id} data-word={w.id} disabled={done.includes(w.id)} onClick={() => join(w)} className={`${TILE} ${tr("text-3xl", "text-3xl", "text-3xl", "text-2xl")} font-bold disabled:opacity-60 ${done.includes(w.id) ? RIGHT : ""}`}>{w.hi}</button>)}</div>
+        <div className="grid gap-3">{words.map((w) => <button key={w.id} data-word={w.id} disabled={done.includes(w.id)} onClick={() => join(w)} className={`${TILE} ${tr("text-3xl", "text-3xl", "text-3xl", "text-2xl", "text-2xl")} font-bold disabled:opacity-60 ${done.includes(w.id) ? RIGHT : ""}`}>{w.hi}</button>)}</div>
       </div>
     </Task>
   );
@@ -160,7 +160,7 @@ export function Missing(props: GameProps) {
 
 export function Sentence({ ex, english, quiet, onMiss, onSentence, onDone }: GameProps) {
   const s = ex.sentence!;
-  const full = `${s.tiles.join(" ")}${tr("।", ".", ".", ".")}`;
+  const full = `${s.tiles.join(" ")}${tr("।", ".", ".", ".", ".")}`;
   const tiles = useMemo(() => {
     let t = shuffle(s.tiles.map((p, k) => ({ p, k })));
     if (t.every((x, k) => x.k === k)) t = [...t.slice(1), t[0]];
@@ -189,7 +189,7 @@ export function Sentence({ ex, english, quiet, onMiss, onSentence, onDone }: Gam
       {english && <p className="text-muted">{s.en}</p>}
       <Ear say={(slow) => speak(full, slow)} />
       <div data-drop className="flex min-h-24 flex-wrap items-center justify-center gap-2 rounded-3xl border-4 border-dashed border-marigold p-2 text-3xl font-bold">
-        {placed.map((k) => <span key={k} className="rounded-2xl bg-good/20 px-3 py-2">{s.tiles[k]}</span>)}{done && tr("।", ".", ".", ".")}
+        {placed.map((k) => <span key={k} className="rounded-2xl bg-good/20 px-3 py-2">{s.tiles[k]}</span>)}{done && tr("।", ".", ".", ".", ".")}
       </div>
       <div className="flex min-h-20 flex-wrap justify-center gap-3">
         {tiles.map((t) => !placed.includes(t.k) && <Drag key={t.k} label={t.p} onUse={() => place(t)} className={`${TILE} min-h-16! px-5 text-3xl font-bold ${misses >= 2 && t.p === s.tiles[placed.length] ? HINT : ""}`}><span data-part={t.k}>{t.p}</span></Drag>)}
@@ -219,21 +219,21 @@ export function Speak({ ex, english, mic, onSpoken, onDone }: GameProps) {
       <div className={`${TILE} py-6`}><span className="text-7xl">{w.pic}</span><span className={`font-extrabold ${s ? "text-3xl" : "text-5xl"}`}>{w.hi}</span><span className="text-muted">{w.rom}{english && `${w.rom ? " · " : ""}${w.en}`}</span></div>
       <Ear say={(slow) => speak(w.hi, slow)} />
       {useMic && <button className="btn btn-main btn-big" disabled={state === "listening"} onClick={record}>{state === "listening" ? "Listening…" : "🎤 Say it to me"}</button>}
-      <p className="min-h-8 text-xl font-bold" aria-live="polite">{state === "heard" ? `🌟 I heard you! ${tr("शाबाश!", "ಭೇಷ್!", "భేష్!", "சபாஷ்!")}` : state === "again" ? "Good try! Say it once more, or carry on." : ""}</p>
+      <p className="min-h-8 text-xl font-bold" aria-live="polite">{state === "heard" ? `🌟 I heard you! ${tr("शाबाश!", "ಭೇಷ್!", "భేష్!", "சபாஷ்!", "കൊള്ളാം!")}` : state === "again" ? "Good try! Say it once more, or carry on." : ""}</p>
       <button className="btn btn-go btn-big" onClick={next}>I said it ➜</button>
     </Task>
   );
 }
 
 export function Chat(props: GameProps) {
-  const r = useRounds(props, { say: () => tr("यह क्या है?", "ಇದು ಏನು?", "ఇది ఏమిటి?", "இது என்ன?"), fits: isThing });
+  const r = useRounds(props, { say: () => tr("यह क्या है?", "ಇದು ಏನು?", "ఇది ఏమిటి?", "இது என்ன?", "ഇത് എന്താണ്?"), fits: isThing });
   return (
     <Task task="chat" english={props.english} title="Talk with Mithu">
-      <div className="flex items-end gap-2 text-left"><Buddy who="parrot" size={90} mood={r.won ? "cheer" : "happy"} /><button className="card text-2xl font-bold" onClick={() => r.say()}>{tr("यह क्या है?", "ಇದು ಏನು?", "ఇది ఏమిటి?", "இது என்ன?")} 🔊</button></div>
+      <div className="flex items-end gap-2 text-left"><Buddy who="parrot" size={90} mood={r.won ? "cheer" : "happy"} /><button className="card text-2xl font-bold" onClick={() => r.say()}>{tr("यह क्या है?", "ಇದು ಏನು?", "ఇది ఏమిటి?", "இது என்ன?", "ഇത് എന്താണ്?")} 🔊</button></div>
       <p className="text-8xl">{r.target.pic}</p>
-      {r.won && <div className="flex justify-end"><p className="card border-good! text-2xl font-bold">{tr(`यह ${r.target.hi} है।`, `ಇದು ${r.target.hi}.`, `ఇది ${r.target.hi}.`, `இது ${r.target.hi}.`)}</p></div>}
+      {r.won && <div className="flex justify-end"><p className="card border-good! text-2xl font-bold">{tr(`यह ${r.target.hi} है।`, `ಇದು ${r.target.hi}.`, `ఇది ${r.target.hi}.`, `இது ${r.target.hi}.`, `ഇത് ${r.target.hi}.`)}</p></div>}
       <div className="grid gap-3">
-        {r.choices.map((w) => <button key={w.id} data-word={w.id} onClick={() => { speak(tr(`यह ${w.hi} है`, `ಇದು ${w.hi}`, `ఇది ${w.hi}`, `இது ${w.hi}`)); r.pick(w.id); }} className={`${TILE} min-h-16! text-2xl font-bold ${r.won && w.id === r.target.id ? RIGHT : r.hint && w.id === r.target.id ? HINT : ""}`}>{tr(`यह ${w.hi} है।`, `ಇದು ${w.hi}.`, `ఇది ${w.hi}.`, `இது ${w.hi}.`)}</button>)}
+        {r.choices.map((w) => <button key={w.id} data-word={w.id} onClick={() => { speak(tr(`यह ${w.hi} है`, `ಇದು ${w.hi}`, `ఇది ${w.hi}`, `இது ${w.hi}`, `ഇത് ${w.hi}`)); r.pick(w.id); }} className={`${TILE} min-h-16! text-2xl font-bold ${r.won && w.id === r.target.id ? RIGHT : r.hint && w.id === r.target.id ? HINT : ""}`}>{tr(`यह ${w.hi} है।`, `ಇದು ${w.hi}.`, `ఇది ${w.hi}.`, `இது ${w.hi}.`, `ഇത് ${w.hi}.`)}</button>)}
       </div>
     </Task>
   );
