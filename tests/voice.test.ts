@@ -2,6 +2,11 @@ import { existsSync } from "node:fs";
 import { expect, test } from "vitest";
 import how from "../lib/hindi/howto.json";
 import { clipsFor, helpClip } from "../lib/hindi/speech";
+import { KN_TASKS } from "../lib/kannada/content";
+import { ML_TASKS } from "../lib/malayalam/content";
+import { TA_TASKS } from "../lib/tamil/content";
+import { TE_TASKS } from "../lib/telugu/content";
+import south from "../lib/hindi/voice-south.json";
 import { TASKS } from "../lib/hindi/tasks";
 import clips from "../lib/hindi/voice.json";
 
@@ -28,4 +33,9 @@ test("every how-to line has its recording", () => {
     expect(helpClip(line), id).toEqual([`/hindi/help/${id}.mp3`]);
     expect(existsSync(`public/hindi/help/${id}.mp3`), id).toBe(true);
   }
+});
+
+test("every instruction in the other four languages has its recording", () => {
+  for (const line of [KN_TASKS, TE_TASKS, TA_TASKS, ML_TASKS].flatMap((t) => Object.values(t))) expect(clipsFor(line), line).toHaveLength(1);
+  for (const [line, url] of Object.entries(south)) expect(existsSync(`public${url}`), line).toBe(true);
 });

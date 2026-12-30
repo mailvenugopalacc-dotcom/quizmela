@@ -1,7 +1,8 @@
 "use client";
-// Recorded clips where we have them (Hindi in public/hindi/voice, how-to lines in public/hindi/help), else the device's own voice. Also the device's recogniser.
+// Recorded clips where we have them (public/<language>/voice, how-to lines in public/hindi/help), else the device's own voice. Also the device's recogniser.
 import clips from "./voice.json";
 import help from "./howto.json";
+import south from "./voice-south.json";
 import { isKannada } from "./words";
 
 const isTelugu = (text: string) => /[\u0c00-\u0c7f]/.test(text);
@@ -16,6 +17,9 @@ export const hindiVoice = () => voice("hi");
 
 /** The clips that read `text`: its own recording, or one for every word. Empty when we cannot say all of it. */
 export function clipsFor(text: string): string[] {
+  // Kannada, Telugu, Tamil and Malayalam are recorded as whole lines only
+  const own = (south as Record<string, string>)[text];
+  if (own) return [own];
   // the danda is punctuation everywhere else, but on its own it is the mark being taught
   const key = text.trim() === "।" ? "।" : text.normalize("NFC").replaceAll("+", " प्लस ").replaceAll("=", " बराबर ").replace(/[^\u0900-\u0963\u0966-\u097F]+/g, " ").trim();
   if (!key) return [];
@@ -50,7 +54,7 @@ export function speak(text: string, slow = false, lang: Lang = "hi-IN", pitch = 
   if (isTelugu(text)) lang = "te-IN";
   if (isTamil(text)) lang = "ta-IN";
   if (isMalayalam(text)) lang = "ml-IN";
-  const urls = typeof Audio === "undefined" ? [] : lang === "hi-IN" ? clipsFor(text) : lang === "en-IN" ? helpClip(text) : [];
+  const urls = typeof Audio === "undefined" ? [] : lang === "en-IN" ? helpClip(text) : clipsFor(text);
   if (!urls.length) return say(text, slow, lang, pitch, then);
   const mine = turn;
   const audio = (player ??= new Audio());
