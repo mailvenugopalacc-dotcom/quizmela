@@ -13,6 +13,7 @@ import { play } from "../../lib/sound";
 import Confetti from "../Confetti";
 import type { Update } from "./HindiApp";
 import { LATER } from "./QuestScenes";
+import HowTo, { Help, Name } from "./HowTo";
 import Seek from "./Seek";
 import { CHOICE, Drag, help, HINT, TILE, useTimers, ROW, type Play } from "./shared";
 import { LANG, ML, tr, TA } from "../../lib/lang";
@@ -35,13 +36,13 @@ export default function Quests({ p, update, onBack }: { p: Progress; update: Upd
   return (
     <div className="grid gap-3">
       <button type="button" className="btn justify-self-start" onClick={onBack}>⬅ Back</button>
-      <h1 className="text-center text-3xl font-extrabold"><span lang={t.lang}>{t.heading}</span> · Adventure games</h1>
+      <h1 className="text-center text-3xl font-extrabold"><Name en="Adventure games" name={t.heading} /></h1>
       {SHELVES.filter(([group]) => cards.some((c) => c.group === group)).map(([group, hi]) => (
         <section key={group} className="grid gap-2" aria-label={group}>
-          <h2 className="text-xl font-extrabold"><span lang={LANG}>{hi}</span> · {group}</h2>
+          <h2 className="text-xl font-extrabold">{group} · <span lang={LANG}>{hi}</span></h2>
           <div className="grid grid-cols-2 gap-2">{cards.filter((c) => c.group === group).map((c) => (
             <button key={c.id} type="button" data-quest={c.id} className={`${TILE} content-start ${next?.id === c.id ? HINT.replace(" animate-pulse", "") : ""}`} onClick={() => { play("tick"); setOpen(c.id); }}>
-              <span className="text-5xl" aria-hidden>{c.icon}</span><b lang={t.lang} className="text-xl">{c.title}</b><span className="text-sm">{c.en}</span>
+              <span className="text-5xl" aria-hidden>{c.icon}</span><b className="text-xl"><Name en={c.en} name={c.title} /></b>
               <span className="text-sm">{"⭐".repeat(Math.max(0, ...(p.quests[c.id]?.stars ?? []).map((s) => s ?? 0)))}</span>
               {next?.id === c.id && <span data-next-up={next.why} className="rounded-full bg-marigold px-2 text-sm font-bold text-ink-night">{next.why === "practise" ? "Practise this" : "Try next"}</span>}
             </button>
@@ -67,16 +68,17 @@ function Quest({ game, p, update, onBack }: { game: Game; p: Progress; update: U
       <div className="grid justify-items-center gap-4 text-center">
         <button type="button" className="btn justify-self-start" onClick={onBack}>⬅ Games</button>
         <p className="text-7xl" aria-hidden>{game.icon}</p>
-        <h1 lang={t.lang} className="text-4xl font-extrabold">{game.title}</h1>
+        <h1 className="text-3xl font-extrabold"><Name en={game.en} name={game.title} /></h1>
         <p className="text-xl">{game.story}</p>
         <div className="grid w-full grid-cols-2 gap-2" role="group" aria-label="Level">
           {game.levels.map((l, i) => (
             <button key={l.skill} type="button" className={`btn min-w-0 flex-col gap-0 whitespace-normal ${level === i ? "border-4 border-rani!" : ""}`} aria-pressed={level === i} disabled={i > quest.open} onClick={() => { play("tick"); setLevel(i); }}>
-              <b lang={t.lang} className="text-xl">{i > quest.open ? "🔒" : l.label}</b><span className="text-sm">{l.en}</span><span aria-label={`${quest.stars[i] ?? 0} stars`}>{"⭐".repeat(quest.stars[i] ?? 0) || "—"}</span>
+              <b className="text-lg">{i > quest.open ? "🔒" : l.en}</b><span lang={t.lang} className="text-sm">{l.label}</span><span aria-label={`${quest.stars[i] ?? 0} stars`}>{"⭐".repeat(quest.stars[i] ?? 0) || "—"}</span>
             </button>
           ))}
         </div>
         <button type="button" data-start className="btn btn-go btn-big w-full text-3xl" onClick={() => start(level)}>{t.go}</button>
+        <HowTo id={`scene-${game.scene}`} />
       </div>
     );
 
@@ -141,6 +143,7 @@ function Round({ game, level, item, english, mic, done }: { game: Game; level: L
         <span lang={t.lang} className="text-2xl font-extrabold"><span aria-hidden>🔊 </span>{item.hide ? t.listen : item.clue}</span>
         {english && <span className="text-sm text-muted">{level.en}</span>}
       </button>
+      <Help id={`scene-${game.scene}`} />
       <p role="status" lang={t.lang} className="min-h-8 text-center text-lg font-bold text-rani">{note || (won ? t.bravo : "")}</p>
       <div data-scene={game.scene} data-item={item.p} className="relative grid min-h-[22rem] content-between gap-4 overflow-hidden rounded-3xl border-4 border-line p-3" style={{ background: game.back || BACK[game.scene] }}>
         {game.deco && <p aria-hidden className="pointer-events-none text-center text-2xl tracking-[0.5em]">{game.deco}</p>}

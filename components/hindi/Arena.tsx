@@ -11,6 +11,7 @@ import Confetti from "../Confetti";
 import * as arcade from "./games";
 import type { Update } from "./HindiApp";
 import { tr } from "../../lib/lang";
+import HowTo from "./HowTo";
 
 const MODES = [arcade.Listen, arcade.Bubbles, arcade.Read, arcade.Treasure];
 const LENGTH = 60;
@@ -86,6 +87,7 @@ export default function Arena({ p, update }: { p: Progress; update: Update }) {
       <section className="card grid gap-3"><p className="text-lg">One minute, four kinds of game. Answer in a row to double and triple your points!</p><p className="font-bold">Your best: {p.best}</p>
         <button className="btn btn-go btn-big" onClick={start}>{state === "over" ? "Play again" : "Start"} ▶</button>
       </section>
+      {state !== "over" && <HowTo id="show" />}
       <section className="card grid gap-3"><h3 className="text-xl font-extrabold">👨‍👩‍👧 Play with real people</h3>
         <p className="text-muted">A grown-up can make a live quiz from any world in the Grown-ups tab and share its PIN.</p>
         <Gate><Link className="btn btn-main btn-big" href="/join">Join with a PIN</Link></Gate>

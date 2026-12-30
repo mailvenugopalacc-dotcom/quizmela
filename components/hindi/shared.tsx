@@ -7,6 +7,7 @@ import { shuffle, type Exercise } from "../../lib/hindi/lesson";
 import { speak, speakAll } from "../../lib/hindi/speech";
 import { TASKS, type TaskId } from "../../lib/hindi/tasks";
 import { play } from "../../lib/sound";
+import { Help } from "./HowTo";
 import { LANG, ML, TA } from "../../lib/lang";
 
 export type GameProps = {
@@ -94,6 +95,7 @@ export function Task({ title, task, english, children }: { title: string; task: 
   return (
     <div className="grid gap-3 text-center">
       <Instruction task={task} english={english} />
+      <Help id={task} />
       <h2 className={english ? "text-base font-bold text-muted" : "sr-only"}>{title}</h2>
       {children}
     </div>

@@ -1,5 +1,6 @@
 "use client";
 // Plays any story in lib/hindi/stories: a moving stage, narrated lines, then one thing to do at a time.
+import HowTo, { Name } from "./HowTo";
 import { motion, MotionConfig, useReducedMotion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { shuffle } from "../../lib/hindi/lesson";
@@ -217,15 +218,16 @@ export default function Story({ p, update, start, onDone }: { p: Progress; updat
   if (!story)
     return (
       <div className="grid gap-4 text-center">
-        <h1 className="text-3xl font-extrabold">📖 {tr("कहानी", "ಕಥೆ", "కథ", "கதை", "കഥ")}</h1>
+        <h1 className="text-3xl font-extrabold"><Name en="📖 Story time" name={tr("कहानी", "ಕಥೆ", "కథ", "கதை", "കഥ")} /></h1>
+        <HowTo id="story" />
         {ALL.map((s) => {
           const shut = s.needs?.filter((c) => !p.letters[c]);
           const mine = p.stories[s.id], all = [...s.scenes, ...s.games];
           return (
             <section key={s.id} className="card grid gap-3">
               {!s.needs && <img src={art("cover")} alt="" className="w-full rounded-2xl" />}
-              <h2 className="text-2xl font-extrabold">{s.title}</h2>
-              <p className="text-muted">{s.en} · Level {s.level}{mine?.done && ` · ${"⭐".repeat(p.nodes[`story:${s.id}`] ?? 0)}`}</p>
+              <h2 className="text-2xl font-extrabold"><Name en={s.en} name={s.title} /></h2>
+              <p className="text-muted">Level {s.level}{mine?.done && ` · ${"⭐".repeat(p.nodes[`story:${s.id}`] ?? 0)}`}</p>
               {shut?.length ? <p className="text-lg font-bold">🔒 <span lang={LANG}>{shut.join(" ")}</span> 🌷</p> : <>
               {mine?.at > 0 && <button type="button" className="btn btn-go btn-big" onClick={() => open(s, all, mine.at)}>▶ {tr("आगे बढ़ो", "ಮುಂದುವರಿಸು", "కొనసాగించు", "தொடர்", "തുടരൂ")} (Continue)</button>}
               <button type="button" className="btn btn-main btn-big" onClick={() => open(s, all, 0)}>▶ {tr("शुरू करो", "ಶುರು ಮಾಡು", "మొదలుపెట్టు", "தொடங்கு", "തുടങ്ങൂ")} (Start)</button>

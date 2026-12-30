@@ -11,6 +11,7 @@ import { Icon } from "./Icon";
 import { createVillage, DOORS, guessQuality, SPOTS, type Quality } from "./scene";
 import Market from "./Market";
 import { begin } from "../../lib/hindi/market";
+import HowTo, { Name } from "./HowTo";
 
 export default function Village({ p, update, onGame }: { p: Progress; update: Update; onGame: (id: string) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -142,13 +143,14 @@ export default function Village({ p, update, onGame }: { p: Progress; update: Up
       {mission && near.includes("#") && step && step.type !== "reply" && <button className="btn btn-go btn-big" onClick={pickUp}>✋ {tr("उठाओ", "ಎತ್ತು", "ఎత్తు", "எடு", "എടുക്കൂ")} {THINGS[nearKey as Kind].pic}</button>}
       {door && <button className="btn btn-main btn-big" onClick={() => onGame(door.id)}><Icon e="🚪" /> Open: {door.label}</button>}
       {won && <div className="card grid gap-1 text-center"><Confetti /><p className="text-3xl font-extrabold">Mission complete! {"⭐".repeat(won.stars)}</p><p>+{won.coins} 🪙</p></div>}
+      {!mission && !shopping && <HowTo id="village" />}
       <div className="grid grid-cols-3 gap-2" aria-label="Missions">
         {MISSIONS.map((m, i) => {
           const locked = i > 0 && !done(MISSIONS[i - 1]) && !done(m);
           return <button key={m.id} data-mission={m.id} disabled={locked} aria-pressed={mission?.id === m.id} className={`btn flex-col gap-0 p-2 text-sm ${mission?.id === m.id ? "border-rani!" : ""}`} onClick={() => choose(m)}><span className="text-4xl"><Icon e={locked ? "🔒" : m.icon} /></span>{m.name}{done(m) ? " ✅" : ""}</button>;
         })}
       </div>
-      <button data-mission="market" aria-pressed={shopping} className={`btn btn-big ${shopping ? "border-rani!" : ""}`} onClick={market}><Icon e="🛒" /> {tr("बाज़ार", "ಮಾರುಕಟ್ಟೆ", "బజారు", "சந்தை", "ചന്ത")} · Market errand{p.nodes["village:market"] ? " ✅" : ""}</button>
+      <button data-mission="market" aria-pressed={shopping} className={`btn btn-big ${shopping ? "border-rani!" : ""}`} onClick={market}><Icon e="🛒" /> <Name en="Market errand" name={tr("बाज़ार", "ಮಾರುಕಟ್ಟೆ", "బజారు", "சந்தை", "ചന്ത")} />{p.nodes["village:market"] ? " ✅" : ""}</button>
       <div role="group" aria-label="Graphics" className="flex items-center gap-2 text-sm">
         <span><Icon e="✨" /> Graphics</span>
         {(["low", "medium", "high"] as const).map((level) => <button key={level} className={`btn flex-1 py-1 capitalize ${quality === level ? "border-rani!" : ""}`} aria-pressed={quality === level} onClick={() => { try { localStorage.setItem("quizmela-graphics", level); } catch {} setQuality(level); world.current?.setQuality(level); }}>{level}</button>)}

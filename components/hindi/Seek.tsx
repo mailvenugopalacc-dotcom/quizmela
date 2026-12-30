@@ -8,6 +8,7 @@ import type { Progress } from "../../lib/hindi/progress";
 import { speak, speakAll } from "../../lib/hindi/speech";
 import { COLOURS, deal, describe, LEVELS, ROUNDS, thisIs, W, type Anchor, type Round, type Thing } from "../../lib/hindi/treasure";
 import { play } from "../../lib/sound";
+import HowTo, { Help, Name } from "./HowTo";
 import Buddy from "./Buddy";
 import type { Update } from "./HindiApp";
 import { useTimers } from "./shared";
@@ -66,16 +67,17 @@ export default function Seek({ p, update, onBack }: { p: Progress; update: Updat
       <div className="grid justify-items-center gap-4 text-center">
         <button type="button" className="btn justify-self-start" onClick={onBack}>⬅ Back</button>
         <Buddy who="mor" size={120} mood="cheer" />
-        <h1 lang={LANG} className="text-4xl font-extrabold">{tr("खज़ाना खोज", "ನಿಧಿ ಹುಡುಕಾಟ", "నిధి వేట", "புதையல் வேட்டை", "നിധിവേട്ട")}</h1>
+        <h1 className="text-3xl font-extrabold"><Name en="Treasure Hunt" name={tr("खज़ाना खोज", "ನಿಧಿ ಹುಡುಕಾಟ", "నిధి వేట", "புதையல் வேட்டை", "നിധിവേട്ട")} /></h1>
         <p className="text-xl">Mayura&apos;s treasure is scattered. Listen to the clue and find it!</p>
         <div className="grid w-full grid-cols-3 gap-2" role="group" aria-label="Level">
           {LEVELS.map((l, i) => (
             <button key={l.skill} type="button" className={`btn min-w-0 flex-col gap-0 ${level === i ? "border-4 border-rani!" : ""}`} aria-pressed={level === i} disabled={i > quest.open} onClick={() => { play("tick"); setLevel(i); }}>
-              <b lang={LANG} className="text-2xl">{i > quest.open ? "🔒" : l.label}</b><span className="text-sm">{l.en}</span><span aria-label={`${quest.stars[i] ?? 0} stars`}>{"⭐".repeat(quest.stars[i] ?? 0) || "—"}</span>
+              <b className="text-lg">{i > quest.open ? "🔒" : l.en}</b><span lang={LANG} className="text-sm">{l.label}</span><span aria-label={`${quest.stars[i] ?? 0} stars`}>{"⭐".repeat(quest.stars[i] ?? 0) || "—"}</span>
             </button>
           ))}
         </div>
         <button type="button" data-start className="btn btn-go btn-big w-full text-3xl" onClick={() => start(level)}>{tr("▶ चलो", "▶ ಹೋಗೋಣ", "▶ పద", "▶ வா", "▶ വാ")}</button>
+        <HowTo id="hunt" />
       </div>
     );
 
@@ -143,6 +145,7 @@ function Hunt({ round, found, english, onFound, onQuit }: { round: Round; found:
         <span lang={LANG} className="text-2xl font-extrabold"><span aria-hidden>🔊 </span>{round.clue}</span>
         {english && <span className="text-sm text-muted">{round.en}</span>}
       </button>
+      <Help id="hunt" />
       <p role="status" lang={LANG} className="min-h-8 text-center text-lg font-bold text-rani">{wrong >= 0 ? thisIs(round.things[wrong]) : won ? tr("शाबाश!", "ಭೇಷ್!", "శభాష్!", "சபாஷ்!", "കൊള്ളാം!") : ""}</p>
       <div className="relative h-[27rem] overflow-hidden rounded-3xl border-4 border-line bg-cover bg-center" style={{ backgroundImage: "url(/hindi/story/bg-orchard.webp)" }}>
         {places && (Object.keys(ANCHORS) as Anchor[]).map((a) => (

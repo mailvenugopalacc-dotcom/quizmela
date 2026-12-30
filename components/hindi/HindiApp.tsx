@@ -21,6 +21,7 @@ import Road from "./Road";
 import Quests from "./Quests";
 import Grammar from "./Grammar";
 import dynamic from "next/dynamic";
+import { Name } from "./HowTo";
 import * as arcade from "./games";
 import Library from "./Library";
 import Parent from "./Parent";
@@ -94,15 +95,15 @@ export default function HindiApp() {
           : <>
               {!["story", "brain", "aaj", "garden", "kitchen", "quests"].includes(tab) && <Header p={p} me={me} />}
               {tab === "path" && <>
-                {!Object.keys(p.nodes).length && <button data-start className="btn btn-go btn-big min-h-28 flex-col gap-1 border-4 border-rani! text-3xl" onClick={() => open(WORLDS[0], "learn")}><span aria-hidden>▶</span><span>{START} · Start here</span></button>}
-                <button data-aaj className="btn btn-go btn-big min-h-24 text-3xl" onClick={() => { speak(tr("चलो खेलें।", "ಬನ್ನಿ ಆಡೋಣ.", "రండి ఆడుదాం.", "வாருங்கள், விளையாடலாம்.", "വരൂ, കളിക്കാം.")); setTab("aaj"); }}><span className="text-3xl"><Icon e="☀️" /></span> {tr("आज", "ಇಂದು", "నేడు", "இன்று", "ഇന്ന്")} · Today</button>
+                {!Object.keys(p.nodes).length && <button data-start className="btn btn-go btn-big min-h-28 flex-col gap-1 border-4 border-rani! text-3xl" onClick={() => open(WORLDS[0], "learn")}><span aria-hidden>▶</span><span><Name en="Start here" name={START} /></span></button>}
+                <button data-aaj className="btn btn-go btn-big min-h-24 text-3xl" onClick={() => { speak(tr("चलो खेलें।", "ಬನ್ನಿ ಆಡೋಣ.", "రండి ఆడుదాం.", "வாருங்கள், விளையாடலாம்.", "വരൂ, കളിക്കാം.")); setTab("aaj"); }}><span className="text-3xl"><Icon e="☀️" /></span> <Name en="Today" name={tr("आज", "ಇಂದು", "నేడు", "இன்று", "ഇന്ന്")} /></button>
                   <div className="grid grid-cols-2 gap-2">
-                    <button className="btn btn-big flex-col gap-1" onClick={() => setTab("garden")}><span className="text-3xl"><Icon e="🌷" /></span> {tr("अक्षर बाग", "ಅಕ್ಷರ ತೋಟ", "అక్షరాల తోట", "எழுத்துத் தோட்டம்", "അക്ഷരത്തോട്ടം")}</button>
-                    <button className="btn btn-big flex-col gap-1" onClick={() => setTab("kitchen")}><span className="text-3xl"><Icon e="🍲" /></span> {tr("मात्रा रसोई", "ಕಾಗುಣಿತ ಅಡುಗೆಮನೆ", "గుణింతాల వంటగది", "உயிர்மெய் சமையலறை", "ചിഹ്നങ്ങളുടെ അടുക്കള")}</button>
+                    <button className="btn btn-big flex-col gap-1" onClick={() => setTab("garden")}><span className="text-3xl"><Icon e="🌷" /></span> <Name en="Letter Garden" name={tr("अक्षर बाग", "ಅಕ್ಷರ ತೋಟ", "అక్షరాల తోట", "எழுத்துத் தோட்டம்", "അക്ഷരത്തോട്ടം")} /></button>
+                    <button className="btn btn-big flex-col gap-1" onClick={() => setTab("kitchen")}><span className="text-3xl"><Icon e="🍲" /></span> <Name en="Vowel Kitchen" name={tr("मात्रा रसोई", "ಕಾಗುಣಿತ ಅಡುಗೆಮನೆ", "గుణింతాల వంటగది", "உயிர்மெய் சமையலறை", "ചിഹ്നങ്ങളുടെ അടുക്കള")} /></button>
                   </div>
-                  {<button data-quests className="btn btn-big" onClick={() => setTab("quests")}><span className="text-3xl"><Icon e="💎" /></span> {tr("साहसिक खेल", "ಸಾಹಸ ಆಟಗಳು", "సాహస ఆటలు", "சாகச விளையாட்டுகள்", "സാഹസ കളികൾ")} · Adventure games</button>}
-                  <button className="btn btn-big" onClick={() => setTab("story")}><span className="text-3xl"><Icon e="📖" /></span> {tr("कहानी", "ಕಥೆ", "కథ", "கதை", "കഥ")} · Story time</button>
-                  <button className="btn btn-big" onClick={() => setTab("grammar")}><span className="text-3xl"><Icon e="🗺️" /></span> {tr("खेल की दुनिया", "ಆಟದ ಲೋಕ", "ఆటల లోకం", "விளையாட்டு உலகம்", "കളിലോകം")} · Adventure Map</button>
+                  {<button data-quests className="btn btn-big" onClick={() => setTab("quests")}><span className="text-3xl"><Icon e="💎" /></span> <Name en="Adventure games" name={tr("साहसिक खेल", "ಸಾಹಸ ಆಟಗಳು", "సాహస ఆటలు", "சாகச விளையாட்டுகள்", "സാഹസ കളികൾ")} /></button>}
+                  <button className="btn btn-big" onClick={() => setTab("story")}><span className="text-3xl"><Icon e="📖" /></span> <Name en="Story time" name={tr("कहानी", "ಕಥೆ", "కథ", "கதை", "കഥ")} /></button>
+                  <button className="btn btn-big" onClick={() => setTab("grammar")}><span className="text-3xl"><Icon e="🗺️" /></span> <Name en="Adventure Map" name={tr("खेल की दुनिया", "ಆಟದ ಲೋಕ", "ఆటల లోకం", "விளையாட்டு உலகம்", "കളിലോകം")} /></button>
                 <Path p={p} onOpen={open} />
               </>}
               {tab === "story" && <Story p={p} update={update} />}

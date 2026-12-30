@@ -12,6 +12,7 @@ import Confetti from "../Confetti";
 import Arena from "./Arena";
 import * as arcade from "./games";
 import type { Update } from "./HindiApp";
+import HowTo, { Name } from "./HowTo";
 import { Echo, Jungle, Slice } from "./priority";
 import * as puzzles from "./puzzles";
 import { Instruction, type GameProps } from "./shared";
@@ -46,7 +47,7 @@ const SHOW = { id: "show", name: "Game Show", icon: "🎤", color: "#a16207" };
 export const gameScore = (right: number, misses: number) => Math.max(right * 50, right * 100 - misses * 25);
 
 /** शब्द स्मृति has its own screen; the other brain games share one. */
-const BRAIN = [{ id: "smriti", name: tr("शब्द स्मृति", "ಪದ ನೆನಪು", "పదాల జ్ఞాపకం", "சொல் நினைவு", "വാക്കോർമ്മ"), icon: "🧠", color: "#1b1b4b" }, ...BRAIN_GAMES];
+const BRAIN = [{ id: "smriti", en: "Word Memory", name: tr("शब्द स्मृति", "ಪದ ನೆನಪು", "పదాల జ్ఞాపకం", "சொல் நினைவு", "വാക്കോർമ്മ"), icon: "🧠", color: "#1b1b4b" }, ...BRAIN_GAMES];
 
 export default function Library({ p, update, first = "", onBrain }: { p: Progress; update: Update; first?: string; onBrain: (id: string) => void }) {
   const [open, setOpen] = useState(first);
@@ -63,13 +64,13 @@ export default function Library({ p, update, first = "", onBrain }: { p: Progres
           </button>
         ))}
       </div>
-      <h2 className="text-2xl font-extrabold"><Icon e="🧠" /> {tr("दिमागी खेल", "ಮೆದುಳಿನ ಆಟ", "మెదడు ఆటలు", "மூளை விளையாட்டுகள்", "ബുദ്ധിക്കളികൾ")} · Brain training</h2>
+      <h2 className="text-2xl font-extrabold"><Icon e="🧠" /> Brain training · <span lang={LANG}>{tr("दिमागी खेल", "ಮೆದುಳಿನ ಆಟ", "మెదడు ఆటలు", "மூளை விளையாட்டுகள்", "ബുദ്ധിക്കളികൾ")}</span></h2>
       <div className="grid grid-cols-2 gap-3">
         {BRAIN.map((g) => (
           <button key={g.id} data-brain={g.id} onClick={() => { play("join"); onBrain(g.id); }} className="grid min-h-40 cursor-pointer content-end justify-items-center gap-1 rounded-3xl border-b-8 bg-cover bg-center p-2 text-center text-ink-night shadow-md" style={{ borderColor: g.color, backgroundColor: g.color, backgroundImage: g.id === "smriti" ? undefined : `url(/hindi/games/thumb-${g.id}.webp)` }}>
             <span className="grid h-16 w-16 place-items-center rounded-full bg-white/95 text-4xl shadow-md" aria-hidden><Icon e={g.icon} /></span>
             <span className="w-full rounded-2xl bg-white/95 px-1 py-1">
-              <b className="block text-lg leading-snug" lang={LANG}>{g.name}</b>
+              <b className="block text-lg leading-snug"><Name en={g.en} name={g.name} /></b>
               {p.brain[g.id] && <span className="block text-sm">Level {p.brain[g.id].level + 1}{p.brain[g.id].best > 0 && ` · Best ${p.brain[g.id].best}`}</span>}
             </span>
           </button>
@@ -113,6 +114,7 @@ function Play({ game, p, update, onBack }: { game: Game; p: Progress; update: Up
         <h2 className="text-3xl font-extrabold">{game.name}</h2>
         <Instruction task={game.task} english={p.english} />
         <button className="btn btn-go btn-big" onClick={start}>Start ▶</button>
+        <HowTo id={game.task} />
       </div>
     );
   if (end)

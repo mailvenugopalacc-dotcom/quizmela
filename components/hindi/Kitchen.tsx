@@ -1,5 +1,6 @@
 "use client";
 // मात्रा रसोई: a customer asks for a sound, the child builds it from a letter and a vowel sign.
+import HowTo, { Name } from "./HowTo";
 import { motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { shuffle } from "../../lib/hindi/lesson";
@@ -114,13 +115,14 @@ export default function Kitchen({ p, update, start, onDone }: { p: Progress; upd
     );
   return (
     <div className="grid gap-3 text-center">
-      <h1 lang={LANG} className="text-3xl font-extrabold">🍲 {tr("मात्रा रसोई", "ಕಾಗುಣಿತ ಅಡುಗೆಮನೆ", "గుణింతాల వంటగది", "உயிர்மெய் சமையலறை", "ചിഹ്നങ്ങളുടെ അടുക്കള")}</h1>
+      <h1 className="text-3xl font-extrabold"><Name en="🍲 Vowel Kitchen" name={tr("मात्रा रसोई", "ಕಾಗುಣಿತ ಅಡುಗೆಮನೆ", "గుణింతాల వంటగది", "உயிர்மெய் சமையலறை", "ചിഹ്നങ്ങളുടെ അടുക്കള")} /></h1>
       {SIGNS.map((s, i) => (
         <button type="button" key={s.sign} data-sign={s.sign} disabled={!signOpen(p, i)} onClick={() => { play("go"); setOpen(s.sign); }} aria-label={`${s.vowel} ${tr("की मात्रा", "ಕಾಗುಣಿತ", "గుణింతం", "குறி", "ചിഹ്നം")}${!signOpen(p, i) ? ", locked" : signDone(p, s.sign) ? ", learned" : ""}`}
           className={`${TILE} min-h-20 grid-cols-3 disabled:opacity-40 ${s.sign === nextSign(p)?.sign ? "border-rani!" : ""}`}>
           <span lang={LANG} className="text-4xl font-extrabold">◌{s.sign}</span><span lang={LANG} className="text-2xl">{N}{s.sign}</span><span aria-hidden className="text-4xl">{!signOpen(p, i) ? "🔒" : signDone(p, s.sign) ? s.dish : "🥄"}</span>
         </button>
       ))}
+      <HowTo id="kitchen" />
       {p.english && <p className="text-muted">The next sign opens after a sitting with at least 5 of 6 right first time.</p>}
     </div>
   );

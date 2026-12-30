@@ -1,5 +1,6 @@
 "use client";
 // अक्षर बाग: hear a letter, trace it, find it among look-alikes, then build a word with it.
+import HowTo, { Name } from "./HowTo";
 import { motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { shuffle } from "../../lib/hindi/lesson";
@@ -177,7 +178,7 @@ export default function Garden({ p, update, start, only, onDone }: { p: Progress
     );
   return (
     <div className="grid gap-3 text-center">
-      <h1 lang={LANG} className="text-3xl font-extrabold">🌷 {tr("अक्षर बाग", "ಅಕ್ಷರ ತೋಟ", "అక్షరాల తోట", "எழுத்துத் தோட்டம்", "അക്ഷരത്തോട്ടം")}</h1>
+      <h1 className="text-3xl font-extrabold"><Name en="🌷 Letter Garden" name={tr("अक्षर बाग", "ಅಕ್ಷರ ತೋಟ", "అక్షరాల తోట", "எழுத்துத் தோட்டம்", "അക്ഷരത്തോട്ടം")} /></h1>
       <div className="grid grid-cols-3 gap-3">{LETTERS.map((x) => {
         const s = stage(p, x.ch), shut = !p.letters[x.ch] && x.ch !== next;
         return (
@@ -187,6 +188,7 @@ export default function Garden({ p, update, start, only, onDone }: { p: Progress
           </button>
         );
       })}</div>
+      <HowTo id="garden" />
       {p.english && <p className="text-muted">A sprout becomes a flower when the letter is found first time on three different days.</p>}
     </div>
   );

@@ -1,6 +1,7 @@
 "use client";
-// Recorded Hindi clips where we have them (public/hindi/voice), else the device's own voice. Also the device's recogniser.
+// Recorded clips where we have them (Hindi in public/hindi/voice, how-to lines in public/hindi/help), else the device's own voice. Also the device's recogniser.
 import clips from "./voice.json";
+import help from "./howto.json";
 import { isKannada } from "./words";
 
 const isTelugu = (text: string) => /[\u0c00-\u0c7f]/.test(text);
@@ -20,6 +21,12 @@ export function clipsFor(text: string): string[] {
   if (!key) return [];
   const ids = (key in clips ? [key] : key.split(" ")).map((k) => (clips as Record<string, number>)[k]);
   return ids.some((i) => i === undefined) ? [] : ids.map((i) => `/hindi/voice/${i}.mp3`);
+}
+
+/** The recording of a game's how-to line (public/hindi/help), if `text` is one. */
+export function helpClip(text: string): string[] {
+  const id = Object.entries(help).find(([, line]) => line === text)?.[0];
+  return id ? [`/hindi/help/${id}.mp3`] : [];
 }
 
 // one player for the whole page: phones let an element that has played after a tap play again later
@@ -43,7 +50,7 @@ export function speak(text: string, slow = false, lang: Lang = "hi-IN", pitch = 
   if (isTelugu(text)) lang = "te-IN";
   if (isTamil(text)) lang = "ta-IN";
   if (isMalayalam(text)) lang = "ml-IN";
-  const urls = lang === "hi-IN" && typeof Audio !== "undefined" ? clipsFor(text) : [];
+  const urls = typeof Audio === "undefined" ? [] : lang === "hi-IN" ? clipsFor(text) : lang === "en-IN" ? helpClip(text) : [];
   if (!urls.length) return say(text, slow, lang, pitch, then);
   const mine = turn;
   const audio = (player ??= new Audio());

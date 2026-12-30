@@ -1,4 +1,5 @@
 "use client";
+import HowTo, { Name } from "./HowTo";
 import { Fragment, useEffect, useState } from "react";
 import { ACTIVITIES, EXPLAIN, PLACES, THINGS_IN_ROOM, TOPICS, type Activity, type Command, type Matra, type Repair, type Sort, type Transform } from "../../lib/hindi/grammar";
 import { shuffle } from "../../lib/hindi/lesson";
@@ -210,7 +211,8 @@ export default function Grammar({ p, update }: { p: Progress; update: Update }) 
   const next = [...ACTIVITIES].sort((a, b) => stars(a.id) - stars(b.id))[0];
   return (
     <div className="grid gap-4">
-      <div className="text-center"><h1 className="text-3xl font-extrabold">🗺️ {tr("खेल की दुनिया", "ಆಟದ ಲೋಕ", "ఆటల లోకం", "விளையாட்டு உலகம்", "കളിലോകം")}</h1><p className="text-muted">Adventure map, for readers aged about 7 and up</p></div>
+      <div className="text-center"><h1 className="text-3xl font-extrabold"><Name en="🗺️ Adventure Map" name={tr("खेल की दुनिया", "ಆಟದ ಲೋಕ", "ఆటల లోకం", "விளையாட்டு உலகம்", "കളിലോകം")} /></h1><p className="text-muted">Adventure map, for readers aged about 7 and up</p></div>
+      <HowTo id="map" />
       <button type="button" className="btn btn-go" onClick={() => setOpen("daily")}>☀️ {tr("आज का पाठ", "ಇಂದಿನ ಪಾಠ", "నేటి పాఠం", "இன்றைய பாடம்", "ഇന്നത്തെ പാഠം")} · Today&apos;s lesson{(p.days[dayKey()]?.lessons ?? 0) > 0 ? " 🔥" : ""}</button>
       {due.length > 0 && <button type="button" className="btn btn-go" onClick={() => setPractice(due)}>🔁 Practise your mistakes ({due.length})</button>}
       {stars(next.id) < 3 && <button type="button" className="btn btn-main" onClick={() => setOpen(next.id)}>Try next: {next.title}</button>}

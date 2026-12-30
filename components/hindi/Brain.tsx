@@ -10,6 +10,7 @@ import { play, useMusic } from "../../lib/sound";
 import Confetti from "../Confetti";
 import Buddy from "./Buddy";
 import type { Update } from "./HindiApp";
+import HowTo, { Help, Name } from "./HowTo";
 import { Builder } from "./parts";
 import { Instruction } from "./shared";
 import { LANG, tr } from "../../lib/lang";
@@ -150,7 +151,7 @@ export default function Brain({ p, update }: { p: Progress; update: Update }) {
 
   const bar = (
     <div className="flex items-center justify-between gap-2">
-      {turn ? <button type="button" className="btn btn-icon" aria-label="Leave game" onClick={() => setTurn(null)}>✕</button> : <h1 className="text-2xl font-extrabold">🧠 {tr("शब्द स्मृति", "ಪದ ನೆನಪು", "పదాల జ్ఞాపకం", "சொல் நினைவு", "വാക്കോർമ്മ")}</h1>}
+      {turn ? <button type="button" className="btn btn-icon" aria-label="Leave game" onClick={() => setTurn(null)}>✕</button> : <h1 className="text-2xl font-extrabold"><Name en="🧠 Word Memory" name={tr("शब्द स्मृति", "ಪದ ನೆನಪು", "పదాల జ్ఞాపకం", "சொல் நினைவு", "വാക്കോർമ്മ")} /></h1>}
       {turn && <b>Level {turn.level + 1} · {turn.n + 1}/{ROUNDS}</b>}
       <span className="flex gap-1">
         <button type="button" className={`btn btn-icon ${slow ? "border-rani!" : ""}`} aria-pressed={slow} aria-label="Slow voice" onClick={() => setSlow(!slow)}>🐢</button>
@@ -162,7 +163,7 @@ export default function Brain({ p, update }: { p: Progress; update: Update }) {
     <MotionConfig reducedMotion="user">
       <div className="grid gap-3">
         {bar}
-        {turn ? <><Instruction task="smriti" english={p.english} /><Turn key={`${turn.n}-${turn.level}`} opening={!turn.n} r={turn.r} kind={LEVELS[turn.level].kind} slow={slow} first={!stat.plays && !turn.n} onDone={done} /></>
+        {turn ? <><Instruction task="smriti" english={p.english} /><Help id="smriti" /><Turn key={`${turn.n}-${turn.level}`} opening={!turn.n} r={turn.r} kind={LEVELS[turn.level].kind} slow={slow} first={!stat.plays && !turn.n} onDone={done} /></>
           : end ? (
             <div className="grid justify-items-center gap-3 text-center">
               <Confetti />
@@ -173,7 +174,7 @@ export default function Brain({ p, update }: { p: Progress; update: Update }) {
               <button type="button" className="btn btn-go btn-big z-10" onClick={start}>▶ {tr("फिर खेलो", "ಮತ್ತೆ ಆಡು", "మళ్ళీ ఆడు", "மீண்டும் விளையாடு", "വീണ്ടും കളിക്കൂ")} (Play again)</button>
             </div>
           ) : (
-            <Garden>
+            <><Garden>
               <div className="grid min-h-64 content-center justify-items-center gap-3 text-center">
                 <Buddy who="mor" size={120} mood="cheer" />
                 <p className="text-xl font-bold">Level {stat.level + 1}: {LEVELS[stat.level].name}</p>
@@ -182,6 +183,7 @@ export default function Brain({ p, update }: { p: Progress; update: Update }) {
                 <button type="button" className="btn btn-go btn-big" onClick={start}>▶ {tr("खेलो", "ಆಡು", "ఆడు", "விளையாடு", "കളിക്കൂ")} (Play)</button>
               </div>
             </Garden>
+            <HowTo id="smriti" /></>
           )}
       </div>
     </MotionConfig>

@@ -8,6 +8,7 @@ import { finish, type Progress } from "../../lib/hindi/progress";
 import { hush, speak, speakAll } from "../../lib/hindi/speech";
 import { play, useMusic } from "../../lib/sound";
 import Confetti from "../Confetti";
+import HowTo, { Help, Name } from "./HowTo";
 import Buddy from "./Buddy";
 import type { Update } from "./HindiApp";
 import { LANG, tr } from "../../lib/lang";
@@ -187,7 +188,7 @@ export default function BrainGame({ game, p, update, onBack }: { game: Game; p: 
             <button type="button" className={`btn btn-icon ${music ? "border-rani!" : ""}`} aria-pressed={music} aria-label="Music" onClick={() => setMusic(!music)}>🎵</button>
           </span>
         </div>
-        {turn ? <><button type="button" data-task={game.id} className="cursor-pointer rounded-xl bg-white/90 px-2 py-1 text-center text-sm font-bold text-ink-night" onClick={() => speak(game.how, slow)}><span aria-hidden>🔊 </span><span lang={LANG}>{game.how}</span></button><Turn key={turn.n} how={game.how} intro={turn.n ? undefined : game.how} skin={game.skin} item={turn.items[turn.n]} slow={slow} onDone={done} /></>
+        {turn ? <><Help id={`brain-${game.id}`} /><button type="button" data-task={game.id} className="cursor-pointer rounded-xl bg-white/90 px-2 py-1 text-center text-sm font-bold text-ink-night" onClick={() => speak(game.how, slow)}><span aria-hidden>🔊 </span><span lang={LANG}>{game.how}</span></button><Turn key={turn.n} how={game.how} intro={turn.n ? undefined : game.how} skin={game.skin} item={turn.items[turn.n]} slow={slow} onDone={done} /></>
           : end ? (
             <div className="card grid justify-items-center gap-3 text-center">
               <Confetti />
@@ -200,12 +201,13 @@ export default function BrainGame({ game, p, update, onBack }: { game: Game; p: 
           ) : (
             <div className="grid justify-items-center gap-3 rounded-3xl p-5 text-center text-white" style={{ background: game.color }}>
               <Buddy who="mor" size={100} mood="cheer" />
-              <h1 className="text-3xl font-extrabold"><span aria-hidden>{game.icon}</span> {game.name}</h1>
+              <h1 className="text-3xl font-extrabold"><span aria-hidden>{game.icon}</span><Name en={game.en} name={game.name} /></h1>
               <button type="button" className="text-xl font-bold" onClick={() => speak(game.how)}>{game.how} 🔊</button>
-              <p>{game.en} · Level {level + 1}: {game.levels[level].name}</p>
+              <p>Level {level + 1}</p>
               <div className="flex gap-1" role="img" aria-label={`Level ${level + 1} of ${game.levels.length}`}>{game.levels.map((l, i) => <span key={l.name} className={`h-3 w-8 rounded-full ${i <= level ? "bg-marigold" : "bg-white/30"}`} />)}</div>
               {stat.best > 0 && <p>Best {stat.best}</p>}
               <button type="button" className="btn btn-go btn-big" onClick={start}>▶ {tr("खेलो", "ಆಡು", "ఆడు", "விளையாடு", "കളിക്കൂ")} (Play)</button>
+              <div className="w-full text-ink-night"><HowTo id={`brain-${game.id}`} /></div>
             </div>
           )}
       </div>
