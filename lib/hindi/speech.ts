@@ -3,6 +3,7 @@
 import clips from "./voice.json";
 import help from "./howto.json";
 import south from "./voice-south.json";
+import { MR } from "../lang";
 import { isKannada } from "./words";
 
 const isTelugu = (text: string) => /[\u0c00-\u0c7f]/.test(text);
@@ -10,8 +11,12 @@ const isTelugu = (text: string) => /[\u0c00-\u0c7f]/.test(text);
 const isTamil = (text: string) => /[\u0b80-\u0bff]/.test(text);
 const isMalayalam = (text: string) => /[\u0d00-\u0d7f]/.test(text);
 
+const isBengali = (text: string) => /[\u0980-\u09ff]/.test(text);
+// Marathi shares Hindi's script, so the page says which it is. The danda is shared with Bengali.
+const isMarathi = (text: string) => MR && /[\u0900-\u0963\u0966-\u097f]/.test(text);
+
 const synth = () => (typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null);
-type Lang = "hi-IN" | "en-IN" | "kn-IN" | "te-IN" | "ta-IN" | "ml-IN";
+type Lang = "hi-IN" | "en-IN" | "kn-IN" | "te-IN" | "ta-IN" | "ml-IN" | "bn-IN" | "mr-IN";
 const voice = (code: string) => synth()?.getVoices().find((v) => v.lang.toLowerCase().startsWith(code));
 export const hindiVoice = () => voice("hi");
 
@@ -20,6 +25,8 @@ export function clipsFor(text: string): string[] {
   // Kannada, Telugu, Tamil and Malayalam are recorded as whole lines only
   const own = (south as Record<string, string>)[text];
   if (own) return [own];
+  // the Hindi recordings must not read Marathi words
+  if (isMarathi(text)) return [];
   // the danda is punctuation everywhere else, but on its own it is the mark being taught
   const key = text.trim() === "।" ? "।" : text.normalize("NFC").replaceAll("+", " प्लस ").replaceAll("=", " बराबर ").replace(/[^\u0900-\u0963\u0966-\u097F]+/g, " ").trim();
   if (!key) return [];
@@ -54,6 +61,8 @@ export function speak(text: string, slow = false, lang: Lang = "hi-IN", pitch = 
   if (isTelugu(text)) lang = "te-IN";
   if (isTamil(text)) lang = "ta-IN";
   if (isMalayalam(text)) lang = "ml-IN";
+  if (isBengali(text)) lang = "bn-IN";
+  if (isMarathi(text)) lang = "mr-IN";
   const urls = typeof Audio === "undefined" ? [] : lang === "en-IN" ? helpClip(text) : clipsFor(text);
   if (!urls.length) return say(text, slow, lang, pitch, then);
   const mine = turn;
@@ -72,7 +81,7 @@ export function speak(text: string, slow = false, lang: Lang = "hi-IN", pitch = 
 
 /** Reads one line after another: an instruction, then the word. A line nothing here can read is left out. */
 export function speakAll(lines: string[], slow = false) {
-  const [first, ...rest] = lines.filter((l) => clipsFor(l).length || voice(isKannada(l) ? "kn" : isTelugu(l) ? "te" : isTamil(l) ? "ta" : isMalayalam(l) ? "ml" : "hi"));
+  const [first, ...rest] = lines.filter((l) => clipsFor(l).length || voice(isKannada(l) ? "kn" : isTelugu(l) ? "te" : isTamil(l) ? "ta" : isMalayalam(l) ? "ml" : isBengali(l) ? "bn" : isMarathi(l) ? "mr" : "hi"));
   if (!first) return lines.length ? speak(lines[lines.length - 1], slow) : undefined;
   speak(first, slow, "hi-IN", 1, rest.length ? () => speakAll(rest, slow) : undefined);
 }
@@ -102,7 +111,7 @@ export function listenFor(word: string): Promise<boolean> {
     try {
       const R = recogniser()!;
       const r = new R();
-      r.lang = isKannada(word) ? "kn-IN" : isTelugu(word) ? "te-IN" : isTamil(word) ? "ta-IN" : isMalayalam(word) ? "ml-IN" : "hi-IN";
+      r.lang = isKannada(word) ? "kn-IN" : isTelugu(word) ? "te-IN" : isTamil(word) ? "ta-IN" : isMalayalam(word) ? "ml-IN" : isBengali(word) ? "bn-IN" : isMarathi(word) ? "mr-IN" : "hi-IN";
       r.maxAlternatives = 5;
       let heard = false;
       r.onresult = (e) => { heard = Array.from(e.results[0] as ArrayLike<{ transcript: string }>).some((a) => a.transcript.includes(word)); };

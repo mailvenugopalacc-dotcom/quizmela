@@ -1,5 +1,7 @@
 import { KN_WORDS, KN_WORLDS } from "../kannada/content";
-import { KN, ML, TA, TE, tr } from "../lang";
+import { BN, KN, ML, MR, TA, TE, tr } from "../lang";
+import { BN_WORDS, BN_WORLDS } from "../bengali/content";
+import { MR_WORDS, MR_WORLDS } from "../marathi/content";
 import { ML_WORDS, ML_WORLDS } from "../malayalam/content";
 import { TA_WORDS, TA_WORLDS } from "../tamil/content";
 import { TE_WORDS, TE_WORLDS } from "../telugu/content";
@@ -63,14 +65,14 @@ const HINDI_WORLDS: World[] = [
     w("गाना", "गा|ना", "gaana", "song", "🎵"), w("शाबाश", "शा|बा|श", "shaabaash", "well done", "👏"),
   ], [s("यह मेरा घर है", "This is my home", "🏠"), s("मुझे गाना अच्छा लगता है", "I like songs", "🎵")]),
 ];
-/** The same words and sentences in Kannada, Telugu, Tamil or Malayalam, on that page. */
+/** The same words and sentences in another language, on that page. */
 const kannada = (x: Word): Word => {
-  const [hi, parts, rom, en] = (ML ? ML_WORDS : TA ? TA_WORDS : TE ? TE_WORDS : KN_WORDS)[x.id];
+  const [hi, parts, rom, en] = (MR ? MR_WORDS : BN ? BN_WORDS : ML ? ML_WORDS : TA ? TA_WORDS : TE ? TE_WORDS : KN_WORDS)[x.id];
   return { ...x, hi, rom, en: en ?? x.en, parts: parts.split("|") };
 };
-export const WORLDS: World[] = !KN && !TE && !TA && !ML ? HINDI_WORLDS : HINDI_WORLDS.map((x) => {
-  const [name, ...sentences] = (ML ? ML_WORLDS : TA ? TA_WORLDS : TE ? TE_WORLDS : KN_WORLDS)[x.id];
-  return { ...x, hi: name, words: x.words.map(kannada), sentences: x.sentences.map((y, i) => ({ ...y, tiles: sentences[i].split(" ") })) };
+export const WORLDS: World[] = !KN && !TE && !TA && !ML && !BN && !MR ? HINDI_WORLDS : HINDI_WORLDS.map((x) => {
+  const [name, ...sentences] = (MR ? MR_WORLDS : BN ? BN_WORLDS : ML ? ML_WORLDS : TA ? TA_WORLDS : TE ? TE_WORLDS : KN_WORLDS)[x.id];
+  return { ...x, name: x.id === "show" && (BN || MR) ? x.name.replace("Hindi", BN ? "Bengali" : "Marathi") : x.name, hi: name, words: x.words.map(kannada), sentences: x.sentences.map((y, i) => ({ ...y, tiles: sentences[i].split(" ") })) };
 });
 /** The story that links the worlds: each friend has lost something the child helps bring back. */
 export const STORY: Record<string, string> = {
@@ -83,7 +85,7 @@ export const STORY: Record<string, string> = {
 };
 /** Extra fruit for the slicing game only; not part of any lesson. */
 const HINDI_FRUIT = [w("केला", "के|ला", "kela", "banana", "🍌"), w("अंगूर", "अं|गू|र", "angoor", "grapes", "🍇"), w("संतरा", "सं|त|रा", "santara", "orange", "🍊")];
-export const FRUIT_EXTRA = tr(HINDI_FRUIT, HINDI_FRUIT.map(kannada), TE ? HINDI_FRUIT.map(kannada) : undefined, TA ? HINDI_FRUIT.map(kannada) : undefined, ML ? HINDI_FRUIT.map(kannada) : undefined);
+export const FRUIT_EXTRA = tr(HINDI_FRUIT, HINDI_FRUIT.map(kannada), TE ? HINDI_FRUIT.map(kannada) : undefined, TA ? HINDI_FRUIT.map(kannada) : undefined, ML ? HINDI_FRUIT.map(kannada) : undefined, BN ? HINDI_FRUIT.map(kannada) : undefined, MR ? HINDI_FRUIT.map(kannada) : undefined);
 export const ALL_WORDS = [...WORLDS.flatMap((x) => x.words), ...FRUIT_EXTRA];
 export const wordById = (id: string) => ALL_WORDS.find((x) => x.id === id)!;
 /** Words that name a thing, so "this is …" and "where is …?" make sense. */

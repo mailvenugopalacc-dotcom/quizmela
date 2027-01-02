@@ -24,12 +24,14 @@ export type Item = {
   /** village: how many to build */ count?: number;
   /** create: the sentence with gaps, and what can go in each */ tmpl?: string; slots?: string[][];
 };
-export type Level = { label: string; en: string; skill: string; items: Item[] };
+export type Level = { label: string; en: string; skill: string; items: Item[]; /** this level is played differently from the rest */ scene?: string; /** said for a wrong word in a sentence, {w} being the word */ wrong?: string };
 export type Game = {
   id: string; title: string; en: string; icon: string; story: string; scene: string; rounds: number; fixed: boolean; levels: Level[];
   /** number in the catalogue, and the shelf it sits on */ n: number; group: string;
   /** speaking and making games have no wrong answer, so nothing is scored as a skill */ free: boolean;
   /** this game's own sky and props */ back: string; deco: string;
+  /** a full module: shows each new level first, and goes over misses again */ module?: boolean;
+  /** a picture for each gate */ gates?: Record<string, string>;
 };
 const data = tr<{ games: unknown; pics: unknown }>(hiData, knData, teData, taData, mlData);
 export const GAMES = data.games as unknown as Game[];

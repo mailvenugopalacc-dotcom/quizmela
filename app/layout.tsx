@@ -11,6 +11,8 @@ import "@fontsource/noto-sans-tamil/400.css";
 import "@fontsource/noto-sans-tamil/700.css";
 import "@fontsource/noto-sans-malayalam/400.css";
 import "@fontsource/noto-sans-malayalam/700.css";
+import "@fontsource/noto-sans-bengali/400.css";
+import "@fontsource/noto-sans-bengali/700.css";
 import type { Metadata, Viewport } from "next";
 import Providers from "../components/Providers";
 import "./globals.css";

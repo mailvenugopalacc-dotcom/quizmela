@@ -127,6 +127,7 @@ export const HINT = "border-marigold! animate-pulse";
 /** What a quest scene is given. */
 export type Play = {
   item: Item; level: Level; won: boolean; hint: number; mic: boolean;
+  /** the game plays this round itself while the child watches */ demo?: boolean; gates?: Record<string, string>;
   /** a wrong try: say what was done and what is wanted */ miss: (correction: string) => void;
   /** one step of a longer round went well */ step: () => void;
   win: (say?: string, wait?: number) => void;

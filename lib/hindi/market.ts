@@ -7,7 +7,9 @@ export type LineId = keyof typeof LINES;
 export type Item = "aam" | "seb" | "doodh";
 export const ORDERS: { item: Item; n: number; price: number }[] = [{ item: "aam", n: 2, price: 4 }, { item: "seb", n: 3, price: 9 }, { item: "doodh", n: 1, price: 5 }];
 export const COINS = [1, 2, 5];
-export const line = (id: LineId) => ({ text: LINES[id][LANG][0], roman: LINES[id][LANG][1], en: LINES[id].en });
+// the village is not in every language yet
+const said = (id: LineId) => (LINES[id] as unknown as Record<string, string[] | undefined>)[LANG] ?? LINES[id].hi;
+export const line = (id: LineId) => ({ text: said(id)[0], roman: said(id)[1], en: LINES[id].en });
 
 export type Node = "ask" | "greet" | "howmany" | "pay" | "thanks" | "home" | "done";
 export type Market = { order: number; node: Node; say: LineId; paid: number; chatted: boolean; mistakes: number };

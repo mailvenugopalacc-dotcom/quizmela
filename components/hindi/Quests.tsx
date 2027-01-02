@@ -61,7 +61,14 @@ function Quest({ game, p, update, onBack }: { game: Game; p: Progress; update: U
   const [level, setLevel] = useState(quest.open);
   const [rounds, setRounds] = useState<Item[] | null>(null);
   const [results, setResults] = useState<Result[]>([]);
-  const start = (l: number) => { play("go"); setLevel(l); setResults([]); setRounds(deal(game, l)); };
+  // modules only: watch one, try one with help, and afterwards play the missed ones again. None of these are scored.
+  const [intro, setIntro] = useState<("demo" | "try")[]>([]);
+  const [again, setAgain] = useState<Item[]>([]);
+  const start = (l: number) => {
+    const dealt = deal(game, l);
+    play("go"); setLevel(l); setResults([]); setRounds(dealt); setAgain([]);
+    setIntro(game.module && !quest.stars[l] ? ["demo", "try"] : []);
+  };
 
   if (!rounds)
     return (
@@ -72,17 +79,17 @@ function Quest({ game, p, update, onBack }: { game: Game; p: Progress; update: U
         <p className="text-xl">{game.story}</p>
         <div className="grid w-full grid-cols-2 gap-2" role="group" aria-label="Level">
           {game.levels.map((l, i) => (
-            <button key={l.skill} type="button" className={`btn min-w-0 flex-col gap-0 whitespace-normal ${level === i ? "border-4 border-rani!" : ""}`} aria-pressed={level === i} disabled={i > quest.open} onClick={() => { play("tick"); setLevel(i); }}>
+            <button key={l.label} type="button" className={`btn min-w-0 flex-col gap-0 whitespace-normal ${level === i ? "border-4 border-rani!" : ""}`} aria-pressed={level === i} disabled={i > quest.open} onClick={() => { play("tick"); setLevel(i); }}>
               <b className="text-lg">{i > quest.open ? "🔒" : l.en}</b><span lang={t.lang} className="text-sm">{l.label}</span><span aria-label={`${quest.stars[i] ?? 0} stars`}>{"⭐".repeat(quest.stars[i] ?? 0) || "—"}</span>
             </button>
           ))}
         </div>
         <button type="button" data-start className="btn btn-go btn-big w-full text-3xl" onClick={() => start(level)}>{t.go}</button>
-        <HowTo id={`scene-${game.scene}`} />
+        <HowTo id={`scene-${game.levels[level].scene ?? game.scene}`} />
       </div>
     );
 
-  if (results.length === rounds.length) {
+  if (results.length === rounds.length && !again.length) {
     const misses = results.reduce((n, r) => n + r.misses, 0);
     return (
       <div className="grid justify-items-center gap-4 pt-6 text-center">
@@ -99,37 +106,85 @@ function Quest({ game, p, update, onBack }: { game: Game; p: Progress; update: U
   }
 
   const at = results.length;
+  const step = intro[0] ?? (at === rounds.length ? "again" : "play");
+  const spare = game.levels[level].items.filter((i) => !rounds.includes(i));
+  const item = step === "demo" || step === "try" ? (spare[step === "demo" ? 0 : 1] ?? rounds[0]) : step === "again" ? again[0] : rounds[at];
+  const finished = (r: Result) => {
+    if (step === "demo" || step === "try") return setIntro(intro.slice(1));
+    if (step === "again") return setAgain(again.slice(1));
+    const all = [...results, r];
+    setResults(all);
+    if (all.length === rounds.length) {
+      play("win");
+      if (game.module) setAgain(rounds.filter((_, i) => all[i].misses));
+      update((x) => record(x, game.id, level, game.levels.length, game.free ? "" : game.levels[level].skill, all));
+    }
+  };
   return (
     <MotionConfig reducedMotion="user">
       <div className="grid gap-3">
         <div className="flex items-center gap-2">
           <button type="button" className="btn btn-icon" aria-label="Stop the game" onClick={() => setRounds(null)}>✕</button>
-          <p className="flex-1 text-center font-extrabold">{at + 1} / {rounds.length}</p>
+          <p data-step={step} className="flex-1 text-center font-extrabold">{step === "demo" ? "👀 Watch" : step === "try" ? "👉 Your turn" : step === "again" ? "🔁 Once more" : `${at + 1} / ${rounds.length}`}</p>
           <p className="card p-2 text-xl font-extrabold" aria-label={`${at} done`}>{game.icon} {at}</p>
         </div>
-        <Round key={at} game={game} level={game.levels[level]} item={rounds[at]} english={p.english} mic={p.mic} done={(r) => {
-          const all = [...results, r];
-          setResults(all);
-          if (all.length === rounds.length) { play("win"); update((x) => record(x, game.id, level, game.levels.length, game.free ? "" : game.levels[level].skill, all)); }
-        }} />
+        <Round key={`${step}${at}-${intro.length}-${again.length}`} game={game} level={game.levels[level]} item={item} step={step} english={p.english} mic={p.mic} done={finished} />
       </div>
     </MotionConfig>
   );
 }
 
-const SCENE: Record<string, (props: Play) => React.ReactNode> = { kingdom: Gates, desk: Desk, arena: Arena, factory: Factory, mirror: Mirror, cauldron: Cauldron, bridge: Bridge, mansion: Mansion, theatre: Theatre, order: Order, ...LATER };
-function Round({ game, level, item, english, mic, done }: { game: Game; level: Level; item: Item; english: boolean; mic: boolean; done: (r: Result) => void }) {
+/** Tap the naming words in a sentence: one of them, or all of them. */
+function Find({ item, level, won, hint, demo, miss, step, win }: Play) {
+  const [found, setFound] = useState<string[]>([]);
+  const later = useTimers();
+  const tap = (w: string) => {
+    if (won || found.includes(w)) return;
+    if (!item.a.includes(w)) return miss((level.wrong ?? "{w} किसी का नाम नहीं है।").replace("{w}", w));
+    speak(w);
+    const next = [...found, w];
+    setFound(next);
+    if (next.length === item.a.length) win(item.why, 2600);
+    else step();
+  };
+  useEffect(() => { if (demo) item.a.forEach((_, i) => later(() => tapDemo(i), 2500 + i * 1200)); }, []);
+  const tapDemo = (i: number) => {
+    setFound(item.a.slice(0, i + 1));
+    if (i + 1 === item.a.length) win(item.why, 2600);
+  };
+  const next = item.a.find((w) => !found.includes(w));
+  return (
+    <>
+      <p aria-hidden className="justify-self-center text-5xl">{won ? "🎉" : item.pic}</p>
+      <div className="card flex flex-wrap items-center justify-center gap-2 p-3" role="group" aria-label="Sentence">
+        {item.p.replace(/[।?!,]/g, "").split(" ").map((w) => <button key={w} type="button" data-choice={w} aria-pressed={found.includes(w)} onClick={() => tap(w)} className={`${CHOICE} text-3xl ${found.includes(w) ? "border-4 border-good!" : ""} ${help(hint, !won && w === next)}`}><span lang={LANG}>{w}</span></button>)}
+        <b aria-hidden className="text-3xl">{item.p.slice(-1)}</b>
+      </div>
+      <p className="justify-self-center rounded-full bg-card px-3 font-bold">{found.length} / {item.a.length}</p>
+    </>
+  );
+}
+
+// these scenes act out their own demonstration
+const SHOWS_ITSELF = ["kingdom", "find"];
+const SCENE: Record<string, (props: Play) => React.ReactNode> = { find: Find, kingdom: Gates, desk: Desk, arena: Arena, factory: Factory, mirror: Mirror, cauldron: Cauldron, bridge: Bridge, mansion: Mansion, theatre: Theatre, order: Order, ...LATER };
+function Round({ game, level, item, step, english, mic, done }: { game: Game; level: Level; item: Item; step: string; english: boolean; mic: boolean; done: (r: Result) => void }) {
   const [misses, setMisses] = useState(0);
   const [won, setWon] = useState(false);
   const [note, setNote] = useState("");
   const [began] = useState(() => Date.now());
   const later = useTimers();
-  useEffect(() => { later(() => speak(item.clue), 350); }, []);
-  const Scene = SCENE[game.scene];
+  const scene = level.scene ?? game.scene;
+  // a sentence to search is read out after the question: most players cannot read it yet
+  const heard = scene === "find" ? [item.clue, item.p] : [item.clue];
+  useEffect(() => { later(() => speakAll(heard), 350); }, []);
+  const Scene = SCENE[scene];
+  const demo = step === "demo";
   const t = words(item.clue);
+  useEffect(() => { if (demo && !SHOWS_ITSELF.includes(scene)) later(() => { setWon(true); if (item.why) speak(item.why); later(() => done({ misses: 0, seconds: 0 }), 2500); }, 3500); }, []);
   const props: Play = {
-    item, level, won, mic, hint: hintFor(misses),
-    miss: (correction) => { play("tick"); setMisses((n) => n + 1); setNote(correction); speakAll([correction, item.clue], true); },
+    item, level, won, mic, demo, gates: game.gates, hint: demo || step === "try" ? Math.max(2, hintFor(misses)) : hintFor(misses),
+    miss: (correction) => { play("tick"); setMisses((n) => n + 1); setNote(correction); speakAll([correction, ...heard], true); },
     step: () => { play("tick"); setNote(""); },
     win: (say, wait = 1500) => {
       setWon(true); setNote(""); play("right");
@@ -139,13 +194,13 @@ function Round({ game, level, item, english, mic, done }: { game: Game; level: L
   };
   return (
     <div className="grid gap-3">
-      <button type="button" data-clue={item.clue} className="card grid cursor-pointer p-3 text-center" onClick={() => speak(item.clue, misses > 0)}>
+      <button type="button" data-clue={item.clue} className="card grid cursor-pointer p-3 text-center" onClick={() => speakAll(heard, misses > 0)}>
         <span lang={t.lang} className="text-2xl font-extrabold"><span aria-hidden>🔊 </span>{item.hide ? t.listen : item.clue}</span>
         {english && <span className="text-sm text-muted">{level.en}</span>}
       </button>
-      <Help id={`scene-${game.scene}`} />
+      <Help id={`scene-${scene}`} />
       <p role="status" lang={t.lang} className="min-h-8 text-center text-lg font-bold text-rani">{note || (won ? t.bravo : "")}</p>
-      <div data-scene={game.scene} data-item={item.p} className="relative grid min-h-[22rem] content-between gap-4 overflow-hidden rounded-3xl border-4 border-line p-3" style={{ background: game.back || BACK[game.scene] }}>
+      <div data-scene={scene} data-item={item.p} inert={demo} className="relative grid min-h-[22rem] content-between gap-4 overflow-hidden rounded-3xl border-4 border-line p-3" style={{ background: game.back || BACK[game.scene] }}>
         {game.deco && <p aria-hidden className="pointer-events-none text-center text-2xl tracking-[0.5em]">{game.deco}</p>}
         <Scene {...props} />
       </div>
@@ -156,8 +211,10 @@ function Round({ game, level, item, english, mic, done }: { game: Game; level: L
 const Card = ({ children }: { children: React.ReactNode }) => <div className="card grid justify-items-center p-3 text-center">{children}</div>;
 
 /** Send the thing to where it belongs: drag it there, or tap the place. */
-function useSort({ item, won, miss, win }: Play) {
+function useSort({ item, won, miss, win, demo }: Play) {
   const [to, setTo] = useState("");
+  const later = useTimers();
+  useEffect(() => { if (demo) later(() => put(item.a[0]), 2500); }, []);
   const put = (where?: string) => {
     if (won || !where) return;
     if (where !== item.a[0]) return miss(item.why);
@@ -168,13 +225,13 @@ function useSort({ item, won, miss, win }: Play) {
 }
 
 function Gates(props: Play) {
-  const { item, level, won, hint } = props;
+  const { item, level, won, hint, gates } = props;
   const { to, put } = useSort(props);
   return (
     <>
       <div className="grid grid-cols-2 gap-2">{bins(level).map((b) => (
         <button key={b} type="button" data-drop={b} data-choice={b} onClick={() => put(b)} className={`cursor-pointer rounded-t-[3rem] border-4 border-line bg-[#8d7b6a] px-2 pt-4 pb-2 text-white ${help(hint, b === item.a[0])}`}>
-          <motion.span aria-hidden className="block min-h-12 text-4xl" animate={to === b ? { rotateY: [90, 0] } : {}}>{to === b ? item.pic : "🚪"}</motion.span>
+          <motion.span aria-hidden className="block min-h-12 text-4xl" animate={to === b ? { rotateY: [90, 0] } : {}}>{to === b ? item.pic : (gates?.[b] ?? "🚪")}</motion.span>
           <b lang={words(b).lang} className="text-xl">{b}</b>
         </button>
       ))}</div>

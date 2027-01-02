@@ -43,6 +43,10 @@ def wrong_then_note(page, where, act):
 def play_round(page, game, item, where, miss):
     scene = game["scene"]
     a = item["a"]
+    if scene == "find":
+        for _ in range(miss): wrong_then_note(page, where, lambda: click(page, choice(page, item["x"][0])))
+        for w in a: click(page, choice(page, w)); page.wait_for_timeout(250)
+        return
     # a two-word sentence that reads either way round has no wrong first plank
     if scene == "bridge" and not set(a) - {o[0] for o in [a] + item.get("alt", [])}: miss = 0
     if scene in ("kingdom", "desk", "mirror", "mansion"):
@@ -148,7 +152,7 @@ with sync_playwright() as pw:
     b = pw.chromium.launch()
     errors, missing = [], []
     page = fresh(b, errors, missing, viewport={"width": 390, "height": 760}, has_touch=True, is_mobile=True)
-    check(page.locator("[data-quest]").count() == 50, "fifty games should be listed")
+    check(page.locator("[data-quest]").count() == 52, "fifty-two games should be listed")
     check(page.locator('[data-quest="jadu"] [data-next-up="new"]').count() == 1, "a new child is pointed at a game")
     shot(page, "list")
     for game in GAMES:
@@ -161,7 +165,21 @@ with sync_playwright() as pw:
             while True:
                 page.locator("[data-again]" if again else "[data-start]" if n == 0 else "[data-next]").click()
                 total = min(game["rounds"], len(level["items"]))
-                missed = 0
+                missed, repeat = 0, 0
+                played = dict(game, scene=level.get("scene", game["scene"]))
+                if game.get("module") and not again:
+                    for step in ("demo", "try"):
+                        page.wait_for_selector(f'[data-step="{step}"]')
+                        before = page.locator("[data-clue]").element_handle()
+                        fits(page, f"{game['id']} L{n+1} {step}")
+                        if step == "demo":
+                            check(page.locator("[data-scene]").get_attribute("inert") is not None, f"{game['id']} L{n+1}: the demonstration takes taps")
+                        else:
+                            key = page.locator("[data-scene]").get_attribute("data-item")
+                            page.wait_for_timeout(650)
+                            shot(page, f"{game['id']}-L{n+1}-try")
+                            play_round(page, played, [i for i in level["items"] if i["p"] == key][0], f"{game['id']} L{n+1} try", 0)
+                        page.wait_for_function("el => !el.isConnected", arg=before, timeout=15000)
                 for r in range(total):
                     try: page.locator("[data-clue]").wait_for()
                     except Exception:
@@ -177,14 +195,23 @@ with sync_playwright() as pw:
                     if r == 0: shot(page, f"{game['id']}-L{n+1}")
                     before = page.locator("[data-clue]").element_handle()
                     wanted = 2 if (n, r) == (0, 1) and not again else 0
-                    either = game["scene"] == "bridge" and not set(found[0]["a"]) - {o[0] for o in [found[0]["a"]] + found[0].get("alt", [])}
+                    either = played["scene"] == "bridge" and not set(found[0]["a"]) - {o[0] for o in [found[0]["a"]] + found[0].get("alt", [])}
                     # speaking and making games have no wrong answer
                     if game["free"]: wanted = 0
-                    if game["scene"] == "order" and len(set(found[0]["a"])) < 2: wanted = 0
+                    if played["scene"] == "order" and len(set(found[0]["a"])) < 2: wanted = 0
                     if wanted and not either: missed += 1
-                    play_round(page, game, found[0], where, wanted)
+                    play_round(page, played, found[0], where, wanted)
                     if r == 0 and n == 0: page.wait_for_timeout(900); shot(page, f"{game['id']}-right")
                     page.wait_for_function("el => !el.isConnected", arg=before, timeout=12000)
+                for r in range(missed if game.get("module") else 0):
+                    page.wait_for_selector('[data-step="again"]')
+                    before = page.locator("[data-clue]").element_handle()
+                    key = page.locator("[data-scene]").get_attribute("data-item")
+                    page.wait_for_timeout(650)
+                    play_round(page, played, [i for i in level["items"] if i["p"] == key][0], f"{game['id']} L{n+1} again", 0)
+                    page.wait_for_function("el => !el.isConnected", arg=before, timeout=12000)
+                    repeat += 1
+                if game.get("module"): print(f"  level {n+1}: {total} rounds, {missed} missed, {repeat} played again")
                 score = page.locator("[data-score]").inner_text()
                 check(score.startswith(f"{total - missed} of {total}"), f"{game['id']} L{n+1}: {score}")
                 if missed and (total - missed) / total < 0.8:
@@ -205,6 +232,8 @@ with sync_playwright() as pw:
 
     # drag, not only tap
     d = fresh(b, errors, missing, viewport={"width": 390, "height": 760})
+    # a level already played starts straight away, with no demonstration
+    d.evaluate("localStorage.setItem('quizmela-hindi', JSON.stringify({started: true, quests: {noun: {open: 0, stars: [1]}, matra: {open: 0, stars: [1]}}}))"); d.reload(); d.locator("[data-quests]").click()
     d.locator('[data-quest="noun"]').click(); d.locator("[data-start]").click(); d.wait_for_timeout(900)
     item = [i for i in [g for g in DATA["games"] if g["id"] == "noun"][0]["levels"][0]["items"] if i["clue"] == d.locator("[data-clue]").get_attribute("data-clue")][0]
     drag(d, d.get_by_role("button", name=item["p"], exact=True), choice(d, item["a"][0])); d.wait_for_timeout(500)

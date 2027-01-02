@@ -20,6 +20,7 @@
     "@aws-sdk/client-s3": "^3.1197.0",
     "@fontsource-variable/baloo-2": "^5.3.1",
     "@fontsource/mukta": "^5.3.1",
+    "@fontsource/noto-sans-bengali": "^6.0.1",
     "@fontsource/noto-sans-kannada": "^5.3.1",
     "@fontsource/noto-sans-malayalam": "^6.0.0",
     "@fontsource/noto-sans-tamil": "^5.3.1",

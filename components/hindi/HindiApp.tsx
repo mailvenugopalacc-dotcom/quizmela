@@ -29,10 +29,10 @@ import Story from "./Story";
 import * as puzzles from "./puzzles";
 import * as quest from "./quest";
 import type { GameProps } from "./shared";
-import { KN, ML, TA, TE, tr } from "../../lib/lang";
+import { BN, KN, LESSONS_ONLY, ML, MR, TA, TE, tr } from "../../lib/lang";
 import { ASK_STOP, BADGE_NAMES, HELLO_LINES, KEEP, MISSIONS, REWARDS, START, STOP, STORY_LINES } from "../../lib/hindi/child-text";
 
-const KEY = tr("quizmela-hindi", "quizmela-kannada", "quizmela-telugu", "quizmela-tamil", "quizmela-malayalam");
+const KEY = tr("quizmela-hindi", "quizmela-kannada", "quizmela-telugu", "quizmela-tamil", "quizmela-malayalam", "quizmela-bengali", "quizmela-marathi");
 // the 3D library is large, so it only loads when the village is opened
 const Village = dynamic(() => import("./Village"), { ssr: false, loading: () => <p className="card">🏘️ Building the village…</p> });
 const AVATARS: Guide[] = ["mor", "elephant", "monkey", "parrot", "tiger", "robot"];
@@ -44,8 +44,8 @@ const GAMES: Record<Exercise["kind"], (p: GameProps) => React.ReactNode> = {
 const FACES = ["🧒", "👧", "👦", "👧🏽", "👦🏽", "👶"];
 // each friend has a way of talking
 const SAYS: Record<Guide, [string, string]> = {
-  mor: [tr("नमस्ते! चलो खेलें।", "ನಮಸ್ಕಾರ! ಬಾ ಆಡೋಣ.", "నమస్కారం! రా, ఆడుదాం.", "வணக்கம்! வா, விளையாடலாம்.", "നമസ്കാരം! വാ, കളിക്കാം."), "Shall we dance through it?"], robot: [tr("बीप बीप! नमस्ते!", "ಬೀಪ್ ಬೀಪ್! ನಮಸ್ಕಾರ!", "బీప్ బీప్! నమస్కారం!", "பீப் பீப்! வணக்கம்!", "ബീപ്പ് ബീപ്പ്! നമസ്കാരം!"), "Beep! I love counting."], elephant: [tr("आओ, मेरे दोस्त।", "ಬಾ, ನನ್ನ ಗೆಳೆಯ.", "రా, నా స్నేహితుడా.", "வா, என் நண்பா.", "വാ, എൻ്റെ കൂട്ടുകാരാ."), "Slowly and surely, friend."],
-  parrot: [tr("मिट्ठू बोलो!", "ಗಿಳಿ ಹೇಳು!", "చిలకా, చెప్పు!", "கிளியே, சொல்!", "തത്തേ, പറയൂ!"), "Say it after me! After me!"], tiger: [tr("शाबाश, बहादुर!", "ಭೇಷ್, ಧೀರ!", "భేష్, ధీరుడా!", "சபாஷ், வீரனே!", "കൊള്ളാം, വീരാ!"), "Be brave. Roar!"], monkey: [tr("चलो, मज़े करें!", "ಬಾ, ಮಜಾ ಮಾಡೋಣ!", "రా, సరదాగా ఆడుదాం!", "வா, ஜாலியாக விளையாடலாம்!", "വാ, രസിച്ചു കളിക്കാം!"), "Hee hee! Let's be silly."],
+  mor: [tr("नमस्ते! चलो खेलें।", "ನಮಸ್ಕಾರ! ಬಾ ಆಡೋಣ.", "నమస్కారం! రా, ఆడుదాం.", "வணக்கம்! வா, விளையாடலாம்.", "നമസ്കാരം! വാ, കളിക്കാം.", "নমস্কার! চলো খেলি।", "नमस्कार! चला खेळूया."), "Shall we dance through it?"], robot: [tr("बीप बीप! नमस्ते!", "ಬೀಪ್ ಬೀಪ್! ನಮಸ್ಕಾರ!", "బీప్ బీప్! నమస్కారం!", "பீப் பீப்! வணக்கம்!", "ബീപ്പ് ബീപ്പ്! നമസ്കാരം!", "বিপ বিপ! নমস্কার!", "बीप बीप! नमस्कार!"), "Beep! I love counting."], elephant: [tr("आओ, मेरे दोस्त।", "ಬಾ, ನನ್ನ ಗೆಳೆಯ.", "రా, నా స్నేహితుడా.", "வா, என் நண்பா.", "വാ, എൻ്റെ കൂട്ടുകാരാ.", "এসো, আমার বন্ধু।", "ये, माझ्या मित्रा."), "Slowly and surely, friend."],
+  parrot: [tr("मिट्ठू बोलो!", "ಗಿಳಿ ಹೇಳು!", "చిలకా, చెప్పు!", "கிளியே, சொல்!", "തത്തേ, പറയൂ!", "টিয়া, বলো!", "पोपटा, बोल!"), "Say it after me! After me!"], tiger: [tr("शाबाश, बहादुर!", "ಭೇಷ್, ಧೀರ!", "భేష్, ధీరుడా!", "சபாஷ், வீரனே!", "കൊള്ളാം, വീരാ!", "শাবাশ, বীর!", "शाब्बास, शूरा!"), "Be brave. Roar!"], monkey: [tr("चलो, मज़े करें!", "ಬಾ, ಮಜಾ ಮಾಡೋಣ!", "రా, సరదాగా ఆడుదాం!", "வா, ஜாலியாக விளையாடலாம்!", "വാ, രസിച്ചു കളിക്കാം!", "চলো, মজা করি!", "चला, मजा करूया!"), "Hee hee! Let's be silly."],
 };
 const SHOP = { hat: ["🎩", "👑", "🎀", "🧢", "🕶️"], scene: ["🌅", "🌌", "🏝️"] };
 const SCENES: Record<string, string> = { "🌅": "linear-gradient(#ffd9a8,#fdf8f1 60%)", "🌌": "linear-gradient(#d9d2ff,#fdf8f1 60%)", "🏝️": "linear-gradient(#bfeaf5,#fdf8f1 60%)" };
@@ -63,11 +63,11 @@ export default function HindiApp() {
 
   useEffect(() => {
     // the language is read once per page load: coming here from the other one needs a fresh load
-    if (KN !== location.pathname.startsWith("/kannada") || TE !== location.pathname.startsWith("/telugu") || TA !== location.pathname.startsWith("/tamil") || ML !== location.pathname.startsWith("/malayalam")) return location.reload();
+    if (KN !== location.pathname.startsWith("/kannada") || TE !== location.pathname.startsWith("/telugu") || TA !== location.pathname.startsWith("/tamil") || ML !== location.pathname.startsWith("/malayalam") || BN !== location.pathname.startsWith("/bengali") || MR !== location.pathname.startsWith("/marathi")) return location.reload();
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem(KEY) ?? "{}"); } catch {}
     setP({ ...EMPTY, ...saved });
-    if (new URLSearchParams(location.search).get("tab") === "world") setTab("world");
+    if (new URLSearchParams(location.search).get("tab") === "world" && !LESSONS_ONLY) setTab("world");
   }, []);
   const update: Update = useCallback((fn) => setP((old) => {
     const next = award(fn(old!));
@@ -88,15 +88,17 @@ export default function HindiApp() {
         {TE && !lesson && <p className="card p-3 text-center text-sm">Telugu draft: not yet checked by a Telugu speaker. No recorded voice, so sound needs a Telugu voice on this device.</p>}
         {TA && !lesson && <p className="card p-3 text-center text-sm">Tamil draft: not yet checked by a Tamil speaker. No recorded voice, so sound needs a Tamil voice on this device.</p>}
         {ML && !lesson && <p className="card p-3 text-center text-sm">Malayalam draft: not yet checked by a Malayalam speaker. No recorded voice, so sound needs a Malayalam voice on this device.</p>}
+        {LESSONS_ONLY && !lesson && <p className="card p-3 text-center text-sm">{BN ? "Bengali" : "Marathi"} draft: lessons only so far, not yet checked by a {BN ? "Bengali" : "Marathi"} speaker. No recorded voice, so sound needs a {BN ? "Bengali" : "Marathi"} voice on this device.</p>}
         {!p.started ? <Welcome p={p} update={update} />
-          : resting && tab !== "parent" ? <div className="grid justify-items-center gap-4 pt-10 text-center"><Buddy who="mor" size={150} /><h1 className="text-3xl font-extrabold">{tr("फिर मिलेंगे!", "ಮತ್ತೆ ಸಿಗೋಣ!", "మళ్ళీ కలుద్దాం!", "மீண்டும் சந்திப்போம்!", "വീണ്ടും കാണാം!")} See you tomorrow!</h1><p className="text-xl">You played a lot today. Time to rest your eyes.</p><button className="btn" onClick={() => setTab("parent")}>👪 Grown-ups</button></div>
+          : resting && tab !== "parent" ? <div className="grid justify-items-center gap-4 pt-10 text-center"><Buddy who="mor" size={150} /><h1 className="text-3xl font-extrabold">{tr("फिर मिलेंगे!", "ಮತ್ತೆ ಸಿಗೋಣ!", "మళ్ళీ కలుద్దాం!", "மீண்டும் சந்திப்போம்!", "വീണ്ടും കാണാം!", "আবার দেখা হবে!", "पुन्हा भेटू!")} See you tomorrow!</h1><p className="text-xl">You played a lot today. Time to rest your eyes.</p><button className="btn" onClick={() => setTab("parent")}>👪 Grown-ups</button></div>
           : result ? <Done result={result} p={p} onNext={() => { const [w, n] = nextNode(p).split(":"); open(WORLDS.find((x) => x.id === w)!, n as NodeKey); }} onMap={() => setResult(null)} />
           : lesson ? <Player key={`${lesson.world.id}${lesson.node}`} lesson={lesson} p={p} update={update} onQuit={() => setLesson(null)} onFinish={(r) => { setLesson(null); setResult(r); }} />
           : <>
               {!["story", "brain", "aaj", "garden", "kitchen", "quests"].includes(tab) && <Header p={p} me={me} />}
               {tab === "path" && <>
                 {!Object.keys(p.nodes).length && <button data-start className="btn btn-go btn-big min-h-28 flex-col gap-1 border-4 border-rani! text-3xl" onClick={() => open(WORLDS[0], "learn")}><span aria-hidden>▶</span><span><Name en="Start here" name={START} /></span></button>}
-                <button data-aaj className="btn btn-go btn-big min-h-24 text-3xl" onClick={() => { speak(tr("चलो खेलें।", "ಬನ್ನಿ ಆಡೋಣ.", "రండి ఆడుదాం.", "வாருங்கள், விளையாடலாம்.", "വരൂ, കളിക്കാം.")); setTab("aaj"); }}><span className="text-3xl"><Icon e="☀️" /></span> <Name en="Today" name={tr("आज", "ಇಂದು", "నేడు", "இன்று", "ഇന്ന്")} /></button>
+                {!LESSONS_ONLY && <>
+                <button data-aaj className="btn btn-go btn-big min-h-24 text-3xl" onClick={() => { speak(tr("चलो खेलें।", "ಬನ್ನಿ ಆಡೋಣ.", "రండి ఆడుదాం.", "வாருங்கள், விளையாடலாம்.", "വരൂ, കളിക്കാം.", "এসো খেলি।", "चला खेळूया.")); setTab("aaj"); }}><span className="text-3xl"><Icon e="☀️" /></span> <Name en="Today" name={tr("आज", "ಇಂದು", "నేడు", "இன்று", "ഇന്ന്")} /></button>
                   <div className="grid grid-cols-2 gap-2">
                     <button className="btn btn-big flex-col gap-1" onClick={() => setTab("garden")}><span className="text-3xl"><Icon e="🌷" /></span> <Name en="Letter Garden" name={tr("अक्षर बाग", "ಅಕ್ಷರ ತೋಟ", "అక్షరాల తోట", "எழுத்துத் தோட்டம்", "അക്ഷരത്തോട്ടം")} /></button>
                     <button className="btn btn-big flex-col gap-1" onClick={() => setTab("kitchen")}><span className="text-3xl"><Icon e="🍲" /></span> <Name en="Vowel Kitchen" name={tr("मात्रा रसोई", "ಕಾಗುಣಿತ ಅಡುಗೆಮನೆ", "గుణింతాల వంటగది", "உயிர்மெய் சமையலறை", "ചിഹ്നങ്ങളുടെ അടുക്കള")} /></button>
@@ -104,6 +106,7 @@ export default function HindiApp() {
                   {<button data-quests className="btn btn-big" onClick={() => setTab("quests")}><span className="text-3xl"><Icon e="💎" /></span> <Name en="Adventure games" name={tr("साहसिक खेल", "ಸಾಹಸ ಆಟಗಳು", "సాహస ఆటలు", "சாகச விளையாட்டுகள்", "സാഹസ കളികൾ")} /></button>}
                   <button className="btn btn-big" onClick={() => setTab("story")}><span className="text-3xl"><Icon e="📖" /></span> <Name en="Story time" name={tr("कहानी", "ಕಥೆ", "కథ", "கதை", "കഥ")} /></button>
                   <button className="btn btn-big" onClick={() => setTab("grammar")}><span className="text-3xl"><Icon e="🗺️" /></span> <Name en="Adventure Map" name={tr("खेल की दुनिया", "ಆಟದ ಲೋಕ", "ఆటల లోకం", "விளையாட்டு உலகம்", "കളിലോകം")} /></button>
+                </>}
                 <Path p={p} onOpen={open} />
               </>}
               {tab === "story" && <Story p={p} update={update} />}
@@ -121,7 +124,7 @@ export default function HindiApp() {
               {tab === "rewards" && <Rewards p={p} me={me} update={update} />}
               {tab === "parent" && <Parent p={p} update={update} />}
               <nav aria-label="Sections" hidden={tab === "quests"} className="[&[hidden]]:hidden fixed inset-x-0 bottom-0 z-20 flex justify-center gap-1 border-t border-line bg-card p-2 pr-16">
-                {([["path", "🗺️", "Journey"], ["world", "🏘️", "World"], ["games", "🎮", "Games"], ["today", "🔥", "Today"], ["rewards", "🏆", "Rewards"], ["parent", "👪", "Grown-ups"]] as const).map(([id, icon, name]) => (
+                {([["path", "🗺️", "Journey"], ["world", "🏘️", "World"], ["games", "🎮", "Games"], ["today", "🔥", "Today"], ["rewards", "🏆", "Rewards"], ["parent", "👪", "Grown-ups"]] as const).filter(([id]) => !LESSONS_ONLY || (id !== "world" && id !== "games")).map(([id, icon, name]) => (
                   <button key={id} className={`btn min-w-0 flex-1 flex-col gap-0 px-0 text-xs ${tab === id || (tab === "brain" && id === "games") ? "border-rani!" : "border-transparent!"}`} aria-current={tab === id || (tab === "brain" && id === "games")} onClick={() => { setGame(""); setTab(id); }}><span className="text-3xl"><Icon e={icon} /></span>{name}</button>
                 ))}
               </nav>
@@ -137,7 +140,7 @@ function Welcome({ p, update }: { p: Progress; update: Update }) {
   return (
     <div className="grid gap-4 pt-6 text-center">
       <Buddy who="mor" size={150} mood="cheer" />
-      <h1 className="text-4xl font-extrabold">{tr("नमस्ते!", "ನಮಸ್ಕಾರ!", "నమస్కారం!", "வணக்கம்!", "നമസ്കാരം!")} I am Mayura.</h1>
+      <h1 className="text-4xl font-extrabold">{tr("नमस्ते!", "ನಮಸ್ಕಾರ!", "నమస్కారం!", "வணக்கம்!", "നമസ്കാരം!", "নমস্কার!", "नमस्कार!")} I am Mayura.</h1>
       <p className="text-xl">This is you. Pick your face!</p>
       <div className="flex flex-wrap justify-center gap-2">{FACES.map((f, i) => <button key={f} aria-label={`Face ${i + 1}`} aria-pressed={p.face === f} onClick={() => { play("tick"); update((x) => ({ ...x, face: f })); }} className={`card cursor-pointer p-2 text-4xl ${p.face === f ? "border-4 border-rani!" : ""}`}>{f}</button>)}</div>
       <p className="text-xl">Who will travel with you?</p>
@@ -147,7 +150,7 @@ function Welcome({ p, update }: { p: Progress; update: Update }) {
         ))}
       </div>
       {/* the first tap also lets phones play sound */}
-      <button className="btn btn-go btn-big" onClick={() => { speak(tr("नमस्ते! चलो खेलें।", "ನಮಸ್ಕಾರ! ಬಾ ಆಡೋಣ.", "నమస్కారం! రా, ఆడుదాం.", "வணக்கம்! வா, விளையாடலாம்.", "നമസ്കാരം! വാ, കളിക്കാം.")); play("go"); scrollTo(0, 0); update((x) => ({ ...x, started: true })); }}>▶ Play</button>
+      <button className="btn btn-go btn-big" onClick={() => { speak(tr("नमस्ते! चलो खेलें।", "ನಮಸ್ಕಾರ! ಬಾ ಆಡೋಣ.", "నమస్కారం! రా, ఆడుదాం.", "வணக்கம்! வா, விளையாடலாம்.", "നമസ്കാരം! വാ, കളിക്കാം.", "নমস্কার! চলো খেলি।", "नमस्कार! चला खेळूया.")); play("go"); scrollTo(0, 0); update((x) => ({ ...x, started: true })); }}>▶ Play</button>
       {leaving ? <Gate><Link href="/" className="btn btn-big">Go to QuizMela</Link></Gate>
         : <button type="button" className="text-link underline" onClick={() => setLeaving(true)}>👪 Back to QuizMela</button>}
     </div>
@@ -284,7 +287,7 @@ function Done({ result: r, p, onNext, onMap }: { result: Result; p: Progress; on
     <div className="grid justify-items-center gap-4 pt-8 text-center">
       <Confetti />
       <Buddy who={r.node === "boss" ? r.world.guide : "mor"} size={150} mood="cheer" hat={p.hat} />
-      <h1 className="text-4xl font-extrabold">{r.node === "boss" ? "Boss beaten! " : ""}{tr("शाबाश!", "ಭೇಷ್!", "భేష్!", "சபாஷ்!", "കൊള്ളാം!")}</h1>
+      <h1 className="text-4xl font-extrabold">{r.node === "boss" ? "Boss beaten! " : ""}{tr("शाबाश!", "ಭೇಷ್!", "భేష్!", "சபாஷ்!", "കൊള്ളാം!", "শাবাশ!", "शाब्बास!")}</h1>
       <p className="text-5xl" aria-label={`${r.stars} stars`}>{"⭐".repeat(r.stars)}</p>
       <p className="card text-2xl font-bold">+{r.xp} XP · +{r.coins} 🪙{r.goalNow && <span className="block text-good">Daily goal reached! 🎉</span>}</p>
       <button className="btn btn-go btn-big z-10" onClick={onNext}>Next lesson ➜</button>
@@ -332,7 +335,7 @@ function Rewards({ p, me, update }: { p: Progress; me: Guide; update: Update }) 
   return (
     <div className="grid gap-4">
       <section className="card grid gap-2"><h2 className="text-2xl font-extrabold">{REWARDS.badges} · Badges</h2>
-        <div className="grid grid-cols-3 gap-2 text-center">{BADGES.map(([icon, name, got]) => <div key={name} className={`rounded-2xl border-2 border-line p-2 ${got(p) ? "border-marigold! bg-marigold/15" : "text-muted"}`}><p className={`text-4xl ${got(p) ? "" : "opacity-45 grayscale"}`}>{icon}</p><p className="text-sm font-bold">{BADGE_NAMES[name]}</p><p className="text-xs">{name}</p></div>)}</div>
+        <div className="grid grid-cols-3 gap-2 text-center">{BADGES.map(([icon, name, got]) => <div key={name} className={`rounded-2xl border-2 border-line p-2 ${got(p) ? "border-marigold! bg-marigold/15" : "text-muted"}`}><p className={`text-4xl ${got(p) ? "" : "opacity-45 grayscale"}`}>{icon}</p><p className="text-sm font-bold">{BADGE_NAMES[name]}</p><p className="text-xs">{LESSONS_ONLY ? name.replace("Hindi", BN ? "Bengali" : "Marathi") : name}</p></div>)}</div>
       </section>
       <section className="card grid gap-2"><h2 className="text-2xl font-extrabold">{REWARDS.friends}<span className="block text-base font-semibold text-muted">Friends you have won</span></h2><p className="text-muted">Beat a world's boss to collect its friend.</p>
         <div className="flex flex-wrap gap-2">{WORLDS.map((w) => <div key={w.id} className="grid justify-items-center text-center"><div className={p.nodes[`${w.id}:boss`] ? "" : "opacity-30 grayscale"}><Buddy who={w.guide} size={52} /></div><p className="max-w-16 text-xs">{w.name}</p></div>)}</div>

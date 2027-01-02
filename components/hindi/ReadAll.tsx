@@ -35,5 +35,5 @@ export default function ReadAll({ inline }: { inline?: boolean }) {
     next(0);
   };
   // in a lesson it sits in the top row; elsewhere it floats in the bottom corner, beside the tabs
-  return <button type="button" data-readall className={`no-print btn btn-icon z-50 text-2xl ${inline ? "relative" : "fixed right-2 bottom-2"}`} aria-label={tr("सब सुनाओ", "ಎಲ್ಲಾ ಹೇಳು", "అన్నీ వినిపించు", "எல்லாம் சொல்", "എല്ലാം പറയൂ")} onClick={read}><Icon e="👂" /></button>;
+  return <button type="button" data-readall className={`no-print btn btn-icon z-50 text-2xl ${inline ? "relative" : "fixed right-2 bottom-2"}`} aria-label={tr("सब सुनाओ", "ಎಲ್ಲಾ ಹೇಳು", "అన్నీ వినిపించు", "எல்லாம் சொல்", "എല്ലാം പറയൂ", "সব শোনাও", "सगळे ऐकव")} onClick={read}><Icon e="👂" /></button>;
 }

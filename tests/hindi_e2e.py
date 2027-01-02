@@ -6,10 +6,13 @@ from playwright.sync_api import sync_playwright
 URL, OUT = sys.argv[1], Path(sys.argv[2] if len(sys.argv) > 2 else "/tmp/hindi-shots")
 KN, TE, TA = "--kn" in sys.argv, "--te" in sys.argv, "--ta" in sys.argv
 ML = "--ml" in sys.argv
+BN, MR = "--bn" in sys.argv, "--mr" in sys.argv
 PAGE, KEY = ("/kannada", "quizmela-kannada") if KN else ("/telugu", "quizmela-telugu") if TE else ("/hindi", "quizmela-hindi")
 if TA: PAGE, KEY = "/tamil", "quizmela-tamil"
 if ML: PAGE, KEY = "/malayalam", "quizmela-malayalam"
-def tr(hi, kn, te=None, ta=None, ml=None): return ml if ML else ta if TA else te if TE else kn if KN else hi
+if BN: PAGE, KEY = "/bengali", "quizmela-bengali"
+if MR: PAGE, KEY = "/marathi", "quizmela-marathi"
+def tr(hi, kn, te=None, ta=None, ml=None, bn=None, mr=None): return mr if MR else bn if BN else ml if ML else ta if TA else te if TE else kn if KN else hi
 OUT.mkdir(parents=True, exist_ok=True)
 src = (Path(__file__).parent.parent / "lib/hindi/content.ts").read_text()
 ID = {hi: rom for hi, rom in re.findall(r'w\("([^"]+)", "[^"]+", "([^"]+)"', src)}
@@ -17,18 +20,21 @@ if TE: ID = {word: key for key, word in re.findall(r'(\w+): \["([^"]+)", "[^"]+"
 if KN: ID = {word: key for key, word in re.findall(r'(\w+): \["([^"]+)", "[^"]+", "[^"]+"', (Path(__file__).parent.parent / "lib/kannada/content.ts").read_text().split("KN_WORLDS:")[0])}
 if TA: ID = {word: key for key, word in re.findall(r'(\w+): \["([^"]+)", "[^"]+", "[^"]+"', (Path(__file__).parent.parent / "lib/tamil/content.ts").read_text().split("TA_WORLDS:")[0])}
 if ML: ID = {word: key for key, word in re.findall(r'(\w+): \["([^"]+)", "[^"]+", "[^"]+"', (Path(__file__).parent.parent / "lib/malayalam/content.ts").read_text().split("ML_WORLDS:")[0])}
+for code, name, on in (("BN", "bengali", BN), ("MR", "marathi", MR)):
+    if on: ID = {word: key for key, word in re.findall(r'(\w+): \["([^"]+)", "[^"]+", "[^"]+"', (Path(__file__).parent.parent / f"lib/{name}/content.ts").read_text().split(f"{code}_WORLDS:")[0])}
 WORLDS = re.findall(r'world\("(\w+)", "([^"]+)"', src)
 NODES = ["learn", "words", "listen", "play", "build", "speak", "review", "boss"]
 ALL = [f"{w}:{n}" for w, _ in WORLDS for n in NODES]
 STUB = """window.__said=[];window.SpeechSynthesisUtterance=function(t){this.text=t};
-Object.defineProperty(window,'speechSynthesis',{value:{speak:u=>{window.__said.push(u.text);setTimeout(()=>u.onend&&u.onend(),30)},cancel(){},getVoices:()=>[{lang:'hi-IN'},{lang:'kn-IN'},{lang:'ta-IN'}],addEventListener(){},removeEventListener(){}}});"""
+Object.defineProperty(window,'speechSynthesis',{value:{speak:u=>{window.__said.push(u.text);setTimeout(()=>u.onend&&u.onend(),30)},cancel(){},getVoices:()=>[{lang:'hi-IN'},{lang:'kn-IN'},{lang:'ta-IN'},{lang:'bn-IN'},{lang:'mr-IN'}],addEventListener(){},removeEventListener(){}}});"""
 # these tests read what was said from __said, so make recorded clips fail over to the (stubbed) device voice
 STUB += "HTMLMediaElement.prototype.play=()=>Promise.reject();"
 seen, problems = set(), []
+HINDI_ONLY = set("है हैं यह सुनो छुओ चुनो करो को में और फिर बनाओ ढूँढो क्या नहीं".split())
 
 def said(page):
     for text in reversed(page.evaluate("window.__said")):
-        m = re.match(tr(r"^(?:मुझे (\S+) चाहिए|(\S+) कहाँ है\?|सुनो: (\S+))$", r"^(?:ನನಗೆ (\S+) ಬೇಕು|(\S+) ಎಲ್ಲಿದೆ\?|ಕೇಳು: (\S+))$", r"^(?:నాకు (\S+) కావాలి|(\S+) ఎక్కడ ఉంది\?|విను: (\S+))$", r"^(?:எனக்கு (\S+) வேண்டும்|(\S+) எங்கே\?|கேள்: (\S+))$", r"^(?:എനിക്ക് (\S+) വേണം|(\S+) എവിടെ\?|കേൾക്കൂ: (\S+))$"), text)
+        m = re.match(tr(r"^(?:मुझे (\S+) चाहिए|(\S+) कहाँ है\?|सुनो: (\S+))$", r"^(?:ನನಗೆ (\S+) ಬೇಕು|(\S+) ಎಲ್ಲಿದೆ\?|ಕೇಳು: (\S+))$", r"^(?:నాకు (\S+) కావాలి|(\S+) ఎక్కడ ఉంది\?|విను: (\S+))$", r"^(?:எனக்கு (\S+) வேண்டும்|(\S+) எங்கே\?|கேள்: (\S+))$", r"^(?:എനിക്ക് (\S+) വേണം|(\S+) എവിടെ\?|കേൾക്കൂ: (\S+))$", r"^(?:আমি (\S+) চাই|(\S+) কোথায়\?|শোনো: (\S+))$", r"^(?:मला (\S+) पाहिजे|(\S+) कुठे आहे\?|ऐक: (\S+))$"), text)
         if m and (m[1] or m[2] or m[3]) in ID: return ID[m[1] or m[2] or m[3]]
         if text in ID: return ID[text]
 
@@ -115,7 +121,7 @@ def act(page, title):
         key = said(page)
         target = page.locator(f'[data-word="{key}"]')
         if not target.count():
-            problems.append(f"{title}: spoken word {key} is not on screen"); raise SystemExit(problems)
+            problems.append(f"{title}: spoken word {key} is not on screen; said {page.evaluate('window.__said.slice(-5)')}; shown {[w.get_attribute('data-word') for w in page.locator('[data-word]').all()]}"); page.screenshot(path=OUT / "stuck.png"); raise SystemExit(problems)
         click(target.first)
         if title == "Catch the word you hear": page.wait_for_timeout(6500)
 
@@ -126,7 +132,7 @@ def lesson(page, node):
     click(page.get_by_role("button", name="Let's go"))
     for _ in range(120):
         page.wait_for_timeout(450)
-        if page.get_by_role("heading", name=tr("शाबाश!", "ಭೇಷ್!", "భేష్!", "சபாஷ்!", "കൊള്ളാം!")).count() or page.get_by_role("heading", name="Boss beaten").count(): break
+        if page.get_by_role("heading", name=tr("शाबाश!", "ಭೇಷ್!", "భేష్!", "சபாஷ்!", "കൊള്ളാം!", "শাবাশ!", "शाब्बास!")).count() or page.get_by_role("heading", name="Boss beaten").count(): break
         h = page.locator("h2")
         if not h.count(): continue
         title = h.first.inner_text().strip()
@@ -142,6 +148,12 @@ def lesson(page, node):
         if ML:
             other = page.evaluate("document.body.innerText.match(/[\\u0900-\\u0963\\u0966-\\u097f\\u0b80-\\u0cff]+/g)")
             if other: problems.append(f"{title}: another script on screen {other[:3]}")
+        if BN:
+            other = page.evaluate("document.body.innerText.match(/[\\u0900-\\u0963\\u0966-\\u097f\\u0b80-\\u0d7f]+/g)")
+            if other: problems.append(f"{title}: another script on screen {other[:3]}")
+        if MR:  # Marathi shares Hindi's script, so look for words only Hindi uses
+            other = [w for w in page.evaluate("document.body.innerText.match(/[\\u0900-\\u0963\\u0966-\\u097f]+/g) || []") if w in HINDI_ONLY]
+            if other: problems.append(f"{title}: Hindi on screen {other[:3]}")
         try: act(page, title)
         except SystemExit: raise
         except Exception as e:
@@ -173,7 +185,7 @@ with sync_playwright() as p:
     for node in ALL[lo * len(NODES):hi * len(NODES)]:
         lesson(page, node)
         if problems: print("PROBLEMS so far:", problems, flush=True)
-    if "--games" in sys.argv:
+    if "--games" in sys.argv and not (BN or MR):
         for game in ["jungle", "build", "slice", "monster", "memory", "race", "find", "sentence", "echo"]:
             click(page.locator("nav").get_by_role("button", name="Games")); click(page.locator(f'[data-game="{game}"]')); click(page.get_by_role("button", name="Start"))
             for _ in range(60):
@@ -193,7 +205,7 @@ with sync_playwright() as p:
             print("game", game, page.get_by_text(re.compile(r"^Score \d+")).inner_text().replace("\n", " "), flush=True)
             click(page.get_by_role("button", name="All games"))
             click(page.locator("nav").get_by_role("button", name="Journey"))
-    if not TA and not ML:
+    if not TA and not ML and not BN and not MR:
         click(page.locator("nav").get_by_role("button", name="Games")); click(page.locator('[data-game="show"]')); click(page.get_by_role("button", name="Start"))
         for _ in range(80):
             page.wait_for_timeout(1900)
