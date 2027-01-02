@@ -6,12 +6,13 @@ import Confetti from "../Confetti";
 import { firstTry, hintFor, record, starsFor, type Result } from "../../lib/hindi/engine";
 import type { Progress } from "../../lib/hindi/progress";
 import { speak, speakAll } from "../../lib/hindi/speech";
-import { COLOURS, deal, describe, LEVELS, ROUNDS, thisIs, W, type Anchor, type Round, type Thing } from "../../lib/hindi/treasure";
+import { COLOURS, deal, describe, LEVELS, ROUNDS, thisIs, thisIsInEnglish, W, type Anchor, type Round, type Thing } from "../../lib/hindi/treasure";
 import { play } from "../../lib/sound";
 import HowTo, { Help, Name } from "./HowTo";
 import Buddy from "./Buddy";
 import type { Update } from "./HindiApp";
-import { useTimers } from "./shared";
+import { useTimers, Meaning } from "./shared";
+import { En } from "./shared";
 import { LANG, tr } from "../../lib/lang";
 
 const ID = "treasure";
@@ -76,7 +77,7 @@ export default function Seek({ p, update, onBack }: { p: Progress; update: Updat
             </button>
           ))}
         </div>
-        <button type="button" data-start className="btn btn-go btn-big w-full text-3xl" onClick={() => start(level)}>{tr("▶ चलो", "▶ ಹೋಗೋಣ", "▶ పద", "▶ வா", "▶ വാ")}</button>
+        <button type="button" data-start className="btn btn-go btn-big w-full text-3xl" onClick={() => start(level)}>{tr("▶ चलो", "▶ ಹೋಗೋಣ", "▶ పద", "▶ வா", "▶ വാ")}<span lang="en" data-en> · Go</span></button>
         <HowTo id="hunt" />
       </div>
     );
@@ -86,7 +87,7 @@ export default function Seek({ p, update, onBack }: { p: Progress; update: Updat
     return (
       <div className="grid justify-items-center gap-4 pt-6 text-center">
         <Confetti />
-        <h1 lang={LANG} className="text-4xl font-extrabold">{tr("शाबाश!", "ಭೇಷ್!", "శభాష్!", "சபாஷ்!", "കൊള്ളാം!")}</h1>
+        <h1 lang={LANG} className="text-4xl font-extrabold">{tr("शाबाश!", "ಭೇಷ್!", "శభాష్!", "சபாஷ்!", "കൊള്ളാം!")} <span lang="en" data-en className="text-sm">· Well done!</span></h1>
         <p className="text-5xl" aria-label={`${starsFor(misses)} stars`}>{"⭐".repeat(starsFor(misses))}</p>
         <p className="text-xl">{firstTry(results)} of {results.length} found first time.</p>
         <ul className="flex flex-wrap justify-center gap-2" aria-label="Treasure found">{rounds.map((r) => { const t = r.things[r.answer]; return <li key={r.clue} lang={LANG} className="card grid justify-items-center p-2">{t.colour ? <Drawing name={t.name} fill={COLOURS[t.colour]} /> : <span aria-hidden className="text-4xl">{t.pic}</span>}<b className="text-sm">{describe(t)}</b></li>; })}</ul>
@@ -143,10 +144,10 @@ function Hunt({ round, found, english, onFound, onQuit }: { round: Round; found:
       </div>
       <button type="button" data-clue={round.clue} className="card grid cursor-pointer p-3 text-center" onClick={() => speak(round.clue, misses > 0)}>
         <span lang={LANG} className="text-2xl font-extrabold"><span aria-hidden>🔊 </span>{round.clue}</span>
-        {english && <span className="text-sm text-muted">{round.en}</span>}
       </button>
+      {english && <Meaning en={round.en} />}
       <Help id="hunt" />
-      <p role="status" lang={LANG} className="min-h-8 text-center text-lg font-bold text-rani">{wrong >= 0 ? thisIs(round.things[wrong]) : won ? tr("शाबाश!", "ಭೇಷ್!", "శభాష్!", "சபாஷ்!", "കൊള്ളാം!") : ""}</p>
+      <p role="status" lang={LANG} className="min-h-8 text-center text-lg font-bold text-rani">{wrong >= 0 ? thisIs(round.things[wrong]) : won ? tr("शाबाश!", "ಭೇಷ್!", "శభాష్!", "சபாஷ்!", "കൊള്ളാം!") : ""}<En en={wrong >= 0 ? thisIsInEnglish(round.things[wrong]) : won ? "Well done!" : ""} /></p>
       <div className="relative h-[27rem] overflow-hidden rounded-3xl border-4 border-line bg-cover bg-center" style={{ backgroundImage: "url(/hindi/story/bg-orchard.webp)" }}>
         {places && (Object.keys(ANCHORS) as Anchor[]).map((a) => (
           <div key={a} className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-3xl ${hint >= 2 && target.at![0] === a ? "bg-marigold/50 ring-4 ring-marigold" : ""}`} style={{ left: `${ANCHORS[a].x}%` }}><Furniture what={a} /></div>

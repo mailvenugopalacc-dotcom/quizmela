@@ -1,6 +1,6 @@
 """Plays the first story and its games on a phone-sized touch screen, then revises it, and runs axe.
 python tests/story_e2e.py [shots_dir]   (needs a built app and the local database)"""
-import json, os, signal, subprocess, sys, time, urllib.request
+import json, os, re, signal, subprocess, sys, time, urllib.request
 from playwright.sync_api import sync_playwright, expect
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -46,13 +46,13 @@ def solve(page, a):
 
 def scene(page, s, name):
     for _ in s["lines"]:
-        button(page, "आगे ▶").click()
+        button(page, re.compile("आगे.*▶")).click()
     for n, a in enumerate(s["actions"]):
         expect(page.get_by_text(a["prompt"]).first).to_be_visible()
         if n == 0:
             page.wait_for_timeout(400); check(page, name); page.screenshot(path=f"{OUT}/s_{name}.png")
         solve(page, a)
-        button(page, "आगे ▶").click()
+        button(page, re.compile("आगे.*▶")).click()
 
 try:
     for _ in range(200):
@@ -76,10 +76,10 @@ try:
                 page.reload(); button(page, "Story time").click(); button(page, "Continue").click()
                 print("resumes where it was left")
             if i == len(story["scenes"]) - 1:
-                for _ in s["lines"]: button(page, "आगे ▶").click()
+                for _ in s["lines"]: button(page, re.compile("आगे.*▶")).click()
                 thing(page, "पेड़").click(); expect(page.get_by_text("Try again")).to_be_visible()
                 for a in s["actions"]:
-                    solve(page, a); button(page, "आगे ▶").click()
+                    solve(page, a); button(page, re.compile("आगे.*▶")).click()
             else:
                 scene(page, s, f"{i:02d}")
             print("scene", i + 1, "done", flush=True)

@@ -12,6 +12,7 @@ import HowTo, { Help, Name } from "./HowTo";
 import Buddy from "./Buddy";
 import type { Update } from "./HindiApp";
 import { LANG, tr } from "../../lib/lang";
+import { En, Meaning } from "./shared";
 
 /** How the choices look and move in each game. `art` paints the whole choice as a thing, with the word at `at`; `icon` sits beside the word. */
 type Look = { grid: string; choice: string; art?: string; at?: string; icon?: string };
@@ -86,17 +87,17 @@ function Turn({ skin, item, slow, intro, how, onDone }: { intro?: string; how: s
   return (
     <div className="grid gap-3">
       <div className="card grid justify-items-center gap-2 text-center">
-        <p className="font-bold">{ask}</p>
-        {skin === "clues" && <p className="text-xl" lang={LANG}>{story}</p>}
+        <p className="font-bold">{ask}<Meaning of={ask} /></p>
+        {skin === "clues" && <p className="text-xl" lang={LANG}>{story}<Meaning of={story} /></p>}
         {show && <p className={HINDI.test(show) ? "text-2xl font-extrabold" : "text-6xl"} aria-hidden={!HINDI.test(show)}>{show}</p>}
         {aloud && (
           <div className="flex flex-wrap justify-center gap-2">
-            <button type="button" className="btn" onClick={() => speak(aloud, slow)}>🔊 {tr("फिर सुनो", "ಮತ್ತೆ ಕೇಳು", "మళ్ళీ విను", "மீண்டும் கேள்", "വീണ്ടും കേൾക്കൂ")}</button>
+            <button type="button" className="btn" onClick={() => speak(aloud, slow)}>🔊 {tr("फिर सुनो", "ಮತ್ತೆ ಕೇಳು", "మళ్ళీ విను", "மீண்டும் கேள்", "വീണ്ടും കേൾക്കൂ")} <span lang="en" data-en className="text-sm">· Listen again</span></button>
             {/* works with the sound off too */}
-            {(listening || skin === "plate") && <button type="button" className="btn" onClick={() => setPeek(true)}>👁 {tr("पढ़ो", "ಓದು", "చదువు", "படி", "വായിക്കൂ")}</button>}
+            {(listening || skin === "plate") && <button type="button" className="btn" onClick={() => setPeek(true)}>👁 {tr("पढ़ो", "ಓದು", "చదువు", "படி", "വായിക്കൂ")} <span lang="en" data-en className="text-sm">· Read</span></button>}
           </div>
         )}
-        {peek && <p className="text-2xl font-bold" lang={LANG}>{say}</p>}
+        {peek && <p className="text-2xl font-bold" lang={LANG}>{say}<Meaning of={say} /></p>}
         {answer.length > 1 && (
           <output aria-label="Your answer" className="flex min-h-12 w-full flex-wrap items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-line px-2 text-2xl">
             {skin === "train" && <img src={`${DIR}/engine.webp`} alt="" className="h-9" />}
@@ -130,12 +131,12 @@ function Turn({ skin, item, slow, intro, how, onDone }: { intro?: string; how: s
 
       {skin === "cauldron" && <img src={`${DIR}/cauldron.webp`} alt="" className="mx-auto h-36" />}
 
-      {misses > 0 && !over && <p role="status" className="card text-center">{tr("फिर कोशिश करो।", "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸು.", "మళ్ళీ ప్రయత్నించు.", "மீண்டும் முயற்சி செய்.", "വീണ്ടും ശ്രമിക്കൂ.")} {misses > 1 ? tr("चमकता हुआ चुनो।", "ಹೊಳೆಯುತ್ತಿರುವುದನ್ನು ಆರಿಸು.", "మెరుస్తున్నది ఎంచుకో.", "ஒளிர்வதைத் தேர்ந்தெடு.", "തിളങ്ങുന്നത് തിരഞ്ഞെടുക്കൂ.") : "Try again."}</p>}
+      {misses > 0 && !over && <p role="status" className="card text-center">{tr("फिर कोशिश करो।", "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸು.", "మళ్ళీ ప్రయత్నించు.", "மீண்டும் முயற்சி செய்.", "വീണ്ടും ശ്രമിക്കൂ.")} <span lang="en" data-en className="text-sm">· Try again.</span> {misses > 1 ? tr("चमकता हुआ चुनो।", "ಹೊಳೆಯುತ್ತಿರುವುದನ್ನು ಆರಿಸು.", "మెరుస్తున్నది ఎంచుకో.", "ஒளிர்வதைத் தேர்ந்தெடு.", "തിളങ്ങുന്നത് തിരഞ്ഞെടുക്കൂ.") : "Try again."}</p>}
       {over && (
         // brought into view, clear of the bottom bar, so the way forward is never off screen
         <div ref={(el) => el?.scrollIntoView({ block: "nearest" })} className="grid scroll-mb-28 gap-2 text-center">
-          <p role="status" className="card border-go! text-xl font-bold">✅ {why}{skin === "film" && <span className="block text-4xl">🎬 🍿</span>}</p>
-          <button type="button" className="btn btn-go btn-big" onClick={() => onDone(misses, seconds.current)}>{tr("आगे", "ಮುಂದೆ", "ముందుకు", "அடுத்து", "അടുത്തത്")} ▶</button>
+          <p role="status" className="card border-go! text-xl font-bold">✅ {why}<En of={why} />{skin === "film" && <span className="block text-4xl">🎬 🍿</span>}</p>
+          <button type="button" className="btn btn-go btn-big" onClick={() => onDone(misses, seconds.current)}>{tr("आगे", "ಮುಂದೆ", "ముందుకు", "அடுத்து", "അടുത്തത്")} <span lang="en" data-en className="text-sm">· Next</span> ▶</button>
         </div>
       )}
     </div>
@@ -188,13 +189,13 @@ export default function BrainGame({ game, p, update, onBack }: { game: Game; p: 
             <button type="button" className={`btn btn-icon ${music ? "border-rani!" : ""}`} aria-pressed={music} aria-label="Music" onClick={() => setMusic(!music)}>🎵</button>
           </span>
         </div>
-        {turn ? <><Help id={`brain-${game.id}`} /><button type="button" data-task={game.id} className="cursor-pointer rounded-xl bg-white/90 px-2 py-1 text-center text-sm font-bold text-ink-night" onClick={() => speak(game.how, slow)}><span aria-hidden>🔊 </span><span lang={LANG}>{game.how}</span></button><Turn key={turn.n} how={game.how} intro={turn.n ? undefined : game.how} skin={game.skin} item={turn.items[turn.n]} slow={slow} onDone={done} /></>
+        {turn ? <><Help id={`brain-${game.id}`} /><button type="button" data-task={game.id} className="cursor-pointer rounded-xl bg-white/90 px-2 py-1 text-center text-sm font-bold text-ink-night" onClick={() => speak(game.how, slow)}><span aria-hidden>🔊 </span><span lang={LANG}>{game.how}</span><En of={game.how} /></button><Turn key={turn.n} how={game.how} intro={turn.n ? undefined : game.how} skin={game.skin} item={turn.items[turn.n]} slow={slow} onDone={done} /></>
           : end ? (
             <div className="card grid justify-items-center gap-3 text-center">
               <Confetti />
               <p className="text-5xl" role="img" aria-label={`${end.stars} stars`}>{"⭐".repeat(end.stars)}</p>
               <p className="text-3xl font-extrabold">Score {end.score}<span className="block text-lg text-muted">Best {stat.best}</span></p>
-              {level !== end.from && <p role="status" className="card border-go! text-xl font-bold">{level > end.from ? tr("🎉 नया स्तर! ", "🎉 ಹೊಸ ಹಂತ! ", "🎉 కొత్త స్థాయి! ", "🎉 புதிய நிலை! ", "🎉 പുതിയ നില! ") : tr("आसान स्तर पर अभ्यास · ", "ಸುಲಭ ಹಂತದಲ್ಲಿ ಅಭ್ಯಾಸ · ", "సులభ స్థాయిలో సాధన · ", "எளிய நிலையில் பயிற்சி · ", "എളുപ്പമുള്ള നിലയിൽ പരിശീലനം · ")}Level {level + 1}: {game.levels[level].name}</p>}
+              {level !== end.from && <p role="status" className="card border-go! text-xl font-bold"><span lang="en" data-en className="block text-base">{level > end.from ? "New level!" : "Practise the easier level"}</span>{level > end.from ? tr("🎉 नया स्तर! ", "🎉 ಹೊಸ ಹಂತ! ", "🎉 కొత్త స్థాయి! ", "🎉 புதிய நிலை! ", "🎉 പുതിയ നില! ") : tr("आसान स्तर पर अभ्यास · ", "ಸುಲಭ ಹಂತದಲ್ಲಿ ಅಭ್ಯಾಸ · ", "సులభ స్థాయిలో సాధన · ", "எளிய நிலையில் பயிற்சி · ", "എളുപ്പമുള്ള നിലയിൽ പരിശീലനം · ")}Level {level + 1}: {game.levels[level].name}</p>}
               <button type="button" className="btn btn-go btn-big z-10" onClick={start}>▶ {tr("फिर खेलो", "ಮತ್ತೆ ಆಡು", "మళ్ళీ ఆడు", "மீண்டும் விளையாடு", "വീണ്ടും കളിക്കൂ")} (Play again)</button>
               <button type="button" className="btn btn-big z-10" onClick={onBack}>All games</button>
             </div>
@@ -202,7 +203,7 @@ export default function BrainGame({ game, p, update, onBack }: { game: Game; p: 
             <div className="grid justify-items-center gap-3 rounded-3xl p-5 text-center text-white" style={{ background: game.color }}>
               <Buddy who="mor" size={100} mood="cheer" />
               <h1 className="text-3xl font-extrabold"><span aria-hidden>{game.icon}</span><Name en={game.en} name={game.name} /></h1>
-              <button type="button" className="text-xl font-bold" onClick={() => speak(game.how)}>{game.how} 🔊</button>
+              <button type="button" className="text-xl font-bold" onClick={() => speak(game.how)}>{game.how} 🔊<En of={game.how} /></button>
               <p>Level {level + 1}</p>
               <div className="flex gap-1" role="img" aria-label={`Level ${level + 1} of ${game.levels.length}`}>{game.levels.map((l, i) => <span key={l.name} className={`h-3 w-8 rounded-full ${i <= level ? "bg-marigold" : "bg-white/30"}`} />)}</div>
               {stat.best > 0 && <p>Best {stat.best}</p>}

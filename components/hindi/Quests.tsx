@@ -6,6 +6,7 @@ import { firstTry, hintFor, record, starsFor, type Result } from "../../lib/hind
 import { shuffle } from "../../lib/hindi/lesson";
 import type { Progress } from "../../lib/hindi/progress";
 import { bins, deal, GAMES, PICS, suggest, type Game, type Item, type Level } from "../../lib/hindi/quests";
+import { english as inEnglish } from "../../lib/english";
 import { speak, speakAll } from "../../lib/hindi/speech";
 import { art } from "../../lib/hindi/stories";
 import { words } from "../../lib/hindi/words";
@@ -15,7 +16,7 @@ import type { Update } from "./HindiApp";
 import { LATER } from "./QuestScenes";
 import HowTo, { Help, Name } from "./HowTo";
 import Seek from "./Seek";
-import { CHOICE, Drag, help, HINT, TILE, useTimers, ROW, type Play } from "./shared";
+import { CHOICE, Drag, En, help, HINT, TILE, useTimers, ROW, type Play, Meaning } from "./shared";
 import { LANG, ML, tr, TA } from "../../lib/lang";
 
 const BACK: Record<string, string> = {
@@ -80,11 +81,11 @@ function Quest({ game, p, update, onBack }: { game: Game; p: Progress; update: U
         <div className="grid w-full grid-cols-2 gap-2" role="group" aria-label="Level">
           {game.levels.map((l, i) => (
             <button key={l.label} type="button" className={`btn min-w-0 flex-col gap-0 whitespace-normal ${level === i ? "border-4 border-rani!" : ""}`} aria-pressed={level === i} disabled={i > quest.open} onClick={() => { play("tick"); setLevel(i); }}>
-              <b className="text-lg">{i > quest.open ? "🔒" : l.en}</b><span lang={t.lang} className="text-sm">{l.label}</span><span aria-label={`${quest.stars[i] ?? 0} stars`}>{"⭐".repeat(quest.stars[i] ?? 0) || "—"}</span>
+              <b className="text-lg">{i > quest.open && "🔒 "}{l.en}</b><span lang={t.lang} className="text-sm">{l.label}</span><span aria-label={`${quest.stars[i] ?? 0} stars`}>{"⭐".repeat(quest.stars[i] ?? 0) || "—"}</span>
             </button>
           ))}
         </div>
-        <button type="button" data-start className="btn btn-go btn-big w-full text-3xl" onClick={() => start(level)}>{t.go}</button>
+        <button type="button" data-start className="btn btn-go btn-big w-full text-3xl" onClick={() => start(level)}>{t.go} · Go</button>
         <HowTo id={`scene-${game.levels[level].scene ?? game.scene}`} />
       </div>
     );
@@ -94,11 +95,11 @@ function Quest({ game, p, update, onBack }: { game: Game; p: Progress; update: U
     return (
       <div className="grid justify-items-center gap-4 pt-6 text-center">
         <Confetti />
-        <h1 lang={t.lang} className="text-4xl font-extrabold">{t.bravo}</h1>
+        <h1 lang={t.lang} className="text-4xl font-extrabold">{t.bravo}<span lang="en" className="block text-xl">Well done!</span></h1>
         <p className="text-5xl" role="img" aria-label={`${starsFor(misses)} stars`}>{"⭐".repeat(starsFor(misses))}</p>
         <p data-score className="text-xl">{game.free ? `${results.length} of ${results.length} done.` : `${firstTry(results)} of ${results.length} right first time.`}</p>
         {quest.open <= level && level < game.levels.length - 1 && <p>Play again with fewer misses to open the next level.</p>}
-        {quest.open > level && <button type="button" data-next className="btn btn-go btn-big w-full" onClick={() => start(level + 1)}>Next level: <span lang={t.lang}>{game.levels[level + 1].label}</span></button>}
+        {quest.open > level && <button type="button" data-next className="btn btn-go btn-big w-full" onClick={() => start(level + 1)}>Next level: {game.levels[level + 1].en} · <span lang={t.lang}>{game.levels[level + 1].label}</span></button>}
         <button type="button" data-again className="btn btn-big w-full" onClick={() => start(level)}>🔁 Play again</button>
         <button type="button" className="btn w-full" onClick={() => setRounds(null)}>Levels</button>
       </div>
@@ -198,8 +199,9 @@ function Round({ game, level, item, step, english, mic, done }: { game: Game; le
         <span lang={t.lang} className="text-2xl font-extrabold"><span aria-hidden>🔊 </span>{item.hide ? t.listen : item.clue}</span>
         {english && <span className="text-sm text-muted">{level.en}</span>}
       </button>
+      {english && <Meaning of={item.hide ? t.listen : item.clue} />}
       <Help id={`scene-${scene}`} />
-      <p role="status" lang={t.lang} className="min-h-8 text-center text-lg font-bold text-rani">{note || (won ? t.bravo : "")}</p>
+      <p role="status" lang={t.lang} className="min-h-8 text-center text-lg font-bold text-rani">{note || (won ? t.bravo : "")}{english && <En of={note || (won ? t.bravo : "")} />}</p>
       <div data-scene={scene} data-item={item.p} inert={demo} className="relative grid min-h-[22rem] content-between gap-4 overflow-hidden rounded-3xl border-4 border-line p-3" style={{ background: game.back || BACK[game.scene] }}>
         {game.deco && <p aria-hidden className="pointer-events-none text-center text-2xl tracking-[0.5em]">{game.deco}</p>}
         <Scene {...props} />
@@ -310,7 +312,7 @@ function Factory({ item, won, hint, miss, win }: Play) {
       </div>
       <div className="grid gap-2">
         <button type="button" data-wheel={wheel[at]} aria-label={`Wheel shows ${wheel[at]}. Turn it.`} onClick={() => { play("tick"); speak(wheel[at]); setAt((at + 1) % wheel.length); }} className={`${CHOICE} justify-self-center ${help(hint, wheel[at] === item.a[0])}`}>⚙️ <b lang={words(item.p + item.a[0]).lang}>{wheel[at]}</b></button>
-        <button type="button" data-lever className="btn btn-go btn-big" onClick={pull}>{words(item.p).pull}</button>
+        <button type="button" data-lever className="btn btn-go btn-big" onClick={pull}>{words(item.p).pull} <span lang="en" data-en className="text-sm">· Pull</span></button>
       </div>
     </>
   );
@@ -440,6 +442,7 @@ function Mansion({ item, won, hint, miss, win }: Play) {
     return (
       <>
         <ul lang={words(item.p + item.a[0]).lang} className="card grid gap-1 p-3 text-lg font-bold" aria-label="Clues">{item.clues.map((c) => <li key={c}><button type="button" className="min-h-11 w-full cursor-pointer text-left" onClick={() => speak(c)}>🔎 {c}</button></li>)}</ul>
+        <Meaning en={item.clues.map((c) => inEnglish(c) ?? "").join(" ").trim()} />
         <div className="grid grid-cols-3 gap-2">{[item.a[0], ...item.x].filter((v, i, all) => all.indexOf(v) === i).sort().map((s) => <button key={s} type="button" data-choice={s} onClick={() => tap(s)} className={`${TILE} ${help(hint, s === item.a[0])}`}><span aria-hidden className="text-5xl">{won && s === item.a[0] ? "🕶️" : SUSPECT[s]}</span><b lang={words(item.p + item.a[0]).lang} className="text-xl">{s}</b></button>)}</div>
       </>
     );

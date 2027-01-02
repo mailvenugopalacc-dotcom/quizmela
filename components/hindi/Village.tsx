@@ -12,6 +12,7 @@ import { createVillage, DOORS, guessQuality, SPOTS, type Quality } from "./scene
 import Market from "./Market";
 import { begin } from "../../lib/hindi/market";
 import HowTo, { Name } from "./HowTo";
+import { En, Meaning } from "./shared";
 
 export default function Village({ p, update, onGame }: { p: Progress; update: Update; onGame: (id: string) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -128,19 +129,22 @@ export default function Village({ p, update, onGame }: { p: Progress; update: Up
       <div className="relative">
         <canvas ref={canvas} aria-label="Hindi Village. Tap the ground to walk." role="img" className={`block w-full touch-none rounded-3xl ${shopping ? "h-[34dvh] min-h-56" : "h-[52dvh] min-h-80"}`} />
         {mission && step && (
-          <button className="card absolute inset-x-2 top-2 p-2 text-left" onClick={() => speak(step.say)}>
-            {q.heard ? <><span className="block text-2xl font-extrabold">{PEOPLE[step.who].pic} {step.say} 🔊</span>{p.english && <span className="text-sm text-muted">{step.en}</span>}{step.type === "collect" && step.count > 1 && <b className="block">{q.got} / {step.count}</b>}</>
+          <div className="absolute inset-x-2 top-2 grid gap-1">
+            <button className="card p-2 text-left" onClick={() => speak(step.say)}>
+            {q.heard ? <><span className="block text-2xl font-extrabold">{PEOPLE[step.who].pic} {step.say} 🔊</span>{step.type === "collect" && step.count > 1 && <b className="block">{q.got} / {step.count}</b>}</>
               : <span className="text-lg font-bold">Go to {PEOPLE[step.who].name} {PEOPLE[step.who].pic}</span>}
           </button>
+            {q.heard && p.english && <Meaning en={step.en} />}
+          </div>
         )}
-        {note && <p role="status" className="absolute inset-x-6 bottom-2 rounded-2xl bg-card p-2 text-center font-bold shadow-lift">{note}</p>}
+        {note && <p role="status" className="absolute inset-x-6 bottom-2 rounded-2xl bg-card p-2 text-center font-bold shadow-lift">{note}<En of={note} /></p>}
       </div>
       {shopping && ready && p.market && <Market key={p.market.order} p={p} update={update} near={near} world={world} />}
       {shopping && p.market?.node === "done" && <div className="card grid gap-1 text-center"><Confetti /><p className="text-3xl font-extrabold">Mission complete! {"⭐".repeat(p.nodes["village:market"] ?? 1)}</p></div>}
       {step?.type === "reply" && q.heard && near === step.who && (
         <div className="grid grid-cols-2 gap-3"><p className="col-span-2 text-center text-5xl">{step.pic}</p>{step.options.map((o, i) => <button key={o.hi} data-ok={o.ok || undefined} className="btn btn-big flex-col text-3xl" onClick={() => reply(i)}>{o.hi}{p.english && <span className="text-sm">{o.en}</span>}</button>)}</div>
       )}
-      {mission && near.includes("#") && step && step.type !== "reply" && <button className="btn btn-go btn-big" onClick={pickUp}>✋ {tr("उठाओ", "ಎತ್ತು", "ఎత్తు", "எடு", "എടുക്കൂ")} {THINGS[nearKey as Kind].pic}</button>}
+      {mission && near.includes("#") && step && step.type !== "reply" && <button className="btn btn-go btn-big" onClick={pickUp}>✋ {tr("उठाओ", "ಎತ್ತು", "ఎత్తు", "எடு", "എടുക്കൂ")} <span lang="en" data-en className="text-sm">· Pick up</span> {THINGS[nearKey as Kind].pic}</button>}
       {door && <button className="btn btn-main btn-big" onClick={() => onGame(door.id)}><Icon e="🚪" /> Open: {door.label}</button>}
       {won && <div className="card grid gap-1 text-center"><Confetti /><p className="text-3xl font-extrabold">Mission complete! {"⭐".repeat(won.stars)}</p><p>+{won.coins} 🪙</p></div>}
       {!mission && !shopping && <HowTo id="village" />}

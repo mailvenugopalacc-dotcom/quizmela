@@ -82,7 +82,7 @@ export default function HindiApp() {
   const open = (world: World, node: NodeKey) => { setResult(null); setLesson({ world, node, exercises: plan(world, node, p) }); speak(world.hi); };
 
   return (
-    <div data-theme="light" lang="en" className="screen select-none" style={{ backgroundImage: SCENES[p.scene] }}>
+    <div data-theme="light" lang="en" data-noenglish={p.english ? undefined : ""} className="screen select-none" style={{ backgroundImage: SCENES[p.scene] }}>
       <div className="mx-auto grid max-w-xl gap-4 px-4 pt-3 pb-44">
         {KN && !lesson && <p className="card p-3 text-center text-sm">Kannada draft: not yet checked by a Kannada speaker. No recorded voice yet, so sound needs a Kannada voice on this device.</p>}
         {TE && !lesson && <p className="card p-3 text-center text-sm">Telugu draft: not yet checked by a Telugu speaker. No recorded voice, so sound needs a Telugu voice on this device.</p>}
@@ -287,7 +287,7 @@ function Done({ result: r, p, onNext, onMap }: { result: Result; p: Progress; on
     <div className="grid justify-items-center gap-4 pt-8 text-center">
       <Confetti />
       <Buddy who={r.node === "boss" ? r.world.guide : "mor"} size={150} mood="cheer" hat={p.hat} />
-      <h1 className="text-4xl font-extrabold">{r.node === "boss" ? "Boss beaten! " : ""}{tr("शाबाश!", "ಭೇಷ್!", "భేష్!", "சபாஷ்!", "കൊള്ളാം!", "শাবাশ!", "शाब्बास!")}</h1>
+      <h1 className="text-4xl font-extrabold">{r.node === "boss" ? "Boss beaten! " : ""}{tr("शाबाश!", "ಭೇಷ್!", "భేష్!", "சபாஷ்!", "കൊള്ളാം!", "শাবাশ!", "शाब्बास!")} <span lang="en" data-en className="text-sm">· Well done!</span></h1>
       <p className="text-5xl" aria-label={`${r.stars} stars`}>{"⭐".repeat(r.stars)}</p>
       <p className="card text-2xl font-bold">+{r.xp} XP · +{r.coins} 🪙{r.goalNow && <span className="block text-good">Daily goal reached! 🎉</span>}</p>
       <button className="btn btn-go btn-big z-10" onClick={onNext}>Next lesson ➜</button>

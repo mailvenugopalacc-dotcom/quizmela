@@ -121,7 +121,7 @@ function Play({ game, p, update, onBack }: { game: Game; p: Progress; update: Up
     return (
       <div className="grid justify-items-center gap-4 text-center">
         <Confetti />
-        <h2 className="text-4xl font-extrabold">{tr("शाबाश!", "ಭೇಷ್!", "భేష్!", "சபாஷ்!", "കൊള്ളാം!")}</h2>
+        <h2 className="text-4xl font-extrabold">{tr("शाबाश!", "ಭೇಷ್!", "భేష్!", "சபாஷ்!", "കൊള്ളാം!")} <span lang="en" data-en className="text-sm">· Well done!</span></h2>
         <p className="text-5xl" aria-label={`${end.stars} stars`}>{"⭐".repeat(end.stars)}</p>
         <p className="card text-2xl font-bold">Score {end.score}<span className="block text-lg">+{end.xp} XP · +{end.coins} 🪙 · Best {p.scores[game.id]}</span></p>
         <button className="btn btn-go btn-big z-10" onClick={start}>Play again</button>

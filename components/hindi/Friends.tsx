@@ -8,6 +8,7 @@ import { speak } from "../../lib/hindi/speech";
 import { play } from "../../lib/sound";
 import { Drag, type Round } from "./parts";
 import { tr } from "../../lib/lang";
+import { Meaning } from "./shared";
 
 const MOVES: Record<string, { y?: number[]; rotate?: number[]; scale?: number[] }> = {
   milk: { scale: [1, 1.2, 1] }, food: { scale: [1, 1.2, 1] }, ball: { y: [0, -30, 0] }, bath: { rotate: [0, -12, 12, -12, 0] },
@@ -24,6 +25,7 @@ export function PetGame({ data, good, bad }: Round<Pet>) {
   return (
     <div className="grid gap-3 text-center">
       <button type="button" className="btn whitespace-normal text-2xl" onClick={() => speak(data.say, true)}>{data.say} 🔊</button>
+      <Meaning of={data.say} />
       <div data-drop="pet" role="img" aria-label="Your puppy" className="grid min-h-40 place-items-center rounded-3xl bg-marigold/15">
         <motion.span key={did.n} className="text-8xl" animate={MOVES[did.act] ?? {}} transition={{ duration: 0.8 }}>🐶</motion.span>
         <span className="min-h-10 text-4xl">{ACTS.find((a) => a[0] === did.act)?.[1]}{did.act === "sleep" && "💤"}</span>

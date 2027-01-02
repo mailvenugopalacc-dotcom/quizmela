@@ -64,7 +64,7 @@ export default function Road({ p, update, onExit }: { p: Progress; update: Updat
         </li>
       ))}</ol>
       {stop ? <button type="button" className="btn btn-go btn-big text-3xl" onClick={() => { speak(tr("चलो खेलें।", "ಬನ್ನಿ ಆಡೋಣ.", "రండి ఆడుదాం.", "வாருங்கள், விளையாடலாம்.", "വരൂ, കളിക്കാം.")); go(); }}>▶ {tr("चलो", "ಹೋಗೋಣ", "పదండి", "போகலாம்", "പോകാം")}</button>
-        : <><p className="text-7xl" aria-hidden>🎁</p><button type="button" className="btn btn-big" onClick={onExit}>🎮 {tr("और खेलें", "ಇನ್ನೂ ಆಡೋಣ", "ఇంకా ఆడుదాం", "இன்னும் விளையாடலாம்", "ഇനിയും കളിക്കാം")}</button></>}
+        : <><p className="text-7xl" aria-hidden>🎁</p><button type="button" className="btn btn-big" onClick={onExit}>🎮 {tr("और खेलें", "ಇನ್ನೂ ಆಡೋಣ", "ఇంకా ఆడుదాం", "இன்னும் விளையாடலாம்", "ഇനിയും കളിക്കാം")} <span lang="en" data-en className="text-sm">· Play more</span></button></>}
       {stop && <HowTo id="road" />}
     </div>
   );

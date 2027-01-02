@@ -67,7 +67,7 @@ function Turn({ r, kind, slow, first, opening, onDone }: { opening: boolean; r: 
     <div className="grid gap-3">
       {/* the empty garden shrinks while remembering, so every jar fits on a phone */}
       <Garden low={recall && !over}>
-        <p className="text-center font-bold" role="status">{over ? tr("शाबाश! सब मिल गए।", "ಭೇಷ್! ಎಲ್ಲಾ ಸಿಕ್ಕವು.", "శభాష్! అన్నీ దొరికాయి.", "சபாஷ்! எல்லாம் கிடைத்தன.", "കൊള്ളാം! എല്ലാം കിട്ടി.") : !recall ? `${tr("याद करो", "ನೆನಪಿಡು", "గుర్తుంచుకో", "நினைவில் வை", "ഓർത്തുവെക്കൂ")} · Remember these` : s ? `${tr("वाक्य फिर से बनाओ", "ವಾಕ್ಯ ಮತ್ತೆ ಮಾಡು", "వాక్యం మళ్ళీ చేయి", "வாக்கியத்தை மீண்டும் உருவாக்கு", "വാക്യം വീണ്ടും ഉണ്ടാക്കൂ")} · Build it again` : `${tr("जो देखे थे, उन्हें छुओ", "ನೋಡಿದವನ್ನು ಮುಟ್ಟು", "చూసిన వాటిని తాకు", "பார்த்தவற்றைத் தொடு", "കണ്ടവ തൊടൂ")} · ${found.length} / ${r.show.length}`}</p>
+        <p className="text-center font-bold" role="status">{over && <span lang="en" data-en className="block text-base">Well done! All found.</span>}{over ? tr("शाबाश! सब मिल गए।", "ಭೇಷ್! ಎಲ್ಲಾ ಸಿಕ್ಕವು.", "శభాష్! అన్నీ దొరికాయి.", "சபாஷ்! எல்லாம் கிடைத்தன.", "കൊള്ളാം! എല്ലാം കിട്ടി.") : !recall ? `${tr("याद करो", "ನೆನಪಿಡು", "గుర్తుంచుకో", "நினைவில் வை", "ഓർത്തുവെക്കൂ")} · Remember these` : s ? `${tr("वाक्य फिर से बनाओ", "ವಾಕ್ಯ ಮತ್ತೆ ಮಾಡು", "వాక్యం మళ్ళీ చేయి", "வாக்கியத்தை மீண்டும் உருவாக்கு", "വാക്യം വീണ്ടും ഉണ്ടാക്കൂ")} · Build it again` : `${tr("जो देखे थे, उन्हें छुओ", "ನೋಡಿದವನ್ನು ಮುಟ್ಟು", "చూసిన వాటిని తాకు", "பார்த்தவற்றைத் தொடு", "കണ്ടവ തൊടൂ")} · ${found.length} / ${r.show.length}`}</p>
         <div className={`mt-3 flex flex-wrap content-center items-center justify-center gap-3 transition-[min-height] delay-1000 duration-500 ${recall && !over ? "min-h-0" : "min-h-56"}`}>
           <AnimatePresence>
             {(!recall || over) && (s ? [{ hi: said, en: s.en, pic: s.pic }] : r.show).map((w, i) => (
@@ -84,17 +84,17 @@ function Turn({ r, kind, slow, first, opening, onDone }: { opening: boolean; r: 
       </Garden>
       {!recall ? (
         <div className="grid gap-2">
-          <button type="button" className="btn justify-self-center" onClick={() => speak(said, slow)}>🔊 {tr("फिर सुनो", "ಮತ್ತೆ ಕೇಳು", "మళ్ళీ విను", "மீண்டும் கேள்", "വീണ്ടും കേൾക്കൂ")}</button>
-          <button type="button" className="btn btn-go btn-big relative" onClick={hide}>{tr("याद हो गया", "ನೆನಪಾಯಿತು", "గుర్తుండిపోయింది", "நினைவில் உள்ளது", "ഓർമ്മയായി")} ▶
+          <button type="button" className="btn justify-self-center" onClick={() => speak(said, slow)}>🔊 {tr("फिर सुनो", "ಮತ್ತೆ ಕೇಳು", "మళ్ళీ విను", "மீண்டும் கேள்", "വീണ്ടും കേൾക്കൂ")} <span lang="en" data-en className="text-sm">· Listen again</span></button>
+          <button type="button" className="btn btn-go btn-big relative" onClick={hide}>{tr("याद हो गया", "ನೆನಪಾಯಿತು", "గుర్తుండిపోయింది", "நினைவில் உள்ளது", "ഓർമ്മയായി")} <span lang="en" data-en className="text-sm">· I remember</span> ▶
             {first && <motion.span aria-hidden className="absolute right-6 top-8 text-4xl" animate={{ y: [8, -4, 8] }} transition={{ duration: 1, repeat: Infinity }}>👆</motion.span>}
           </button>
         </div>
       ) : over ? (
-        <button type="button" className="btn btn-go btn-big" onClick={() => onDone(misses, seconds.current, unsure)}>{tr("आगे", "ಮುಂದೆ", "ముందుకు", "அடுத்து", "അടുത്തത്")} ▶</button>
+        <button type="button" className="btn btn-go btn-big" onClick={() => onDone(misses, seconds.current, unsure)}>{tr("आगे", "ಮುಂದೆ", "ముందుకు", "அடுத்து", "അടുത്തത്")} <span lang="en" data-en className="text-sm">· Next</span> ▶</button>
       ) : s ? (
         <div className="grid gap-2">
           <Builder answer={said} parts={s.tiles} extra={s.extra} gap=" " good={() => { play("right"); took(); setBuilt(true); }} bad={() => { play("wrong"); setMisses(misses + 1); }} />
-          {misses > 0 && <p role="status" className="card text-center">{s.pic} {tr("सही वाक्य", "ಸರಿಯಾದ ವಾಕ್ಯ", "సరైన వాక్యం", "சரியான வாக்கியம்", "ശരിയായ വാക്യം")}: <b lang={LANG}>{said}</b><span className="block text-muted">{s.en}. {tr("अब इसे बनाओ।", "ಈಗ ಇದನ್ನು ಮಾಡು.", "ఇప్పుడు దీన్ని చేయి.", "இப்போது இதை உருவாக்கு.", "ഇനി ഇത് ഉണ്ടാക്കൂ.")}</span></p>}
+          {misses > 0 && <p role="status" className="card text-center">{s.pic} {tr("सही वाक्य", "ಸರಿಯಾದ ವಾಕ್ಯ", "సరైన వాక్యం", "சரியான வாக்கியம்", "ശരിയായ വാക്യം")}: <b lang={LANG}>{said}</b><span className="block text-muted">{s.en}. {tr("अब इसे बनाओ।", "ಈಗ ಇದನ್ನು ಮಾಡು.", "ఇప్పుడు దీన్ని చేయి.", "இப்போது இதை உருவாக்கு.", "ഇനി ഇത് ഉണ്ടാക്കൂ.")} <span lang="en" data-en className="text-sm">· Now make it.</span></span></p>}
         </div>
       ) : (
         <>
@@ -169,7 +169,7 @@ export default function Brain({ p, update }: { p: Progress; update: Update }) {
               <Confetti />
               <p className="flex text-5xl" role="img" aria-label={`${end.stars} stars`}>{Array.from({ length: end.stars }, (_, i) => <motion.span key={i} initial={{ y: -80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.3 + i * 0.35, type: "spring" }}>⭐</motion.span>)}</p>
               <p className="text-3xl font-extrabold">Score {end.score}<span className="block text-lg text-muted">Best {stat.best}</span></p>
-              {stat.level !== end.from && <motion.p role="status" initial={{ rotateX: 90 }} animate={{ rotateX: 0 }} transition={{ delay: 1.2 }} className="card border-go! text-xl font-bold">{stat.level > end.from ? tr("🎉 नया स्तर! ", "🎉 ಹೊಸ ಹಂತ! ", "🎉 కొత్త స్థాయి! ", "🎉 புதிய நிலை! ", "🎉 പുതിയ നില! ") : tr("आसान स्तर पर अभ्यास · ", "ಸುಲಭ ಹಂತದಲ್ಲಿ ಅಭ್ಯಾಸ · ", "సులభ స్థాయిలో సాధన · ", "எளிய நிலையில் பயிற்சி · ", "എളുപ്പമുള്ള നിലയിൽ പരിശീലനം · ")}Level {stat.level + 1}: {LEVELS[stat.level].name}</motion.p>}
+              {stat.level !== end.from && <motion.p role="status" initial={{ rotateX: 90 }} animate={{ rotateX: 0 }} transition={{ delay: 1.2 }} className="card border-go! text-xl font-bold"><span lang="en" data-en className="block text-base">{stat.level > end.from ? "New level!" : "Practise the easier level"}</span>{stat.level > end.from ? tr("🎉 नया स्तर! ", "🎉 ಹೊಸ ಹಂತ! ", "🎉 కొత్త స్థాయి! ", "🎉 புதிய நிலை! ", "🎉 പുതിയ നില! ") : tr("आसान स्तर पर अभ्यास · ", "ಸುಲಭ ಹಂತದಲ್ಲಿ ಅಭ್ಯಾಸ · ", "సులభ స్థాయిలో సాధన · ", "எளிய நிலையில் பயிற்சி · ", "എളുപ്പമുള്ള നിലയിൽ പരിശീലനം · ")}Level {stat.level + 1}: {LEVELS[stat.level].name}</motion.p>}
               {end.words.length > 0 && <div className="flex flex-wrap justify-center gap-2">{end.words.map((w) => <button type="button" key={w.hi} className="btn whitespace-normal" onClick={() => speak(w.hi, slow)}><span aria-hidden>{w.pic}</span> {w.hi} · {w.en}</button>)}</div>}
               <button type="button" className="btn btn-go btn-big z-10" onClick={start}>▶ {tr("फिर खेलो", "ಮತ್ತೆ ಆಡು", "మళ్ళీ ఆడు", "மீண்டும் விளையாடு", "വീണ്ടും കളിക്കൂ")} (Play again)</button>
             </div>

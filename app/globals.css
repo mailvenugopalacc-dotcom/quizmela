@@ -55,3 +55,4 @@
   .report thead { display: table-header-group; }
   .report h2 { break-after: avoid; }
 }
+[data-noenglish] [data-en] { display: none; }

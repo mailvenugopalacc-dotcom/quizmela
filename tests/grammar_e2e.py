@@ -1,6 +1,6 @@
 """Plays every adventure game (grammar and the rest) on a phone-sized touch screen, drags on desktop, and runs axe.
 python tests/grammar_e2e.py [shots_dir]   (needs a built app and the local database)"""
-import json, os, signal, subprocess, sys, time, urllib.request
+import json, os, re, signal, subprocess, sys, time, urllib.request
 from playwright.sync_api import sync_playwright, expect
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -106,7 +106,7 @@ try:
                     wide = page.evaluate("document.documentElement.scrollWidth")
                     assert wide <= 390, f"{a['id']} is {wide}px wide on a 390px phone"
                 solve(page, a["engine"], r)
-                page.get_by_role("button", name="Finish" if n == len(a["rounds"]) - 1 else "Next ▶").click()
+                page.get_by_role("button", name="Finish" if n == len(a["rounds"]) - 1 else re.compile("Next.*▶")).click()
             expect(page.get_by_role("img", name="3 stars")).to_be_visible()
             print(a["id"], "3 stars", flush=True)
             page.get_by_role("button", name="⬅ Map").click()
@@ -140,11 +140,12 @@ try:
             desk.locator(f'[data-activity="{aid}"]').click(); desk.get_by_role("button", name="▶ Start").click()
             r = a["rounds"][0]
             name, to = (r["items"][0]["text"], r["items"][0]["basket"]) if a["engine"] == "sort" else (r["thing"], r["place"])
+            desk.get_by_role("button", name=name, exact=True).evaluate("e => e.scrollIntoView({block: 'center'})")  # clear of the bottom menu
             s = desk.get_by_role("button", name=name, exact=True).bounding_box(); d = desk.locator(f'[data-drop="{to}"]').bounding_box()
             desk.mouse.move(s["x"] + s["width"] / 2, s["y"] + s["height"] / 2); desk.mouse.down()
             desk.mouse.move(d["x"] + d["width"] / 2, d["y"] + d["height"] / 2, steps=12); desk.mouse.up()
             if a["engine"] == "sort": expect(desk.locator(f'[data-drop="{to}"]')).to_contain_text(name)
-            else: expect(desk.get_by_role("button", name="Next ▶")).to_be_visible()
+            else: expect(desk.get_by_role("button", name=re.compile("Next.*▶"))).to_be_visible()
             print("drag works:", aid)
             desk.screenshot(path=f"{OUT}/g_desk_{aid}.png")
             desk.get_by_role("button", name="⬅ Map").click()
@@ -172,7 +173,7 @@ try:
         expect(desk.get_by_text("Say what you made")).to_be_visible(); print("drag works: picture")
         desk.screenshot(path=f"{OUT}/g_desk_picture.png")
         desk.get_by_role("button", name="⬅ Map").click()
-        open_game("dhaba"); build(desk, ["दाल", "और", "रोटी", "मिलेगी"]); desk.get_by_role("button", name="Next ▶").click()
+        open_game("dhaba"); build(desk, ["दाल", "और", "रोटी", "मिलेगी"]); desk.get_by_role("button", name=re.compile("Next.*▶")).click()
         drag(desk.get_by_role("button", name="रोटी", exact=True), "bag")
         expect(desk.get_by_role("button", name="Put back रोटी")).to_be_visible(); print("drag works: basket")
         # the parrot's recording, tried with a stand-in microphone and the block removed for this test only
@@ -201,7 +202,7 @@ try:
         for n, aid in enumerate(["kahani", "spell", "shrutlekh", ["pet", "sabzi", "vilom"][day % 3]]):
             a = byid[aid]
             solve(page, a["engine"], a["rounds"][day % len(a["rounds"])])
-            page.get_by_role("button", name="Finish" if n == 3 else "Next ▶").click()
+            page.get_by_role("button", name="Finish" if n == 3 else re.compile("Next.*▶")).click()
         expect(page.get_by_role("img", name="3 stars")).to_be_visible(); print("today's lesson works")
         browser.close()
     for k, v in found.items(): print("AXE", k, v)

@@ -92,9 +92,9 @@ function Trace({ letter, english, onDone }: { letter: Letter; english: boolean; 
           onPointerMove={(e) => last.current && draw(at(e))} onPointerUp={lift} onPointerCancel={lift} />
       </div>
       <div className="flex gap-2">
-        <button type="button" className="btn" onClick={clear}>🧽 {tr("फिर से", "ಮತ್ತೆ", "మళ్ళీ", "மீண்டும்", "വീണ്ടും")}</button>
+        <button type="button" className="btn" onClick={clear}>🧽 {tr("फिर से", "ಮತ್ತೆ", "మళ్ళీ", "மீண்டும்", "വീണ്ടും")} <span lang="en" data-en className="text-sm">· Again</span></button>
         {/* a child is never stuck: after two fresh starts they may move on */}
-        {tries >= 2 && !won && <button type="button" className="btn" onClick={onDone}>{tr("आगे", "ಮುಂದೆ", "ముందుకు", "அடுத்து", "അടുത്തത്")} ▶</button>}
+        {tries >= 2 && !won && <button type="button" className="btn" onClick={onDone}>{tr("आगे", "ಮುಂದೆ", "ముందుకు", "அடுத்து", "അടുത്തത്")} <span lang="en" data-en className="text-sm">· Next</span> ▶</button>}
       </div>
     </div>
   );
@@ -148,7 +148,7 @@ function Lesson({ ch, english, update, onDone, only }: { ch: string; english: bo
           <span lang={LANG} className="block text-8xl font-extrabold">{letter.ch}</span>
           <span lang={LANG} className="block text-3xl font-bold">{letter.pic} {letter.ch} {tr("से", "—", "—", "—", "—")} {letter.example} 🔊</span>
         </button>
-        <button type="button" className="btn btn-go btn-big" onClick={() => setStep(0)}>{tr("आगे", "ಮುಂದೆ", "ముందుకు", "அடுத்து", "അടുത്തത്")} ▶</button>
+        <button type="button" className="btn btn-go btn-big" onClick={() => setStep(0)}>{tr("आगे", "ಮುಂದೆ", "ముందుకు", "அடுத்து", "അടുത്തത്")} <span lang="en" data-en className="text-sm">· Next</span> ▶</button>
       </div>
     );
   if (step === 0) return <Pick key="two" letter={letter} count={2} english={english} onDone={() => setStep(1)} />;
@@ -159,8 +159,8 @@ function Lesson({ ch, english, update, onDone, only }: { ch: string; english: bo
     <div className="grid justify-items-center gap-3 text-center">
       <Buddy who="mor" size={130} mood="cheer" />
       <p className="text-7xl" aria-hidden><motion.span className="inline-block" initial={{ scale: 0 }} animate={{ scale: 1 }}>🌱</motion.span></p>
-      <h2 lang={LANG} className="text-4xl font-extrabold">{tr("शाबाश!", "ಭೇಷ್!", "శభాష్!", "சபாஷ்!", "കൊള്ളാം!")} {letter.ch}</h2>
-      <button type="button" className="btn btn-go btn-big" onClick={onDone}>{tr("आगे", "ಮುಂದೆ", "ముందుకు", "அடுத்து", "അടുത്തത്")} ▶</button>
+      <h2 lang={LANG} className="text-4xl font-extrabold">{tr("शाबाश!", "ಭೇಷ್!", "శభాష్!", "சபாஷ்!", "കൊള്ളാം!")} <span lang="en" data-en className="text-sm">· Well done!</span> {letter.ch}</h2>
+      <button type="button" className="btn btn-go btn-big" onClick={onDone}>{tr("आगे", "ಮುಂದೆ", "ముందుకు", "அடுத்து", "അടുത്തത്")} <span lang="en" data-en className="text-sm">· Next</span> ▶</button>
     </div>
   );
 }

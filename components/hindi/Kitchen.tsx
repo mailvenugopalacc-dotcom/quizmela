@@ -86,7 +86,7 @@ function Sitting({ sign, p, update, onDone }: { sign: Sign; p: Progress; update:
           <span lang={LANG} className="block text-4xl font-bold">{N} + ◌{sign.sign} = {N}{sign.sign} 🔊</span>
           {sign.sign === "ि" && <span lang={LANG} className="mt-2 block text-lg font-bold">{TIP}</span>}
         </button>
-        <button type="button" className="btn btn-go btn-big" onClick={() => setAt(0)}>{tr("आगे", "ಮುಂದೆ", "ముందుకు", "அடுத்து", "അടുത്തത്")} ▶</button>
+        <button type="button" className="btn btn-go btn-big" onClick={() => setAt(0)}>{tr("आगे", "ಮುಂದೆ", "ముందుకు", "அடுத்து", "അടുത്തത്")} <span lang="en" data-en className="text-sm">· Next</span> ▶</button>
       </div>
     );
   if (at === rounds.length) {
@@ -94,9 +94,9 @@ function Sitting({ sign, p, update, onDone }: { sign: Sign; p: Progress; update:
     return (
       <div className="grid justify-items-center gap-3 text-center">
         <p className="text-7xl" aria-hidden>{passed ? sign.dish : "🥄"}</p>
-        <h2 lang={LANG} className="text-3xl font-extrabold">{passed ? tr("शाबाश!", "ಭೇಷ್!", "శభాష్!", "சபாஷ்!", "കൊള്ളാം!") : tr("फिर से पकाएँ?", "ಮತ್ತೆ ಅಡುಗೆ ಮಾಡೋಣವೇ?", "మళ్ళీ వండుదామా?", "மீண்டும் சமைக்கலாமா?", "വീണ്ടും പാചകം ചെയ്യാം?")}</h2>
+        <h2 lang={LANG} className="text-3xl font-extrabold">{passed ? tr("शाबाश!", "ಭೇಷ್!", "శభాష్!", "சபாஷ்!", "കൊള്ളാം!") : tr("फिर से पकाएँ?", "ಮತ್ತೆ ಅಡುಗೆ ಮಾಡೋಣವೇ?", "మళ్ళీ వండుదామా?", "மீண்டும் சமைக்கலாமா?", "വീണ്ടും പാചകം ചെയ്യാം?")}<span lang="en" data-en className="block text-base">{passed ? "Well done!" : "Cook it again"}</span></h2>
         <p role="status" className="text-xl">{right.current} / {rounds.length} ⭐</p>
-        <button type="button" className="btn btn-go btn-big" onClick={onDone}>{tr("आगे", "ಮುಂದೆ", "ముందుకు", "அடுத்து", "അടുത്തത്")} ▶</button>
+        <button type="button" className="btn btn-go btn-big" onClick={onDone}>{tr("आगे", "ಮುಂದೆ", "ముందుకు", "அடுத்து", "അടുത്തത്")} <span lang="en" data-en className="text-sm">· Next</span> ▶</button>
       </div>
     );
   }

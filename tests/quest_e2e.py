@@ -41,7 +41,7 @@ def round_(page, label, miss=0):
     wrong = [i for i, n in enumerate(names) if n != wanted]
     for k in range(miss):
         things.nth(wrong[k]).click(force=True)
-        said = page.get_by_role("status").inner_text()
+        said = page.get_by_role("status").inner_text().split("\n")[0]
         check(said.startswith("यह ") and said.endswith("है।"), f"{label}: miss {k} says {said!r}")
         page.wait_for_timeout(600)
         if k == 1:

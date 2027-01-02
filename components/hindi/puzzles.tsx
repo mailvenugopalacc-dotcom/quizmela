@@ -8,7 +8,7 @@ import { canListen, listenFor, speak, speakAll } from "../../lib/hindi/speech";
 import { TASKS } from "../../lib/hindi/tasks";
 import { play } from "../../lib/sound";
 import Buddy from "./Buddy";
-import { Drag, Ear, HINT, RIGHT, Task, TILE, useRounds, useTimers, type GameProps } from "./shared";
+import { Drag, Ear, HINT, RIGHT, Task, TILE, useRounds, useTimers, type GameProps, Meaning } from "./shared";
 import { tr } from "../../lib/lang";
 import { TOUCH } from "../../lib/hindi/child-text";
 
@@ -125,7 +125,7 @@ export function Build({ ex, english, onAnswer, onMiss, onDone }: GameProps) {
   return (
     <Task task="build" english={english} title="Build the word">
       <p className="text-7xl">{w.pic}</p>
-      {english && <p className="text-muted">{w.en}</p>}
+      {english && <Meaning en={w.en} />}
       <Ear say={(slow) => speak(w.hi, slow)} />
       <div data-drop className="flex min-h-24 flex-wrap items-center justify-center gap-2 rounded-3xl border-4 border-dashed border-marigold p-2" aria-label={`${n} of ${w.parts.length} letters placed`}>
         {w.parts.map((p, k) => <span key={k} className="grid size-20 place-items-center rounded-2xl bg-line/50 text-4xl font-bold">{k < n ? p : ""}</span>)}
@@ -186,7 +186,7 @@ export function Sentence({ ex, english, quiet, onMiss, onSentence, onDone }: Gam
   return (
     <Task task="sentence" english={english} title="Make the sentence">
       <motion.p className="text-7xl" animate={done ? { rotate: [0, -12, 12, 0], scale: [1, 1.4, 1] } : {}}>{s.pic}</motion.p>
-      {english && <p className="text-muted">{s.en}</p>}
+      {english && <Meaning en={s.en} />}
       <Ear say={(slow) => speak(full, slow)} />
       <div data-drop className="flex min-h-24 flex-wrap items-center justify-center gap-2 rounded-3xl border-4 border-dashed border-marigold p-2 text-3xl font-bold">
         {placed.map((k) => <span key={k} className="rounded-2xl bg-good/20 px-3 py-2">{s.tiles[k]}</span>)}{done && tr("।", ".", ".", ".", ".", "।", ".")}

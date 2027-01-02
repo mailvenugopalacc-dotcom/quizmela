@@ -7,12 +7,14 @@ import { tr } from "../../lib/lang";
 import { speak } from "../../lib/hindi/speech";
 import { play } from "../../lib/sound";
 import { Builder, Drag, type Round } from "./parts";
+import { Meaning } from "./shared";
+import { english as inEnglish } from "../../lib/english";
 
 export function OrderGame({ data, good, bad }: Round<Order>) {
   return (
     <div className="grid justify-items-center gap-3 text-center">
       {data.say ? <button type="button" className="btn text-5xl" aria-label="Hear the word" onClick={() => speak(data.say!, true)}>{data.pic} 🔊</button> : <p className="text-5xl">{data.pic}</p>}
-      <p className="text-xl font-bold">{data.ask}</p>
+      <p className="text-xl font-bold">{data.ask}<Meaning of={data.ask} /></p>
       <Builder answer={data.parts.join(data.gap)} parts={data.parts} extra={data.extra} gap={data.gap} good={() => good(data.why)} bad={bad} />
     </div>
   );
@@ -61,7 +63,8 @@ export function ClueGame({ data, good, bad }: Round<Clue>) {
     <div className="grid gap-3 text-center">
       <p className="text-4xl" aria-hidden>🕵️</p>
       <div className="card grid gap-2">{data.sentences.map((line, i) => <button type="button" key={line} data-line={i} onClick={() => { speak(line); if (who < 0) return; if (i === data.proof) good(data.why); else bad("That line does not prove it. Read again."); }} className="min-h-11 cursor-pointer rounded-xl px-2 text-left text-xl hover:bg-marigold/15">{line}</button>)}</div>
-      <p className="text-xl font-bold">{who < 0 ? data.ask : `${tr("🔍 सबूत वाली पंक्ति छुओ।", "🔍 ಸಾಕ್ಷಿಯ ಸಾಲು ಮುಟ್ಟು.", "🔍 సాక్ష్యం ఉన్న వాక్యం తాకు.", "🔍 சான்று உள்ள வரியைத் தொடு.", "🔍 തെളിവുള്ള വരി തൊടൂ.")} (Tap the proof.)`}</p>
+      <Meaning en={data.sentences.map((line) => inEnglish(line) ?? "").join(" ").trim()} />
+      <p className="text-xl font-bold">{who < 0 ? <>{data.ask}<Meaning of={data.ask} /></> : `${tr("🔍 सबूत वाली पंक्ति छुओ।", "🔍 ಸಾಕ್ಷಿಯ ಸಾಲು ಮುಟ್ಟು.", "🔍 సాక్ష్యం ఉన్న వాక్యం తాకు.", "🔍 சான்று உள்ள வரியைத் தொடு.", "🔍 തെളിവുള്ള വരി തൊടൂ.")} (Tap the proof.)`}</p>
       <div className="flex flex-wrap justify-center gap-2">{data.options.map((o, i) => <button type="button" key={o.label} data-suspect={i} aria-pressed={who === i} className={`btn text-xl ${who === i ? "border-4 border-go!" : ""}`} onClick={() => { if (i === data.answer) { play("tick"); setWho(i); } else bad("Not them. Look for a clue."); }}><span className="block text-4xl">{o.pic}</span>{o.label}</button>)}</div>
     </div>
   );
@@ -83,6 +86,7 @@ export function TalkGame({ data, good, bad }: Round<Talk>) {
     <div className="grid gap-3 text-center">
       <p className="text-6xl" aria-hidden>{data.who}</p>
       <button type="button" className="btn whitespace-normal text-2xl" onClick={() => speak(data.say, true)}>{data.say} 🔊</button>
+      <Meaning of={data.say} />
       {data.kind === "say" ? <Builder answer={data.parts.join(" ")} parts={data.parts} extra={data.extra} gap=" " good={() => good(data.why)} bad={bad} />
         : data.kind === "give" ? <>
           <div className="flex flex-wrap justify-center gap-2">{data.shelf.map(([pic, name]) => <Drag key={name} label={name} on={false} pick={() => { play("tick"); speak(name); setBag([...bag, name]); }} drop={() => setBag([...bag, name])}><span className="block text-4xl">{pic}</span><span className="text-base">{name}</span></Drag>)}</div>

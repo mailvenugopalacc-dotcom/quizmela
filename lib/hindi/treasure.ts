@@ -54,6 +54,7 @@ const where = (t: Thing) => tr(`${t.at![0]} के ${t.at![1]}`, `${KN_OF[t.at![
 export const describe = (t: Thing) => (t.at ? `${where(t)} ${tr("", "ಇರುವ ", "ఉన్న ", "இருக்கும் ", "ഉള്ള ")}${t.name}` : t.colour ? `${t.colour} ${t.name}` : t.name);
 /** Said after a wrong pick: what the child touched, in a whole sentence. */
 export const thisIs = (t: Thing) => tr(t.at ? `यह ${t.name} ${where(t)} है।` : `यह ${describe(t)} है।`, `ಇದು ${describe(t)}.`, `ఇది ${describe(t)}.`, `இது ${describe(t)}.`, `ഇത് ${describe(t)}.`);
+export const thisIsInEnglish = (t: Thing) => `This is ${english(t)}.`;
 const seek = (t: Thing) => tr(`${describe(t)} ढूँढो।`, `${describe(t).slice(0, -t.name.length)}${KN_FIND[t.name]} ಹುಡುಕು.`, `${describe(t).slice(0, -t.name.length)}${TE_FIND[t.name]} వెతుకు.`, `${describe(t).slice(0, -t.name.length)}${TA_FIND[t.name]} தேடு.`, `${describe(t).slice(0, -t.name.length)}${ML_FIND[t.name]} കണ്ടുപിടിക്കൂ.`);
 const english = (t: Thing) => (t.at ? `the ${NAMES[t.name][1]} ${t.at[1] === W.on ? "on" : "under"} the ${ANCHOR_EN[t.at[0]]}` : t.colour ? `the ${COLOUR_EN[t.colour]} ${NAMES[t.name][1]}` : `the ${NAMES[t.name][1]}`);
 

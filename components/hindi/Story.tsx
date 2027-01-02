@@ -14,6 +14,7 @@ import { ParrotGame } from "./Friends";
 import type { Update } from "./HindiApp";
 import { Drag } from "./parts";
 import { LANG, tr } from "../../lib/lang";
+import { En, Meaning } from "./shared";
 
 // one device voice, so each character gets its own pitch
 const PITCH: Record<Who, number> = { कहानी: 1, चिंटू: 1.4, मीना: 1.25, गोलू: 1.1, मिट्ठू: 1.8, नटखट: 1.6, दादी: 0.8 };
@@ -33,7 +34,7 @@ function ReadAlong({ text, slow }: { text: string; slow: boolean }) {
   return (
     <>
       <p lang={LANG} className="flex flex-wrap justify-center gap-1 text-3xl font-bold">{words.map((w, i) => <button type="button" key={i} data-read={w} aria-current={at === i} onClick={() => { setAt(i); speak(w, slow); }} className={`cursor-pointer rounded-lg px-1 ${at === i ? "bg-marigold text-ink-night" : ""}`}>{w}</button>)}</p>
-      <button type="button" className="btn justify-self-center" onClick={() => from(0)}>🔊 {tr("फिर सुनो", "ಮತ್ತೆ ಕೇಳು", "మళ్ళీ విను", "மீண்டும் கேள்", "വീണ്ടും കേൾക്കൂ")}</button>
+      <button type="button" className="btn justify-self-center" onClick={() => from(0)}>🔊 {tr("फिर सुनो", "ಮತ್ತೆ ಕೇಳು", "మళ్ళీ విను", "மீண்டும் கேள்", "വീണ്ടും കേൾക്കൂ")} <span lang="en" data-en className="text-sm">· Listen again</span></button>
     </>
   );
 }
@@ -184,20 +185,21 @@ function Part({ scene, english, slow, along, onAnswer, onDone }: { scene: Scene;
           <p className="text-sm font-bold text-muted">{said.who}</p>
           {along ? <ReadAlong key={line} text={said.hi} slow={slow} /> : <p lang={LANG} className="text-2xl font-bold">{said.hi}</p>}
           {english && <p className="text-muted">{said.en}</p>}
-          {!along && <button type="button" className="btn justify-self-center" onClick={() => say(said, slow)}>🔊 {tr("फिर सुनो", "ಮತ್ತೆ ಕೇಳು", "మళ్ళీ విను", "மீண்டும் கேள்", "വീണ്ടും കേൾക്കൂ")}</button>}
-          <button type="button" className="btn btn-go btn-big" onClick={forward}>{tr("आगे", "ಮುಂದೆ", "ముందుకు", "அடுத்து", "അടുത്തത്")} ▶</button>
+          {!along && <button type="button" className="btn justify-self-center" onClick={() => say(said, slow)}>🔊 {tr("फिर सुनो", "ಮತ್ತೆ ಕೇಳು", "మళ్ళీ విను", "மீண்டும் கேள்", "വീണ്ടും കേൾക്കൂ")} <span lang="en" data-en className="text-sm">· Listen again</span></button>}
+          <button type="button" className="btn btn-go btn-big" onClick={forward}>{tr("आगे", "ಮುಂದೆ", "ముందుకు", "அடுத்து", "അടുത്തത്")} <span lang="en" data-en className="text-sm">· Next</span> ▶</button>
         </div>
       ) : (
         <div className="grid gap-3">
-          <button type="button" className="card cursor-pointer text-center" onClick={() => speak(act.prompt, slow)}><span lang={LANG} className="block text-xl font-bold">{act.prompt} 🔊</span>{english && <span className="text-muted">{act.en}</span>}</button>
-          {solved ? <p role="status" className="card border-go! text-center text-2xl">✅ {tr("शाबाश!", "ಭೇಷ್!", "శభాష్!", "சபாஷ்!", "കൊള്ളാം!")}</p>
+          <button type="button" className="card cursor-pointer text-center" onClick={() => speak(act.prompt, slow)}><span lang={LANG} className="block text-xl font-bold">{act.prompt} 🔊</span></button>
+          {english && <Meaning en={act.en} />}
+          {solved ? <p role="status" className="card border-go! text-center text-2xl">✅ {tr("शाबाश!", "ಭೇಷ್!", "శభాష్!", "சபாஷ்!", "കൊള്ളാം!")} <span lang="en" data-en className="text-sm">· Well done!</span></p>
             : act.kind === "tap" ? <Tap key={at} {...props} act={act} />
             : act.kind === "order" ? <Order key={at} {...props} act={act} />
             : act.kind === "choose" ? <Choose key={at} {...props} act={act} />
             : act.kind === "drag" ? <Sizes key={at} {...props} act={act} />
             : <ParrotGame key={at} data={{ pic: act.pic, say: act.text, en: english ? act.en : "" }} good={props.good} bad={() => {}} />}
-          {note && !solved && <p role="status" className="text-center font-bold">{note}</p>}
-          {solved && <button type="button" className="btn btn-go btn-big" onClick={forward}>{tr("आगे", "ಮುಂದೆ", "ముందుకు", "அடுத்து", "അടുത്തത്")} ▶</button>}
+          {note && !solved && <p role="status" className="text-center font-bold">{note}<En of={note} /></p>}
+          {solved && <button type="button" className="btn btn-go btn-big" onClick={forward}>{tr("आगे", "ಮುಂದೆ", "ముందుకు", "அடுத்து", "അടുത്തത്")} <span lang="en" data-en className="text-sm">· Next</span> ▶</button>}
         </div>
       )}
     </div>
@@ -245,10 +247,10 @@ export default function Story({ p, update, start, onDone }: { p: Progress; updat
       <div className="grid justify-items-center gap-4 text-center">
         <Confetti />
         <span className="text-7xl" aria-hidden><Pic pic="🎁" name="chest" /></span>
-        <h2 className="text-3xl font-extrabold">{tr("शाबाश!", "ಭೇಷ್!", "శభాష్!", "சபாஷ்!", "കൊള്ളാം!")} {story.title}</h2>
+        <h2 className="text-3xl font-extrabold">{tr("शाबाश!", "ಭೇಷ್!", "శభాష్!", "சபாஷ்!", "കൊള്ളാം!")} <span lang="en" data-en className="text-sm">· Well done!</span> {story.title}<En of={story.title} /></h2>
         {!revising && <p className="text-5xl" role="img" aria-label={`${p.nodes[`story:${story.id}`] ?? 0} stars`}>{"⭐".repeat(p.nodes[`story:${story.id}`] ?? 0)}</p>}
         {!story.along && <p className="card text-xl">{Object.keys(story.words).join(" · ")}</p>}
-        {onDone && <button type="button" className="btn btn-go btn-big z-10" onClick={onDone}>{tr("आगे", "ಮುಂದೆ", "ముందుకు", "அடுத்து", "അടുത്തത്")} ▶</button>}
+        {onDone && <button type="button" className="btn btn-go btn-big z-10" onClick={onDone}>{tr("आगे", "ಮುಂದೆ", "ముందుకు", "அடுத்து", "അടുത്തത്")} <span lang="en" data-en className="text-sm">· Next</span> ▶</button>}
         {back}
       </div>
     );
@@ -264,8 +266,8 @@ export default function Story({ p, update, start, onDone }: { p: Progress; updat
   return (
     <MotionConfig reducedMotion="user">
       <div className="grid gap-3">
-        <div className="flex items-center justify-between gap-2">{back}<b>{at + 1} / {parts.length}</b><button type="button" className={`btn ${slow ? "border-rani!" : ""}`} aria-pressed={slow} onClick={() => setSlow(!slow)}>🐢 {tr("धीरे", "ನಿಧಾನ", "నెమ్మదిగా", "மெதுவாக", "പതുക്കെ")}</button></div>
-        <h2 className="text-center text-xl font-extrabold">{at >= story.scenes.length && !revising ? "🎮 " : ""}{scene.title}</h2>
+        <div className="flex items-center justify-between gap-2">{back}<b>{at + 1} / {parts.length}</b><button type="button" className={`btn ${slow ? "border-rani!" : ""}`} aria-pressed={slow} onClick={() => setSlow(!slow)}>🐢 {tr("धीरे", "ನಿಧಾನ", "నెమ్మదిగా", "மெதுவாக", "പതുക്കെ")} <span lang="en" data-en className="text-sm">· Slowly</span></button></div>
+        <h2 className="text-center text-xl font-extrabold">{at >= story.scenes.length && !revising ? "🎮 " : ""}{scene.title}<En of={scene.title} /></h2>
         <Part key={`${at}${scene.title}`} scene={scene} english={p.english} slow={slow} along={story.along} onDone={done}
           onAnswer={(word, ok) => { if (!ok) setMisses((n) => n + 1); update((x) => storyStep(x, story.id, { words: { [word]: ok } })); }} />
       </div>

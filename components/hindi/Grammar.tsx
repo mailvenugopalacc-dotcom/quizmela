@@ -13,7 +13,7 @@ import type { Update } from "./HindiApp";
 import { ClueGame, MatchGame, OrderGame, PunctGame, SceneGame, TalkGame } from "./Adventure";
 import { ParrotGame, PetGame, SpellGame } from "./Friends";
 import { Builder, Drag, type Round } from "./parts";
-import { Instruction } from "./shared";
+import { Instruction, En, Meaning } from "./shared";
 
 function SortGame({ data, good, bad }: Round<Sort>) {
   const [items] = useState(() => shuffle(data.items));
@@ -93,7 +93,10 @@ function RoomGame({ data, good, bad, at, setAt }: Round<Command> & { at: Record<
   };
   return (
     <div className="grid gap-3 text-center">
-      <button type="button" className="btn whitespace-normal text-2xl" onClick={() => speak(data.say, true)}>👵 {data.say} 🔊</button>
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        <button type="button" className="btn whitespace-normal text-2xl" onClick={() => speak(data.say, true)}>👵 {data.say} 🔊</button>
+        <Meaning of={data.say} />
+      </div>
       <div className="grid grid-cols-3 gap-2 rounded-3xl bg-marigold/15 p-2">
         {["table", "chair", "bed"].map((f) => <p key={f} className="text-4xl" aria-hidden>{{ table: "🟫", chair: "🪑", bed: "🛏️" }[f]}<span className="block text-base font-bold">{tr({ table: "मेज़", chair: "कुर्सी", bed: "पलंग" }, { table: "ಮೇಜು", chair: "ಕುರ್ಚಿ", bed: "ಮಂಚ" }, { table: "బల్ల", chair: "కుర్చీ", bed: "మంచం" }, { table: "மேசை", chair: "நாற்காலி", bed: "கட்டில்" }, { table: "മേശ", chair: "കസേര", bed: "കട്ടിൽ" })[f as "table" | "chair" | "bed"]}</span></p>)}
         {PLACES.map((p) => (
@@ -160,16 +163,16 @@ function Play({ id, title, goal, how, topic, turns, english, update, onBack }: {
   }, [step]);
   const back = <button type="button" className="btn justify-self-start" onClick={onBack}>⬅ Map</button>;
   if (step < 0)
-    return <div className="grid gap-4 text-center">{back}<h2 className="text-3xl font-extrabold">{title}</h2><p className="text-xl">{goal}</p><p className="text-muted">{how}</p>{topic && <Explain topic={topic} />}<button type="button" className="btn btn-go btn-big" onClick={() => setStep(0)}>▶ Start</button></div>;
+    return <div className="grid gap-4 text-center">{back}<h2 className="text-3xl font-extrabold">{title}<En of={title} /></h2><p className="text-xl">{goal}</p><p className="text-muted">{how}</p>{topic && <Explain topic={topic} />}<button type="button" className="btn btn-go btn-big" onClick={() => setStep(0)}>▶ Start</button></div>;
   if (step === total)
-    return <div className="grid justify-items-center gap-4 text-center"><Confetti /><h2 className="text-3xl font-extrabold">{tr("शाबाश!", "ಭೇಷ್!", "శభాష్!", "சபாஷ்!", "കൊള്ളാം!")} {title}</h2><p className="text-5xl" role="img" aria-label={`${stars} stars`}>{"⭐".repeat(stars)}</p><p>{misses === 0 ? "No mistakes at all!" : `${misses} ${misses === 1 ? "try" : "tries"} to fix. Play again for three stars.`}</p>{back}</div>;
+    return <div className="grid justify-items-center gap-4 text-center"><Confetti /><h2 className="text-3xl font-extrabold">{tr("शाबाश!", "ಭೇಷ್!", "శభాష్!", "சபாஷ்!", "കൊള്ളാം!")} <span lang="en" data-en className="text-sm">· Well done!</span> {title}</h2><p className="text-5xl" role="img" aria-label={`${stars} stars`}>{"⭐".repeat(stars)}</p><p>{misses === 0 ? "No mistakes at all!" : `${misses} ${misses === 1 ? "try" : "tries"} to fix. Play again for three stars.`}</p>{back}</div>;
   const props = { good, bad, key: step };
   // practice mixes games, so each one says again how it is played
   const newGame = step === 0 || turns[step - 1].a !== activity;
   return (
     <div className="grid gap-4">
       <div className="flex items-center justify-between">{back}<b>{step + 1} / {total}</b></div>
-      <h2 className="text-center text-xl font-extrabold">{activity.title}</h2>
+      <h2 className="text-center text-xl font-extrabold">{activity.title}<En of={activity.title} /></h2>
       <Instruction task={task} english={english} />
       {english && newGame && <p className="text-center text-muted">{activity.how}</p>}
       {activity.engine === "sort" ? <SortGame {...props} data={activity.rounds[turn.i]} />
@@ -187,7 +190,7 @@ function Play({ id, title, goal, how, topic, turns, english, update, onBack }: {
         : activity.engine === "spell" ? <SpellGame {...props} data={activity.rounds[turn.i]} />
         : <ParrotGame {...props} data={activity.rounds[turn.i]} />}
       <div role="status" className="grid gap-2 text-center">
-        {why ? <><p className="card border-go! text-xl">✅ {why}</p><button type="button" className="btn btn-go btn-big" onClick={next}>{step === total - 1 ? "Finish" : "Next ▶"}</button></>
+        {why ? <><p className="card border-go! text-xl">✅ {why}<En of={why} /></p><button type="button" className="btn btn-go btn-big" onClick={next}>{step === total - 1 ? "Finish" : "Next ▶"}</button></>
           : <>
             {note && <p className="font-bold">{note}</p>}
             {asked || here >= 2 ? <p className="card">💡 {activity.hint}</p> : <button type="button" className="btn justify-self-center" onClick={() => setAsked(true)}>💡 Hint</button>}
@@ -215,17 +218,17 @@ export default function Grammar({ p, update }: { p: Progress; update: Update }) 
       <HowTo id="map" />
       <button type="button" className="btn btn-go" onClick={() => setOpen("daily")}>☀️ {tr("आज का पाठ", "ಇಂದಿನ ಪಾಠ", "నేటి పాఠం", "இன்றைய பாடம்", "ഇന്നത്തെ പാഠം")} · Today&apos;s lesson{(p.days[dayKey()]?.lessons ?? 0) > 0 ? " 🔥" : ""}</button>
       {due.length > 0 && <button type="button" className="btn btn-go" onClick={() => setPractice(due)}>🔁 Practise your mistakes ({due.length})</button>}
-      {stars(next.id) < 3 && <button type="button" className="btn btn-main" onClick={() => setOpen(next.id)}>Try next: {next.title}</button>}
+      {stars(next.id) < 3 && <button type="button" className="btn btn-main" onClick={() => setOpen(next.id)}>Try next: {next.title}<En of={next.title} /></button>}
       {TOPICS.map((topic, n) => {
         const mine = ACTIVITIES.filter((a) => a.topic === topic.id);
         const got = mine.reduce((n, a) => n + stars(a.id), 0);
         return (
           <Fragment key={topic.id}>
-          {topic.world !== TOPICS[n - 1]?.world && <h2 className="pt-2 text-center text-2xl font-extrabold">{topic.world}</h2>}
+          {topic.world !== TOPICS[n - 1]?.world && <h2 className="pt-2 text-center text-2xl font-extrabold">{topic.world}<En of={topic.world} /></h2>}
           <section aria-label={topic.en} className="card grid gap-2">
             <h3 className="flex justify-between text-xl font-extrabold"><span>{topic.hi}</span><span className="text-base">⭐ {got}/{mine.length * 3}</span></h3>
             <p className="text-sm text-muted">{topic.en}</p>
-            {mine.map((a) => <button type="button" key={a.id} data-activity={a.id} className="btn justify-between" onClick={() => setOpen(a.id)}><span>{a.title}</span><span>{"⭐".repeat(stars(a.id)) || "▶"}</span></button>)}
+            {mine.map((a) => <button type="button" key={a.id} data-activity={a.id} className="btn justify-between" onClick={() => setOpen(a.id)}><span className="text-left">{a.title}<En of={a.title} /></span><span>{"⭐".repeat(stars(a.id)) || "▶"}</span></button>)}
           </section>
           </Fragment>
         );

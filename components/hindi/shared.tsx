@@ -9,6 +9,7 @@ import { TASKS, type TaskId } from "../../lib/hindi/tasks";
 import { play } from "../../lib/sound";
 import { Help } from "./HowTo";
 import { LANG, ML, TA } from "../../lib/lang";
+import { english } from "../../lib/english";
 
 export type GameProps = {
   ex: Exercise; english: boolean; mic: boolean;
@@ -77,6 +78,20 @@ export function Ear({ say }: { say: (slow?: boolean) => void }) {
       <button className="btn btn-big" onClick={() => say(true)} aria-label="Hear it slowly">🐢 Slow</button>
     </div>
   );
+}
+
+/** The English under a line, when there is one. */
+export function En({ of, en = of && english(of) }: { of?: string; en?: string }) {
+  return en ? <span lang="en" data-en className="block text-base font-semibold">{en}</span> : null;
+}
+
+/** The English of a question, kept back until the child asks for it. */
+export function Meaning({ of, en = of && english(of) }: { of?: string; en?: string }) {
+  const [shown, setShown] = useState<string>();
+  if (!en) return null;
+  return shown === en
+    ? <span lang="en" data-en className="block text-center text-base font-semibold">{en}</span>
+    : <button type="button" data-en data-hint className="btn justify-self-center text-sm" onClick={() => setShown(en)}>💡 Hint</button>;
 }
 
 /** What to do, in Hindi, and a way to hear it again. */

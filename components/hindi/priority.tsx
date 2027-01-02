@@ -115,7 +115,7 @@ export function Echo({ ex, english, mic, onSpoken, onDone }: GameProps) {
       <div className="flex justify-center"><Buddy key={turn} who="parrot" size={140} mood={turn === "done" || turn === "heard" ? "cheer" : "happy"} /></div>
       <p className="card text-5xl font-extrabold">{w.pic} {w.hi}<span className="block text-base font-normal text-muted">{w.rom}{english && ` · ${w.en}`}</span></p>
       <Ear say={(slow) => speak(w.hi, slow)} />
-      <p className="min-h-8 text-2xl font-bold" aria-live="polite">{turn === "parrot" ? "👂 Listen to Mithu…" : turn === "done" ? tr("🌟 शाबाश!", "🌟 ಭೇಷ್!", "🌟 భేష్!", "🌟 சபாஷ்!", "🌟 കൊള്ളാം!") : turn === "heard" ? "🌟 I heard you!" : turn === "again" ? "Good try! Again, or carry on." : "🗣️ Your turn! Say it!"}</p>
+      <p className="min-h-8 text-2xl font-bold" aria-live="polite">{turn === "parrot" ? "👂 Listen to Mithu…" : turn === "done" ? <>{tr("🌟 शाबाश!", "🌟 ಭೇಷ್!", "🌟 భేష్!", "🌟 சபாஷ்!", "🌟 കൊള്ളാം!")} · Well done!</> : turn === "heard" ? "🌟 I heard you!" : turn === "again" ? "Good try! Again, or carry on." : "🗣️ Your turn! Say it!"}</p>
       {useMic && <button className="btn btn-main btn-big" disabled={turn === "done"} onClick={record}>🎤 Say it to Mithu</button>}
       <button className="btn btn-go btn-big" disabled={turn === "parrot" || turn === "done"} onClick={next}>I said it ➜</button>
     </Task>

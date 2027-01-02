@@ -8,7 +8,7 @@ import { canListen, listenFor, speak } from "../../lib/hindi/speech";
 import { words } from "../../lib/hindi/words";
 import { ML, TA } from "../../lib/lang";
 import { play } from "../../lib/sound";
-import { CHOICE, help, ROW, TILE, useTimers, type Play } from "./shared";
+import { CHOICE, help, ROW, TILE, useTimers, type Play, Meaning } from "./shared";
 
 const pic = (w: string) => PICS[w] ?? "";
 const mixed = (first: string[], rest: string[]) => () => shuffle([...first, ...rest]);
@@ -39,7 +39,7 @@ function Missing({ item, won, hint, miss, win }: Play) {
       <ul className="flex flex-wrap justify-center gap-2" aria-label={gone ? "Things still here" : "Look well"}>
         {(won ? all : gone ? left : all).map((w) => <motion.li key={w} initial={{ scale: 0 }} animate={{ scale: 1 }} className="card grid justify-items-center p-2">{big(pic(w), "text-4xl")}<b lang={words(w).lang}>{w}</b></motion.li>)}
       </ul>
-      {!gone ? <button type="button" data-hide className="btn btn-go btn-big justify-self-center" onClick={() => { play("go"); setGone(true); speak(item.clue); }}>{words(item.clue).hide}</button>
+      {!gone ? <button type="button" data-hide className="btn btn-go btn-big justify-self-center" onClick={() => { play("go"); setGone(true); speak(item.clue); }}>{words(item.clue).hide} <span lang="en" data-en className="text-sm">· Hide</span></button>
         : <div className={ROW}>{choices.map((c) => <button key={c} type="button" data-choice={c} className={`${CHOICE} ${help(hint, c === item.a[0])}`} onClick={() => !won && (c === item.a[0] ? win(item.why, 2000) : miss(words(c).stillHere(c)))}>{c}</button>)}</div>}
     </>
   );
@@ -50,7 +50,7 @@ function Pick({ item, won, hint, miss, win }: Play) {
   const [choices] = useState(mixed(item.a, item.x));
   return (
     <>
-      {item.show && item.show !== item.clue && <p lang={words(item.p + item.a[0]).lang} className="card p-3 text-center text-lg font-bold">{item.show}</p>}
+      {item.show && item.show !== item.clue && <p lang={words(item.p + item.a[0]).lang} className="card p-3 text-center text-lg font-bold">{item.show}<Meaning of={item.show} /></p>}
       <motion.p key={String(won)} initial={won ? { rotate: -20, scale: 0.6 } : false} animate={{ rotate: 0, scale: 1 }} className="min-h-20 justify-self-center">{big(item.hide && !won ? "🎧" : item.pic || (won ? "✨" : "❓"))}</motion.p>
       <div className={item.emoji ? ROW : "grid gap-2"}>{choices.map((c) => (
         <button key={c} type="button" data-choice={c} onClick={() => !won && (c === item.a[0] ? win(item.why, 2200) : miss(item.why && !item.emoji ? item.why : words(c).itIs(c)))}
@@ -166,6 +166,7 @@ function Maze({ item, won, hint, miss, step, win }: Play) {
   return (
     <>
       <button type="button" lang={words(item.p + item.a[0]).lang} data-turn={at} className="card cursor-pointer p-3 text-center text-xl font-extrabold" onClick={() => speak(turn.clue)}>🔊 {turn.clue}</button>
+      <Meaning of={turn.clue} />
       <div className="flex justify-center gap-2 text-3xl" role="img" aria-label={`Turning ${at + 1} of ${item.steps!.length}`}>{item.steps!.map((_, i) => <span key={i} aria-hidden>{won || i < at ? "🟩" : i === at ? "🚶" : "⬜"}</span>)}<span aria-hidden>🏡</span></div>
       <div className={ROW}>{turns[at].map((c) => <motion.button key={`${at}${c}`} type="button" data-choice={c} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} onClick={() => tap(c)} className={`${TILE} min-h-32 rounded-t-full text-3xl ${help(hint, c === turn.a)}`}><span lang={words(item.p + item.a[0]).lang}>{c}</span></motion.button>)}</div>
     </>
@@ -207,8 +208,8 @@ function Count({ item, won, hint, miss, step, win }: Play) {
       <div className="flex min-h-32 flex-wrap content-center justify-center gap-2 rounded-2xl bg-card/70 p-2" role="group" aria-label={`Built ${built}`}>{Array.from({ length: built }, (_, i) => <motion.span key={i} aria-hidden initial={{ y: -60, scale: 0 }} animate={{ y: 0, scale: 1 }} className="text-5xl">{pic(want)}</motion.span>)}</div>
       <div className={ROW}>{things.map((w) => <button key={w} type="button" data-choice={w} className={`${CHOICE} flex-col gap-0 ${help(hint, w === want && built < n)}`} onClick={() => { if (won) return; if (w !== want) return miss(t.itIs(w)); if (built === 8) return; speak(DIGIT[built + 1] ?? w); setBuilt(built + 1); step(); }}>{big(pic(w), "text-4xl")}<span lang={words(item.p + item.a[0]).lang}>{w}</span></button>)}</div>
       <div className="grid grid-cols-[auto_1fr] gap-2">
-        <button type="button" data-undo className="btn" disabled={!built || won} onClick={() => setBuilt(built - 1)}>{t.undo}</button>
-        <button type="button" data-done className={`btn btn-go btn-big ${help(hint, built === n)}`} onClick={() => { if (won) return; if (built !== n) { return miss(t.haveNeed(DIGIT[built] ?? String(built), DIGIT[n])); } win(item.p, 2000); }}>{t.made}</button>
+        <button type="button" data-undo className="btn" disabled={!built || won} onClick={() => setBuilt(built - 1)}>{t.undo} <span lang="en" data-en className="text-sm">· Undo</span></button>
+        <button type="button" data-done className={`btn btn-go btn-big ${help(hint, built === n)}`} onClick={() => { if (won) return; if (built !== n) { return miss(t.haveNeed(DIGIT[built] ?? String(built), DIGIT[n])); } win(item.p, 2000); }}>{t.made} <span lang="en" data-en className="text-sm">· Done</span></button>
       </div>
     </>
   );
@@ -228,11 +229,11 @@ function Speak({ item, won, mic, win }: Play) {
   return (
     <>
       <motion.p animate={won ? { rotate: [0, -12, 12, 0], scale: [1, 1.3, 1] } : state === "listening" ? { scale: [1, 1.1, 1] } : {}} transition={{ repeat: state === "listening" ? Infinity : 0, duration: 1 }} className="justify-self-center">{big(item.pic)}</motion.p>
-      <button type="button" data-hear className="card min-h-20 cursor-pointer p-3 text-center text-2xl font-extrabold" onClick={() => { setSeen(true); speak(item.p, true); }}>{seen ? <span lang={t.lang}>🔊 {item.p}</span> : t.listenBtn}</button>
+      <button type="button" data-hear className="card min-h-20 cursor-pointer p-3 text-center text-2xl font-extrabold" onClick={() => { setSeen(true); speak(item.p, true); }}>{seen ? <span lang={t.lang}>🔊 {item.p}</span> : <>{t.listenBtn} <span lang="en" data-en className="text-sm">· Listen</span></>}</button>
       <div className="grid gap-2">
-        {mic && canListen() && <button type="button" className="btn btn-big" disabled={state === "listening" || won} onClick={listen}>🎤 {state === "listening" ? t.listening : t.say}</button>}
+        {mic && canListen() && <button type="button" className="btn btn-big" disabled={state === "listening" || won} onClick={listen}>🎤 {state === "listening" ? t.listening : t.say}<span lang="en" data-en className="text-sm">· {state === "listening" ? "Listening" : "Say it"}</span></button>}
         {state === "again" && <p className="card p-2 text-center">The phone could not hear. Try again, or press the button below.</p>}
-        <button type="button" data-said className="btn btn-go btn-big" onClick={() => !won && win(t.great, 1800)}>{t.saidIt}</button>
+        <button type="button" data-said className="btn btn-go btn-big" onClick={() => !won && win(t.great, 1800)}>{t.saidIt} <span lang="en" data-en className="text-sm">· I said it</span></button>
       </div>
     </>
   );
@@ -249,9 +250,9 @@ function Create({ item, won, step, win }: Play) {
       <p lang={words(item.p + item.a[0]).lang} role="group" aria-label="Your sentence" className="card p-4 text-center text-2xl font-extrabold">{made}</p>
       {at < item.slots!.length ? <div className="grid gap-2">{item.slots![at].map((c) => <button key={c} type="button" data-option={c} className={CHOICE} onClick={() => { speak(c); setChosen([...chosen, c]); step(); }}>{c}</button>)}</div>
         : <div className="grid gap-2">
-          <button type="button" className="btn btn-big" onClick={() => speak(made, true)}>{words(made).listenBtn}</button>
-          <button type="button" data-done className="btn btn-go btn-big" onClick={() => !won && win(undefined, 900)}>{words(made).made}</button>
-          <button type="button" className="btn" onClick={() => setChosen([])}>{words(made).change}</button>
+          <button type="button" className="btn btn-big" onClick={() => speak(made, true)}>{words(made).listenBtn} <span lang="en" data-en className="text-sm">· Listen</span></button>
+          <button type="button" data-done className="btn btn-go btn-big" onClick={() => !won && win(undefined, 900)}>{words(made).made} <span lang="en" data-en className="text-sm">· Done</span></button>
+          <button type="button" className="btn" onClick={() => setChosen([])}>{words(made).change} <span lang="en" data-en className="text-sm">· Change</span></button>
         </div>}
     </>
   );
